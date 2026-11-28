@@ -5,6 +5,7 @@
 
 | Division | [Protocol][Omi.Lseg.Protocol.Definitions] | [Encoding][Omi.Encoding.Definitions] | Version | Transport | Date | Size | [Deployment][Omi.Glossary.Deployment] | [Testing][Omi.Glossary.Testing] | [Documentation][Omi.Lseg.Specifications] |
 | --- | --- | --- | --- | --- | ---: | ---: | --- | --- | --- |
+| [FxMatching][FxMatching.Exchange] | [MarketData][Lseg.FxMatching.MarketData] | [Sbe][Omi.Encoding.Sbe] | [1.12][Lseg.FxMatching.MarketData.Sbe.v1.12.Definition] |  | 6/30/2026 | 175 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Lseg.FxMatching.MarketData.Sbe.v1.12.Url] |
 | [Idem][Idem.Exchange] | [OrderEntry][Lseg.Idem.OrderEntry] | [Fix][Omi.Encoding.Fix] | [3.2][Lseg.Idem.OrderEntry.Fix.v3.2.Client.Definition] | [Client][Lseg.Idem.OrderEntry.Fix.v3.2.Client.Definition] | 12/1/2014 | 1,933 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Lseg.Idem.OrderEntry.Fix.v3.2.Url] |
 | [Lse][Lse.Exchange] | [Analytics][Lseg.Lse.Analytics] | [Gtp][Omi.Encoding.Gtp] | [26.2][Lseg.Lse.Analytics.Gtp.v26.2.Definition] |  | 10/15/2025 | 709 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Lseg.Lse.Analytics.Gtp.v26.2.Url] |
 | [Lse][Lse.Exchange] | [Analytics][Lseg.Lse.Analytics] | [Gtp][Omi.Encoding.Gtp] | [27.3][Lseg.Lse.Analytics.Gtp.v27.3.Definition] |  | 5/18/2026 | 709 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Lseg.Lse.Analytics.Gtp.v27.3.Url] - [pdf][Lseg.Lse.Analytics.Gtp.v27.3.Pdf] |
@@ -116,16 +117,19 @@
 [Omi.Encoding.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Protocols/ReadMe.md "Encoding Directory"
 [Omi.Lseg.Protocol.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Lseg/Protocols "Lseg Protocol Directory"
 [Omi.Lseg.Specifications]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Lseg/Specifications "Lseg Specifications Directory"
+[Omi.Encoding.Sbe]: https://github.com/Open-Markets-Initiative/Directory/blob/main/Protocols/Sbe.md "Sbe Encoding"
 [Omi.Encoding.Fix]: https://github.com/Open-Markets-Initiative/Directory/blob/main/Protocols/Fix.md "Fix Encoding"
 [Omi.Encoding.Gtp]: https://github.com/Open-Markets-Initiative/Directory/blob/main/Protocols/Gtp.md "Gtp Encoding"
 [Omi.Encoding.Ntgi]: https://github.com/Open-Markets-Initiative/Directory/blob/main/Protocols/Ntgi.md "Ntgi Encoding"
 [Omi.Encoding.Mitch]: https://github.com/Open-Markets-Initiative/Directory/blob/main/Protocols/Mitch.md "Mitch Encoding"
+[FxMatching.Exchange]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Lseg/Protocols/FxMatching "Lseg FxMatching"
 [Idem.Exchange]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Lseg/Protocols/Idem "Lseg Idem"
 [Lse.Exchange]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Lseg/Protocols/Lse "Lseg Lse"
 [Lse24.Exchange]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Lseg/Protocols/Lse24 "Lseg Lse24"
 [Millennium.Platform]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Lseg/Protocols/Millennium "Lseg Millennium"
 [TradeEcho.Exchange]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Lseg/Protocols/TradeEcho "Lseg TradeEcho"
 [Turquoise.Exchange]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Lseg/Protocols/Turquoise "Lseg Turquoise"
+[Lseg.FxMatching.MarketData]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Lseg/Protocols/FxMatching/MarketData.md "Market Data"
 [Lseg.Idem.OrderEntry]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Lseg/Protocols/Idem/OrderEntry.md ""
 [Lseg.Lse.Analytics]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Lseg/Protocols/Lse/Analytics.md "Analytics"
 [Lseg.Lse.AnalyticsReplay]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Lseg/Protocols/Lse/AnalyticsReplay.md "Analytics Replay"
@@ -189,6 +193,8 @@
 [Lseg.Turquoise.Recovery]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Lseg/Protocols/Turquoise/Recovery.md "Recovery"
 [Lseg.Turquoise.Replay]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Lseg/Protocols/Turquoise/Replay.md "Replay"
 
+[Lseg.FxMatching.MarketData.Sbe.v1.12.Definition]: https://github.com/Open-Markets-Initiative/omi-lean4-definitions/blob/main/lseg/fxmatching/marketdata/FxMatching_MarketData_v1_12.lean "Lseg FxMatching MarketData Sbe v1.12 Lean Definition"
+[Lseg.FxMatching.MarketData.Sbe.v1.12.Url]: https://developers.lseg.com/en/api-catalog/fx-venues/fx-market-data-spot-forwards-matching/documentation "London Stock Exchange 1.12 Url"
 [Lseg.Idem.OrderEntry.Fix.v3.2.Client.Definition]: https://github.com/Open-Markets-Initiative/omi-lean4-definitions/blob/main/lseg/idem/orderentry/Idem_OrderEntry_v3_2_Client.lean "Lseg Idem OrderEntry Fix v3.2 Lean Definition"
 [Lseg.Idem.OrderEntry.Fix.v3.2.Url]: https://www.borsaitaliana.it/borsaitaliana/gestione-mercati/migrazionesolaidem/migrazionesolaidem.en.htm "London Stock Exchange 3.2 Url"
 [Lseg.Lse.Analytics.Gtp.v26.2.Definition]: https://github.com/Open-Markets-Initiative/omi-lean4-definitions/blob/main/lseg/lse/analytics/Lse_Analytics_v26_2.lean "Lseg Lse Analytics Gtp v26.2 Lean Definition"

@@ -1,7 +1,7 @@
 import Wire
 
 /-!
-#  Order Entry v1.4, Exchange messages
+# Hong Kong Exchanges and Clearing Order Entry v1.4, Exchange messages
 
 Generated from the Fix model, with the proofs its structure calls for: every message decodes back to
 what was encoded; MsgType, and each field a message's arms are chosen by, selects the message it names;

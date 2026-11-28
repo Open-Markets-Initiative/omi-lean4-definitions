@@ -4310,7 +4310,7 @@ theorem encode_length_pos (message : PriorDayTradeCancelErrorMessage) : (encode 
 
 end PriorDayTradeCancelErrorMessage
 
-/-- Fractional Prior Day Trade Correction Message: 67 bytes -/
+/-- Fractional Prior Day Trade Correction Message: 99 bytes -/
 structure FractionalPriorDayTradeCorrectionMessage where
   participantId : ParticipantId
   timestamp1 : Timestamp1
@@ -4319,15 +4319,23 @@ structure FractionalPriorDayTradeCorrectionMessage where
   participantReferenceNumber : BitVec 64
   securitySymbol : Alpha 11
   instrumentType : InstrumentType
-  saleCondition4 : SaleCondition4
-  tradePrice : BitVec 64
-  fractionalTradeVolume : BitVec 64
-  sellersSaleDays : BitVec 8
-  stopStockIndicator : StopStockIndicator
-  tradeThroughExemptIndicator : TradeThroughExemptIndicator
-  shortSaleRestrictionIndicator : ShortSaleRestrictionIndicator
+  correctedSaleCondition : Alpha 4
+  correctedTradePrice : BitVec 64
+  correctedFractionalTradeVolume : BitVec 64
+  correctedSellersSaleDays : BitVec 8
+  correctedStopStockIndicator : Alpha 1
+  correctedTradeThroughExemptIndicator : Alpha 1
+  correctedShortSaleRestrictionIndicator : Alpha 1
+  correctedPriorDayTradeDateAndTime : CorrectedPriorDayTradeDateAndTime
   tradeReportingFacilityId : TradeReportingFacilityId
-  priorDayTradeDateAndTime : PriorDayTradeDateAndTime
+  originalSaleCondition : Alpha 4
+  originalTradePrice : BitVec 64
+  originalFractionalTradeVolume : BitVec 64
+  originalSellersSaleDays : BitVec 8
+  originalStopStockIndicator : Alpha 1
+  originalTradeThroughExemptIndicator : Alpha 1
+  originalShortSaleRestrictionIndicator : Alpha 1
+  originalPriorDayTradeDateAndTime : OriginalPriorDayTradeDateAndTime
   deriving DecidableEq, Repr
 
 namespace FractionalPriorDayTradeCorrectionMessage
@@ -4340,15 +4348,23 @@ def encode (message : FractionalPriorDayTradeCorrectionMessage) : List UInt8 :=
     ++ (encodeUInt 8 message.participantReferenceNumber
     ++ (Alpha.encode message.securitySymbol
     ++ (InstrumentType.encode message.instrumentType
-    ++ (SaleCondition4.encode message.saleCondition4
-    ++ (encodeUInt 8 message.tradePrice
-    ++ (encodeUInt 8 message.fractionalTradeVolume
-    ++ (encodeUInt 1 message.sellersSaleDays
-    ++ (StopStockIndicator.encode message.stopStockIndicator
-    ++ (TradeThroughExemptIndicator.encode message.tradeThroughExemptIndicator
-    ++ (ShortSaleRestrictionIndicator.encode message.shortSaleRestrictionIndicator
+    ++ (Alpha.encode message.correctedSaleCondition
+    ++ (encodeUInt 8 message.correctedTradePrice
+    ++ (encodeUInt 8 message.correctedFractionalTradeVolume
+    ++ (encodeUInt 1 message.correctedSellersSaleDays
+    ++ (Alpha.encode message.correctedStopStockIndicator
+    ++ (Alpha.encode message.correctedTradeThroughExemptIndicator
+    ++ (Alpha.encode message.correctedShortSaleRestrictionIndicator
+    ++ (CorrectedPriorDayTradeDateAndTime.encode message.correctedPriorDayTradeDateAndTime
     ++ (TradeReportingFacilityId.encode message.tradeReportingFacilityId
-    ++ (PriorDayTradeDateAndTime.encode message.priorDayTradeDateAndTime)))))))))))))))
+    ++ (Alpha.encode message.originalSaleCondition
+    ++ (encodeUInt 8 message.originalTradePrice
+    ++ (encodeUInt 8 message.originalFractionalTradeVolume
+    ++ (encodeUInt 1 message.originalSellersSaleDays
+    ++ (Alpha.encode message.originalStopStockIndicator
+    ++ (Alpha.encode message.originalTradeThroughExemptIndicator
+    ++ (Alpha.encode message.originalShortSaleRestrictionIndicator
+    ++ (OriginalPriorDayTradeDateAndTime.encode message.originalPriorDayTradeDateAndTime)))))))))))))))))))))))
 
 def decode (bytes : List UInt8) : Option (FractionalPriorDayTradeCorrectionMessage × List UInt8) := do
   let (participantId, bytes) ← ParticipantId.decode bytes
@@ -4358,20 +4374,28 @@ def decode (bytes : List UInt8) : Option (FractionalPriorDayTradeCorrectionMessa
   let (participantReferenceNumber, bytes) ← decodeUInt 8 bytes
   let (securitySymbol, bytes) ← Alpha.decode 11 bytes
   let (instrumentType, bytes) ← InstrumentType.decode bytes
-  let (saleCondition4, bytes) ← SaleCondition4.decode bytes
-  let (tradePrice, bytes) ← decodeUInt 8 bytes
-  let (fractionalTradeVolume, bytes) ← decodeUInt 8 bytes
-  let (sellersSaleDays, bytes) ← decodeUInt 1 bytes
-  let (stopStockIndicator, bytes) ← StopStockIndicator.decode bytes
-  let (tradeThroughExemptIndicator, bytes) ← TradeThroughExemptIndicator.decode bytes
-  let (shortSaleRestrictionIndicator, bytes) ← ShortSaleRestrictionIndicator.decode bytes
+  let (correctedSaleCondition, bytes) ← Alpha.decode 4 bytes
+  let (correctedTradePrice, bytes) ← decodeUInt 8 bytes
+  let (correctedFractionalTradeVolume, bytes) ← decodeUInt 8 bytes
+  let (correctedSellersSaleDays, bytes) ← decodeUInt 1 bytes
+  let (correctedStopStockIndicator, bytes) ← Alpha.decode 1 bytes
+  let (correctedTradeThroughExemptIndicator, bytes) ← Alpha.decode 1 bytes
+  let (correctedShortSaleRestrictionIndicator, bytes) ← Alpha.decode 1 bytes
+  let (correctedPriorDayTradeDateAndTime, bytes) ← CorrectedPriorDayTradeDateAndTime.decode bytes
   let (tradeReportingFacilityId, bytes) ← TradeReportingFacilityId.decode bytes
-  let (priorDayTradeDateAndTime, bytes) ← PriorDayTradeDateAndTime.decode bytes
-  pure ({ participantId, timestamp1, messageId, transactionId, participantReferenceNumber, securitySymbol, instrumentType, saleCondition4, tradePrice, fractionalTradeVolume, sellersSaleDays, stopStockIndicator, tradeThroughExemptIndicator, shortSaleRestrictionIndicator, tradeReportingFacilityId, priorDayTradeDateAndTime }, bytes)
+  let (originalSaleCondition, bytes) ← Alpha.decode 4 bytes
+  let (originalTradePrice, bytes) ← decodeUInt 8 bytes
+  let (originalFractionalTradeVolume, bytes) ← decodeUInt 8 bytes
+  let (originalSellersSaleDays, bytes) ← decodeUInt 1 bytes
+  let (originalStopStockIndicator, bytes) ← Alpha.decode 1 bytes
+  let (originalTradeThroughExemptIndicator, bytes) ← Alpha.decode 1 bytes
+  let (originalShortSaleRestrictionIndicator, bytes) ← Alpha.decode 1 bytes
+  let (originalPriorDayTradeDateAndTime, bytes) ← OriginalPriorDayTradeDateAndTime.decode bytes
+  pure ({ participantId, timestamp1, messageId, transactionId, participantReferenceNumber, securitySymbol, instrumentType, correctedSaleCondition, correctedTradePrice, correctedFractionalTradeVolume, correctedSellersSaleDays, correctedStopStockIndicator, correctedTradeThroughExemptIndicator, correctedShortSaleRestrictionIndicator, correctedPriorDayTradeDateAndTime, tradeReportingFacilityId, originalSaleCondition, originalTradePrice, originalFractionalTradeVolume, originalSellersSaleDays, originalStopStockIndicator, originalTradeThroughExemptIndicator, originalShortSaleRestrictionIndicator, originalPriorDayTradeDateAndTime }, bytes)
 
-@[simp] theorem encode_length (message : FractionalPriorDayTradeCorrectionMessage) : (encode message).length = 67 := by
+@[simp] theorem encode_length (message : FractionalPriorDayTradeCorrectionMessage) : (encode message).length = 99 := by
   unfold encode
-  simp only [List.length_append, ParticipantId.encode_length, Timestamp1.encode_length, encodeUInt_length, Alpha.encode_length, InstrumentType.encode_length, SaleCondition4.encode_length, StopStockIndicator.encode_length, TradeThroughExemptIndicator.encode_length, ShortSaleRestrictionIndicator.encode_length, TradeReportingFacilityId.encode_length, PriorDayTradeDateAndTime.encode_length]
+  simp only [List.length_append, ParticipantId.encode_length, Timestamp1.encode_length, encodeUInt_length, Alpha.encode_length, InstrumentType.encode_length, CorrectedPriorDayTradeDateAndTime.encode_length, TradeReportingFacilityId.encode_length, OriginalPriorDayTradeDateAndTime.encode_length]
 
 theorem encode_length_pos (message : FractionalPriorDayTradeCorrectionMessage) : (encode message).length > 0 := by
   rw [encode_length]
@@ -4394,7 +4418,7 @@ theorem encode_length_pos (message : FractionalPriorDayTradeCorrectionMessage) :
   dsimp only
   rw [List.append_assoc, InstrumentType.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, SaleCondition4.decode_encode, some_bind]
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
@@ -4402,15 +4426,31 @@ theorem encode_length_pos (message : FractionalPriorDayTradeCorrectionMessage) :
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [List.append_assoc, StopStockIndicator.decode_encode, some_bind]
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, TradeThroughExemptIndicator.decode_encode, some_bind]
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, ShortSaleRestrictionIndicator.decode_encode, some_bind]
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, CorrectedPriorDayTradeDateAndTime.decode_encode, some_bind]
   dsimp only
   rw [List.append_assoc, TradeReportingFacilityId.decode_encode, some_bind]
   dsimp only
-  rw [PriorDayTradeDateAndTime.decode_encode, some_bind]
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [OriginalPriorDayTradeDateAndTime.decode_encode, some_bind]
   rfl
 
 end FractionalPriorDayTradeCorrectionMessage
@@ -4660,7 +4700,7 @@ def encode : PriorDayMessagePayload → List UInt8
   | .fractionalPriorDayTradeCancelErrorMessage message => FractionalPriorDayTradeCancelErrorMessage.encode message
 
 /-- The most bytes any message's encoding can take -/
-theorem encode_length_le (message : PriorDayMessagePayload) : (encode message).length ≤ 91 := by
+theorem encode_length_le (message : PriorDayMessagePayload) : (encode message).length ≤ 99 := by
   cases message with
   | priorDayTradeCorrectionMessage inner =>
     simp only [encode, PriorDayTradeCorrectionMessage.encode_length]
@@ -4718,7 +4758,7 @@ theorem encode_length_pos (message : PriorDayMessage) : (encode message).length 
   omega
 
 /-- The most bytes an encoding can take -/
-theorem encode_length_le (message : PriorDayMessage) : (encode message).length ≤ 92 := by
+theorem encode_length_le (message : PriorDayMessage) : (encode message).length ≤ 100 := by
   unfold encode
   cases message.priorDayMessagePayload with
   | priorDayTradeCorrectionMessage inner =>

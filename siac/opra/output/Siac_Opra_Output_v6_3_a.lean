@@ -625,7 +625,7 @@ end UnderlyingPriceDenominatorCode
 
 /-- Best Bid Participant Id: one byte code -/
 def BestBidParticipantId.codes : List UInt8 :=
-  [0x41, 0x42, 0x43, 0x44, 0x45, 0x47, 0x48, 0x49, 0x4A, 0x4D, 0x4E, 0x4F, 0x50, 0x51, 0x54, 0x56, 0x57, 0x58, 0x5A]
+  [0x41, 0x42, 0x43, 0x44, 0x45, 0x47, 0x48, 0x49, 0x4A, 0x4D, 0x4E, 0x4F, 0x50, 0x51, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x5A]
 
 inductive BestBidParticipantId where
   | nyseAmerican -- Nyse American
@@ -642,7 +642,9 @@ inductive BestBidParticipantId where
   | optionsPriceReportingAuthority -- Options Price Reporting Authority
   | miaxPearl -- Miax Pearl
   | nasdaqOptionsMarket -- Nasdaq Options Market
+  | sphr -- Sphr
   | nasdaqBxOptions -- Nasdaq Bx Options
+  | memx -- Memx
   | iexOptionsLlc -- Iex Options Llc
   | cboeC2Options -- Cboe C 2 Options
   | nasdaqPhlx -- Nasdaq Phlx
@@ -667,7 +669,9 @@ def toByte : BestBidParticipantId → UInt8
   | .optionsPriceReportingAuthority => 0x4F
   | .miaxPearl => 0x50
   | .nasdaqOptionsMarket => 0x51
+  | .sphr => 0x53
   | .nasdaqBxOptions => 0x54
+  | .memx => 0x55
   | .iexOptionsLlc => 0x56
   | .cboeC2Options => 0x57
   | .nasdaqPhlx => 0x58
@@ -690,7 +694,9 @@ def listed (byte : UInt8) : BestBidParticipantId :=
   else if byte = 0x4F then .optionsPriceReportingAuthority
   else if byte = 0x50 then .miaxPearl
   else if byte = 0x51 then .nasdaqOptionsMarket
+  else if byte = 0x53 then .sphr
   else if byte = 0x54 then .nasdaqBxOptions
+  else if byte = 0x55 then .memx
   else if byte = 0x56 then .iexOptionsLlc
   else if byte = 0x57 then .cboeC2Options
   else if byte = 0x58 then .nasdaqPhlx
@@ -715,7 +721,9 @@ theorem ofByte_toByte (value : BestBidParticipantId) : ofByte value.toByte = val
   | optionsPriceReportingAuthority => decide
   | miaxPearl => decide
   | nasdaqOptionsMarket => decide
+  | sphr => decide
   | nasdaqBxOptions => decide
+  | memx => decide
   | iexOptionsLlc => decide
   | cboeC2Options => decide
   | nasdaqPhlx => decide
@@ -823,7 +831,7 @@ end BestBidDenominatorCode
 
 /-- Best Offer Participant Id: one byte code -/
 def BestOfferParticipantId.codes : List UInt8 :=
-  [0x41, 0x42, 0x43, 0x44, 0x45, 0x47, 0x48, 0x49, 0x4A, 0x4D, 0x4E, 0x4F, 0x50, 0x51, 0x54, 0x56, 0x57, 0x58, 0x5A]
+  [0x41, 0x42, 0x43, 0x44, 0x45, 0x47, 0x48, 0x49, 0x4A, 0x4D, 0x4E, 0x4F, 0x50, 0x51, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x5A]
 
 inductive BestOfferParticipantId where
   | nyseAmerican -- Nyse American
@@ -840,7 +848,9 @@ inductive BestOfferParticipantId where
   | optionsPriceReportingAuthority -- Options Price Reporting Authority
   | miaxPearl -- Miax Pearl
   | nasdaqOptionsMarket -- Nasdaq Options Market
+  | sphr -- Sphr
   | nasdaqBxOptions -- Nasdaq Bx Options
+  | memx -- Memx
   | iexOptionsLlc -- Iex Options Llc
   | cboeC2Options -- Cboe C 2 Options
   | nasdaqPhlx -- Nasdaq Phlx
@@ -865,7 +875,9 @@ def toByte : BestOfferParticipantId → UInt8
   | .optionsPriceReportingAuthority => 0x4F
   | .miaxPearl => 0x50
   | .nasdaqOptionsMarket => 0x51
+  | .sphr => 0x53
   | .nasdaqBxOptions => 0x54
+  | .memx => 0x55
   | .iexOptionsLlc => 0x56
   | .cboeC2Options => 0x57
   | .nasdaqPhlx => 0x58
@@ -888,7 +900,9 @@ def listed (byte : UInt8) : BestOfferParticipantId :=
   else if byte = 0x4F then .optionsPriceReportingAuthority
   else if byte = 0x50 then .miaxPearl
   else if byte = 0x51 then .nasdaqOptionsMarket
+  else if byte = 0x53 then .sphr
   else if byte = 0x54 then .nasdaqBxOptions
+  else if byte = 0x55 then .memx
   else if byte = 0x56 then .iexOptionsLlc
   else if byte = 0x57 then .cboeC2Options
   else if byte = 0x58 then .nasdaqPhlx
@@ -913,7 +927,9 @@ theorem ofByte_toByte (value : BestOfferParticipantId) : ofByte value.toByte = v
   | optionsPriceReportingAuthority => decide
   | miaxPearl => decide
   | nasdaqOptionsMarket => decide
+  | sphr => decide
   | nasdaqBxOptions => decide
+  | memx => decide
   | iexOptionsLlc => decide
   | cboeC2Options => decide
   | nasdaqPhlx => decide
@@ -1590,17 +1606,7 @@ inductive EquityAndIndexLastSaleMessagePayload where
   | equityAndIndexLastSaleMessage72 (message : EquityAndIndexLastSaleMessage) -- "H" 0x48
   | equityAndIndexLastSaleMessage73 (message : EquityAndIndexLastSaleMessage) -- "I" 0x49
   | equityAndIndexLastSaleMessage74 (message : EquityAndIndexLastSaleMessage) -- "J" 0x4A
-  | equityAndIndexLastSaleMessage75 (message : EquityAndIndexLastSaleMessage) -- "K" 0x4B
-  | equityAndIndexLastSaleMessage76 (message : EquityAndIndexLastSaleMessage) -- "L" 0x4C
-  | equityAndIndexLastSaleMessage77 (message : EquityAndIndexLastSaleMessage) -- "M" 0x4D
-  | equityAndIndexLastSaleMessage78 (message : EquityAndIndexLastSaleMessage) -- "N" 0x4E
-  | equityAndIndexLastSaleMessage79 (message : EquityAndIndexLastSaleMessage) -- "O" 0x4F
-  | equityAndIndexLastSaleMessage80 (message : EquityAndIndexLastSaleMessage) -- "P" 0x50
-  | equityAndIndexLastSaleMessage81 (message : EquityAndIndexLastSaleMessage) -- "Q" 0x51
-  | equityAndIndexLastSaleMessage82 (message : EquityAndIndexLastSaleMessage) -- "R" 0x52
   | equityAndIndexLastSaleMessage83 (message : EquityAndIndexLastSaleMessage) -- "S" 0x53
-  | equityAndIndexLastSaleMessage84 (message : EquityAndIndexLastSaleMessage) -- "T" 0x54
-  | equityAndIndexLastSaleMessage88 (message : EquityAndIndexLastSaleMessage) -- "X" 0x58
   | equityAndIndexLastSaleMessage97 (message : EquityAndIndexLastSaleMessage) -- "a" 0x61
   | equityAndIndexLastSaleMessage98 (message : EquityAndIndexLastSaleMessage) -- "b" 0x62
   | equityAndIndexLastSaleMessage99 (message : EquityAndIndexLastSaleMessage) -- "c" 0x63
@@ -1639,17 +1645,7 @@ def tag : EquityAndIndexLastSaleMessagePayload → BitVec 8
   | .equityAndIndexLastSaleMessage72 _ => 72
   | .equityAndIndexLastSaleMessage73 _ => 73
   | .equityAndIndexLastSaleMessage74 _ => 74
-  | .equityAndIndexLastSaleMessage75 _ => 75
-  | .equityAndIndexLastSaleMessage76 _ => 76
-  | .equityAndIndexLastSaleMessage77 _ => 77
-  | .equityAndIndexLastSaleMessage78 _ => 78
-  | .equityAndIndexLastSaleMessage79 _ => 79
-  | .equityAndIndexLastSaleMessage80 _ => 80
-  | .equityAndIndexLastSaleMessage81 _ => 81
-  | .equityAndIndexLastSaleMessage82 _ => 82
   | .equityAndIndexLastSaleMessage83 _ => 83
-  | .equityAndIndexLastSaleMessage84 _ => 84
-  | .equityAndIndexLastSaleMessage88 _ => 88
   | .equityAndIndexLastSaleMessage97 _ => 97
   | .equityAndIndexLastSaleMessage98 _ => 98
   | .equityAndIndexLastSaleMessage99 _ => 99
@@ -1684,17 +1680,7 @@ def encode : EquityAndIndexLastSaleMessagePayload → List UInt8
   | .equityAndIndexLastSaleMessage72 message => EquityAndIndexLastSaleMessage.encode message
   | .equityAndIndexLastSaleMessage73 message => EquityAndIndexLastSaleMessage.encode message
   | .equityAndIndexLastSaleMessage74 message => EquityAndIndexLastSaleMessage.encode message
-  | .equityAndIndexLastSaleMessage75 message => EquityAndIndexLastSaleMessage.encode message
-  | .equityAndIndexLastSaleMessage76 message => EquityAndIndexLastSaleMessage.encode message
-  | .equityAndIndexLastSaleMessage77 message => EquityAndIndexLastSaleMessage.encode message
-  | .equityAndIndexLastSaleMessage78 message => EquityAndIndexLastSaleMessage.encode message
-  | .equityAndIndexLastSaleMessage79 message => EquityAndIndexLastSaleMessage.encode message
-  | .equityAndIndexLastSaleMessage80 message => EquityAndIndexLastSaleMessage.encode message
-  | .equityAndIndexLastSaleMessage81 message => EquityAndIndexLastSaleMessage.encode message
-  | .equityAndIndexLastSaleMessage82 message => EquityAndIndexLastSaleMessage.encode message
   | .equityAndIndexLastSaleMessage83 message => EquityAndIndexLastSaleMessage.encode message
-  | .equityAndIndexLastSaleMessage84 message => EquityAndIndexLastSaleMessage.encode message
-  | .equityAndIndexLastSaleMessage88 message => EquityAndIndexLastSaleMessage.encode message
   | .equityAndIndexLastSaleMessage97 message => EquityAndIndexLastSaleMessage.encode message
   | .equityAndIndexLastSaleMessage98 message => EquityAndIndexLastSaleMessage.encode message
   | .equityAndIndexLastSaleMessage99 message => EquityAndIndexLastSaleMessage.encode message
@@ -1751,37 +1737,7 @@ theorem encode_length_le (message : EquityAndIndexLastSaleMessagePayload) : (enc
   | equityAndIndexLastSaleMessage74 inner =>
     simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
     omega
-  | equityAndIndexLastSaleMessage75 inner =>
-    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage76 inner =>
-    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage77 inner =>
-    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage78 inner =>
-    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage79 inner =>
-    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage80 inner =>
-    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage81 inner =>
-    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage82 inner =>
-    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
-    omega
   | equityAndIndexLastSaleMessage83 inner =>
-    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage84 inner =>
-    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage88 inner =>
     simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
     omega
   | equityAndIndexLastSaleMessage97 inner =>
@@ -1862,17 +1818,7 @@ def decode (tag : BitVec 8) (bytes : List UInt8) : Option (EquityAndIndexLastSal
   else if tag = 72 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage72 message, rest)
   else if tag = 73 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage73 message, rest)
   else if tag = 74 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage74 message, rest)
-  else if tag = 75 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage75 message, rest)
-  else if tag = 76 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage76 message, rest)
-  else if tag = 77 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage77 message, rest)
-  else if tag = 78 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage78 message, rest)
-  else if tag = 79 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage79 message, rest)
-  else if tag = 80 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage80 message, rest)
-  else if tag = 81 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage81 message, rest)
-  else if tag = 82 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage82 message, rest)
   else if tag = 83 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage83 message, rest)
-  else if tag = 84 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage84 message, rest)
-  else if tag = 88 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage88 message, rest)
   else if tag = 97 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage97 message, rest)
   else if tag = 98 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage98 message, rest)
   else if tag = 99 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage99 message, rest)
@@ -1958,37 +1904,7 @@ theorem encode_length_le (message : EquityAndIndexLastSaleCategory) : (encode me
   | equityAndIndexLastSaleMessage74 inner =>
     simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
     omega
-  | equityAndIndexLastSaleMessage75 inner =>
-    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage76 inner =>
-    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage77 inner =>
-    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage78 inner =>
-    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage79 inner =>
-    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage80 inner =>
-    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage81 inner =>
-    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage82 inner =>
-    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
-    omega
   | equityAndIndexLastSaleMessage83 inner =>
-    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage84 inner =>
-    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage88 inner =>
     simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
     omega
   | equityAndIndexLastSaleMessage97 inner =>

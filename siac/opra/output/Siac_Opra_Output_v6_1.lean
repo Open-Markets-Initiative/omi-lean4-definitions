@@ -21,9 +21,6 @@ decoded
 Note: Long Equity And Index Quote Message is selected by more than one code: each is a constructor
 of its own over the one record, so the code read is the code written back
 
-Note: Bbo Indicator chooses the Best Bid Appendage or Best Offer Appendage attached, or none: it is
-written from the choice, and a value it does not list is not decoded
-
 Note: Short Equity And Index Quote Message is selected by more than one code: each is a constructor
 of its own over the one record, so the code read is the code written back
 
@@ -1232,8 +1229,7 @@ end EquityAndIndexLastSaleMessage
 
 /-- Any Equity And Index Last Sale Message Payload, selected by Equity And Index Last Sale Message Type -/
 inductive EquityAndIndexLastSaleMessagePayload where
-  | equityAndIndexLastSaleMessage (message : EquityAndIndexLastSaleMessage) -- " " 0x20
-  | equityAndIndexLastSaleMessage65 (message : EquityAndIndexLastSaleMessage) -- "A" 0x41
+  | equityAndIndexLastSaleMessage (message : EquityAndIndexLastSaleMessage) -- "A" 0x41
   | equityAndIndexLastSaleMessage66 (message : EquityAndIndexLastSaleMessage) -- "B" 0x42
   | equityAndIndexLastSaleMessage67 (message : EquityAndIndexLastSaleMessage) -- "C" 0x43
   | equityAndIndexLastSaleMessage68 (message : EquityAndIndexLastSaleMessage) -- "D" 0x44
@@ -1243,25 +1239,36 @@ inductive EquityAndIndexLastSaleMessagePayload where
   | equityAndIndexLastSaleMessage72 (message : EquityAndIndexLastSaleMessage) -- "H" 0x48
   | equityAndIndexLastSaleMessage73 (message : EquityAndIndexLastSaleMessage) -- "I" 0x49
   | equityAndIndexLastSaleMessage74 (message : EquityAndIndexLastSaleMessage) -- "J" 0x4A
-  | equityAndIndexLastSaleMessage75 (message : EquityAndIndexLastSaleMessage) -- "K" 0x4B
-  | equityAndIndexLastSaleMessage76 (message : EquityAndIndexLastSaleMessage) -- "L" 0x4C
-  | equityAndIndexLastSaleMessage77 (message : EquityAndIndexLastSaleMessage) -- "M" 0x4D
-  | equityAndIndexLastSaleMessage78 (message : EquityAndIndexLastSaleMessage) -- "N" 0x4E
-  | equityAndIndexLastSaleMessage79 (message : EquityAndIndexLastSaleMessage) -- "O" 0x4F
-  | equityAndIndexLastSaleMessage80 (message : EquityAndIndexLastSaleMessage) -- "P" 0x50
-  | equityAndIndexLastSaleMessage81 (message : EquityAndIndexLastSaleMessage) -- "Q" 0x51
-  | equityAndIndexLastSaleMessage82 (message : EquityAndIndexLastSaleMessage) -- "R" 0x52
   | equityAndIndexLastSaleMessage83 (message : EquityAndIndexLastSaleMessage) -- "S" 0x53
-  | equityAndIndexLastSaleMessage84 (message : EquityAndIndexLastSaleMessage) -- "T" 0x54
-  | equityAndIndexLastSaleMessage88 (message : EquityAndIndexLastSaleMessage) -- "X" 0x58
+  | equityAndIndexLastSaleMessage97 (message : EquityAndIndexLastSaleMessage) -- "a" 0x61
+  | equityAndIndexLastSaleMessage98 (message : EquityAndIndexLastSaleMessage) -- "b" 0x62
+  | equityAndIndexLastSaleMessage99 (message : EquityAndIndexLastSaleMessage) -- "c" 0x63
+  | equityAndIndexLastSaleMessage100 (message : EquityAndIndexLastSaleMessage) -- "d" 0x64
+  | equityAndIndexLastSaleMessage101 (message : EquityAndIndexLastSaleMessage) -- "e" 0x65
+  | equityAndIndexLastSaleMessage102 (message : EquityAndIndexLastSaleMessage) -- "f" 0x66
+  | equityAndIndexLastSaleMessage103 (message : EquityAndIndexLastSaleMessage) -- "g" 0x67
+  | equityAndIndexLastSaleMessage104 (message : EquityAndIndexLastSaleMessage) -- "h" 0x68
+  | equityAndIndexLastSaleMessage105 (message : EquityAndIndexLastSaleMessage) -- "i" 0x69
+  | equityAndIndexLastSaleMessage106 (message : EquityAndIndexLastSaleMessage) -- "j" 0x6A
+  | equityAndIndexLastSaleMessage107 (message : EquityAndIndexLastSaleMessage) -- "k" 0x6B
+  | equityAndIndexLastSaleMessage108 (message : EquityAndIndexLastSaleMessage) -- "l" 0x6C
+  | equityAndIndexLastSaleMessage109 (message : EquityAndIndexLastSaleMessage) -- "m" 0x6D
+  | equityAndIndexLastSaleMessage110 (message : EquityAndIndexLastSaleMessage) -- "n" 0x6E
+  | equityAndIndexLastSaleMessage111 (message : EquityAndIndexLastSaleMessage) -- "o" 0x6F
+  | equityAndIndexLastSaleMessage112 (message : EquityAndIndexLastSaleMessage) -- "p" 0x70
+  | equityAndIndexLastSaleMessage113 (message : EquityAndIndexLastSaleMessage) -- "q" 0x71
+  | equityAndIndexLastSaleMessage114 (message : EquityAndIndexLastSaleMessage) -- "r" 0x72
+  | equityAndIndexLastSaleMessage115 (message : EquityAndIndexLastSaleMessage) -- "s" 0x73
+  | equityAndIndexLastSaleMessage116 (message : EquityAndIndexLastSaleMessage) -- "t" 0x74
+  | equityAndIndexLastSaleMessage117 (message : EquityAndIndexLastSaleMessage) -- "u" 0x75
+  | equityAndIndexLastSaleMessage118 (message : EquityAndIndexLastSaleMessage) -- "v" 0x76
   deriving DecidableEq, Repr
 
 namespace EquityAndIndexLastSaleMessagePayload
 
 /-- The Equity And Index Last Sale Message Type each message is sent under -/
 def tag : EquityAndIndexLastSaleMessagePayload → BitVec 8
-  | .equityAndIndexLastSaleMessage _ => 32
-  | .equityAndIndexLastSaleMessage65 _ => 65
+  | .equityAndIndexLastSaleMessage _ => 65
   | .equityAndIndexLastSaleMessage66 _ => 66
   | .equityAndIndexLastSaleMessage67 _ => 67
   | .equityAndIndexLastSaleMessage68 _ => 68
@@ -1271,21 +1278,32 @@ def tag : EquityAndIndexLastSaleMessagePayload → BitVec 8
   | .equityAndIndexLastSaleMessage72 _ => 72
   | .equityAndIndexLastSaleMessage73 _ => 73
   | .equityAndIndexLastSaleMessage74 _ => 74
-  | .equityAndIndexLastSaleMessage75 _ => 75
-  | .equityAndIndexLastSaleMessage76 _ => 76
-  | .equityAndIndexLastSaleMessage77 _ => 77
-  | .equityAndIndexLastSaleMessage78 _ => 78
-  | .equityAndIndexLastSaleMessage79 _ => 79
-  | .equityAndIndexLastSaleMessage80 _ => 80
-  | .equityAndIndexLastSaleMessage81 _ => 81
-  | .equityAndIndexLastSaleMessage82 _ => 82
   | .equityAndIndexLastSaleMessage83 _ => 83
-  | .equityAndIndexLastSaleMessage84 _ => 84
-  | .equityAndIndexLastSaleMessage88 _ => 88
+  | .equityAndIndexLastSaleMessage97 _ => 97
+  | .equityAndIndexLastSaleMessage98 _ => 98
+  | .equityAndIndexLastSaleMessage99 _ => 99
+  | .equityAndIndexLastSaleMessage100 _ => 100
+  | .equityAndIndexLastSaleMessage101 _ => 101
+  | .equityAndIndexLastSaleMessage102 _ => 102
+  | .equityAndIndexLastSaleMessage103 _ => 103
+  | .equityAndIndexLastSaleMessage104 _ => 104
+  | .equityAndIndexLastSaleMessage105 _ => 105
+  | .equityAndIndexLastSaleMessage106 _ => 106
+  | .equityAndIndexLastSaleMessage107 _ => 107
+  | .equityAndIndexLastSaleMessage108 _ => 108
+  | .equityAndIndexLastSaleMessage109 _ => 109
+  | .equityAndIndexLastSaleMessage110 _ => 110
+  | .equityAndIndexLastSaleMessage111 _ => 111
+  | .equityAndIndexLastSaleMessage112 _ => 112
+  | .equityAndIndexLastSaleMessage113 _ => 113
+  | .equityAndIndexLastSaleMessage114 _ => 114
+  | .equityAndIndexLastSaleMessage115 _ => 115
+  | .equityAndIndexLastSaleMessage116 _ => 116
+  | .equityAndIndexLastSaleMessage117 _ => 117
+  | .equityAndIndexLastSaleMessage118 _ => 118
 
 def encode : EquityAndIndexLastSaleMessagePayload → List UInt8
   | .equityAndIndexLastSaleMessage message => EquityAndIndexLastSaleMessage.encode message
-  | .equityAndIndexLastSaleMessage65 message => EquityAndIndexLastSaleMessage.encode message
   | .equityAndIndexLastSaleMessage66 message => EquityAndIndexLastSaleMessage.encode message
   | .equityAndIndexLastSaleMessage67 message => EquityAndIndexLastSaleMessage.encode message
   | .equityAndIndexLastSaleMessage68 message => EquityAndIndexLastSaleMessage.encode message
@@ -1295,25 +1313,34 @@ def encode : EquityAndIndexLastSaleMessagePayload → List UInt8
   | .equityAndIndexLastSaleMessage72 message => EquityAndIndexLastSaleMessage.encode message
   | .equityAndIndexLastSaleMessage73 message => EquityAndIndexLastSaleMessage.encode message
   | .equityAndIndexLastSaleMessage74 message => EquityAndIndexLastSaleMessage.encode message
-  | .equityAndIndexLastSaleMessage75 message => EquityAndIndexLastSaleMessage.encode message
-  | .equityAndIndexLastSaleMessage76 message => EquityAndIndexLastSaleMessage.encode message
-  | .equityAndIndexLastSaleMessage77 message => EquityAndIndexLastSaleMessage.encode message
-  | .equityAndIndexLastSaleMessage78 message => EquityAndIndexLastSaleMessage.encode message
-  | .equityAndIndexLastSaleMessage79 message => EquityAndIndexLastSaleMessage.encode message
-  | .equityAndIndexLastSaleMessage80 message => EquityAndIndexLastSaleMessage.encode message
-  | .equityAndIndexLastSaleMessage81 message => EquityAndIndexLastSaleMessage.encode message
-  | .equityAndIndexLastSaleMessage82 message => EquityAndIndexLastSaleMessage.encode message
   | .equityAndIndexLastSaleMessage83 message => EquityAndIndexLastSaleMessage.encode message
-  | .equityAndIndexLastSaleMessage84 message => EquityAndIndexLastSaleMessage.encode message
-  | .equityAndIndexLastSaleMessage88 message => EquityAndIndexLastSaleMessage.encode message
+  | .equityAndIndexLastSaleMessage97 message => EquityAndIndexLastSaleMessage.encode message
+  | .equityAndIndexLastSaleMessage98 message => EquityAndIndexLastSaleMessage.encode message
+  | .equityAndIndexLastSaleMessage99 message => EquityAndIndexLastSaleMessage.encode message
+  | .equityAndIndexLastSaleMessage100 message => EquityAndIndexLastSaleMessage.encode message
+  | .equityAndIndexLastSaleMessage101 message => EquityAndIndexLastSaleMessage.encode message
+  | .equityAndIndexLastSaleMessage102 message => EquityAndIndexLastSaleMessage.encode message
+  | .equityAndIndexLastSaleMessage103 message => EquityAndIndexLastSaleMessage.encode message
+  | .equityAndIndexLastSaleMessage104 message => EquityAndIndexLastSaleMessage.encode message
+  | .equityAndIndexLastSaleMessage105 message => EquityAndIndexLastSaleMessage.encode message
+  | .equityAndIndexLastSaleMessage106 message => EquityAndIndexLastSaleMessage.encode message
+  | .equityAndIndexLastSaleMessage107 message => EquityAndIndexLastSaleMessage.encode message
+  | .equityAndIndexLastSaleMessage108 message => EquityAndIndexLastSaleMessage.encode message
+  | .equityAndIndexLastSaleMessage109 message => EquityAndIndexLastSaleMessage.encode message
+  | .equityAndIndexLastSaleMessage110 message => EquityAndIndexLastSaleMessage.encode message
+  | .equityAndIndexLastSaleMessage111 message => EquityAndIndexLastSaleMessage.encode message
+  | .equityAndIndexLastSaleMessage112 message => EquityAndIndexLastSaleMessage.encode message
+  | .equityAndIndexLastSaleMessage113 message => EquityAndIndexLastSaleMessage.encode message
+  | .equityAndIndexLastSaleMessage114 message => EquityAndIndexLastSaleMessage.encode message
+  | .equityAndIndexLastSaleMessage115 message => EquityAndIndexLastSaleMessage.encode message
+  | .equityAndIndexLastSaleMessage116 message => EquityAndIndexLastSaleMessage.encode message
+  | .equityAndIndexLastSaleMessage117 message => EquityAndIndexLastSaleMessage.encode message
+  | .equityAndIndexLastSaleMessage118 message => EquityAndIndexLastSaleMessage.encode message
 
 /-- The most bytes any message's encoding can take -/
 theorem encode_length_le (message : EquityAndIndexLastSaleMessagePayload) : (encode message).length ≤ 40 := by
   cases message with
   | equityAndIndexLastSaleMessage inner =>
-    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage65 inner =>
     simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
     omega
   | equityAndIndexLastSaleMessage66 inner =>
@@ -1343,43 +1370,78 @@ theorem encode_length_le (message : EquityAndIndexLastSaleMessagePayload) : (enc
   | equityAndIndexLastSaleMessage74 inner =>
     simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
     omega
-  | equityAndIndexLastSaleMessage75 inner =>
-    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage76 inner =>
-    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage77 inner =>
-    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage78 inner =>
-    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage79 inner =>
-    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage80 inner =>
-    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage81 inner =>
-    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage82 inner =>
-    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
-    omega
   | equityAndIndexLastSaleMessage83 inner =>
     simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
     omega
-  | equityAndIndexLastSaleMessage84 inner =>
+  | equityAndIndexLastSaleMessage97 inner =>
     simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
     omega
-  | equityAndIndexLastSaleMessage88 inner =>
+  | equityAndIndexLastSaleMessage98 inner =>
+    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage99 inner =>
+    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage100 inner =>
+    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage101 inner =>
+    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage102 inner =>
+    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage103 inner =>
+    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage104 inner =>
+    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage105 inner =>
+    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage106 inner =>
+    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage107 inner =>
+    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage108 inner =>
+    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage109 inner =>
+    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage110 inner =>
+    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage111 inner =>
+    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage112 inner =>
+    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage113 inner =>
+    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage114 inner =>
+    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage115 inner =>
+    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage116 inner =>
+    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage117 inner =>
+    simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage118 inner =>
     simp only [encode, EquityAndIndexLastSaleMessage.encode_length]
     omega
 
 def decode (tag : BitVec 8) (bytes : List UInt8) : Option (EquityAndIndexLastSaleMessagePayload × List UInt8) :=
-  if tag = 32 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage message, rest)
-  else if tag = 65 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage65 message, rest)
+  if tag = 65 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage message, rest)
   else if tag = 66 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage66 message, rest)
   else if tag = 67 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage67 message, rest)
   else if tag = 68 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage68 message, rest)
@@ -1389,17 +1451,29 @@ def decode (tag : BitVec 8) (bytes : List UInt8) : Option (EquityAndIndexLastSal
   else if tag = 72 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage72 message, rest)
   else if tag = 73 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage73 message, rest)
   else if tag = 74 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage74 message, rest)
-  else if tag = 75 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage75 message, rest)
-  else if tag = 76 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage76 message, rest)
-  else if tag = 77 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage77 message, rest)
-  else if tag = 78 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage78 message, rest)
-  else if tag = 79 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage79 message, rest)
-  else if tag = 80 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage80 message, rest)
-  else if tag = 81 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage81 message, rest)
-  else if tag = 82 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage82 message, rest)
   else if tag = 83 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage83 message, rest)
-  else if tag = 84 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage84 message, rest)
-  else if tag = 88 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage88 message, rest)
+  else if tag = 97 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage97 message, rest)
+  else if tag = 98 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage98 message, rest)
+  else if tag = 99 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage99 message, rest)
+  else if tag = 100 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage100 message, rest)
+  else if tag = 101 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage101 message, rest)
+  else if tag = 102 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage102 message, rest)
+  else if tag = 103 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage103 message, rest)
+  else if tag = 104 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage104 message, rest)
+  else if tag = 105 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage105 message, rest)
+  else if tag = 106 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage106 message, rest)
+  else if tag = 107 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage107 message, rest)
+  else if tag = 108 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage108 message, rest)
+  else if tag = 109 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage109 message, rest)
+  else if tag = 110 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage110 message, rest)
+  else if tag = 111 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage111 message, rest)
+  else if tag = 112 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage112 message, rest)
+  else if tag = 113 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage113 message, rest)
+  else if tag = 114 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage114 message, rest)
+  else if tag = 115 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage115 message, rest)
+  else if tag = 116 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage116 message, rest)
+  else if tag = 117 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage117 message, rest)
+  else if tag = 118 then (EquityAndIndexLastSaleMessage.decode bytes).map fun (message, rest) => (.equityAndIndexLastSaleMessage118 message, rest)
   else none
 
 @[simp] theorem decode_encode (message : EquityAndIndexLastSaleMessagePayload) (rest : List UInt8) :
@@ -1436,9 +1510,6 @@ theorem encode_length_le (message : EquityAndIndexLastSaleCategory) : (encode me
   | equityAndIndexLastSaleMessage inner =>
     simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
     omega
-  | equityAndIndexLastSaleMessage65 inner =>
-    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
-    omega
   | equityAndIndexLastSaleMessage66 inner =>
     simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
     omega
@@ -1466,37 +1537,73 @@ theorem encode_length_le (message : EquityAndIndexLastSaleCategory) : (encode me
   | equityAndIndexLastSaleMessage74 inner =>
     simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
     omega
-  | equityAndIndexLastSaleMessage75 inner =>
-    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage76 inner =>
-    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage77 inner =>
-    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage78 inner =>
-    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage79 inner =>
-    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage80 inner =>
-    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage81 inner =>
-    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
-    omega
-  | equityAndIndexLastSaleMessage82 inner =>
-    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
-    omega
   | equityAndIndexLastSaleMessage83 inner =>
     simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
     omega
-  | equityAndIndexLastSaleMessage84 inner =>
+  | equityAndIndexLastSaleMessage97 inner =>
     simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
     omega
-  | equityAndIndexLastSaleMessage88 inner =>
+  | equityAndIndexLastSaleMessage98 inner =>
+    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage99 inner =>
+    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage100 inner =>
+    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage101 inner =>
+    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage102 inner =>
+    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage103 inner =>
+    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage104 inner =>
+    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage105 inner =>
+    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage106 inner =>
+    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage107 inner =>
+    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage108 inner =>
+    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage109 inner =>
+    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage110 inner =>
+    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage111 inner =>
+    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage112 inner =>
+    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage113 inner =>
+    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage114 inner =>
+    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage115 inner =>
+    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage116 inner =>
+    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage117 inner =>
+    simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
+    omega
+  | equityAndIndexLastSaleMessage118 inner =>
     simp only [EquityAndIndexLastSaleMessagePayload.encode, List.length_append, encodeUInt_length, EquityAndIndexLastSaleMessage.encode_length]
     omega
 
@@ -2503,149 +2610,6 @@ theorem encode_length_le (message : LongEquityAndIndexQuoteCategory) : (encode m
 
 end LongEquityAndIndexQuoteCategory
 
-/-- The Best Bid Appendage or Best Offer Appendage the Bbo Indicator says is attached, or none -/
-inductive ShortEquityAndIndexQuoteMessageBboChoice where
-  | bestBidAppendage (message : BestBidAppendage) -- "M" 0x4D
-  | bestOfferAppendage (message : BestOfferAppendage) -- "C" 0x43
-  | noBestBidChangeNoBestOfferChange (message : BboAbsent) -- "A" 0x41
-  | noBestBidChangeQuoteContainsBestOffer (message : BboAbsent) -- "B" 0x42
-  | noBestBidChangeNoBestOffer (message : BboAbsent) -- "D" 0x44
-  | quoteContainsBestBidNoBestOfferChange (message : BboAbsent) -- "E" 0x45
-  | quoteContainsBestBidQuoteContainsBestOffer (message : BboAbsent) -- "F" 0x46
-  | quoteContainsBestBidBestOfferAppendage (message : BboAbsent) -- "G" 0x47
-  | quoteContainsBestBidNoBestOffer (message : BboAbsent) -- "H" 0x48
-  | noBestBidNoBestOfferChange (message : BboAbsent) -- "I" 0x49
-  | noBestBidQuoteContainsBestOffer (message : BboAbsent) -- "J" 0x4A
-  | noBestBidBestOfferAppendage (message : BboAbsent) -- "K" 0x4B
-  | noBestBidNoBestOffer (message : BboAbsent) -- "L" 0x4C
-  | bestBidAppendageQuoteContainsBestOffer (message : BboAbsent) -- "N" 0x4E
-  | bestBidAppendageBestOfferAppendage (message : BboAbsent) -- "O" 0x4F
-  | bestBidAppendageNoBestOffer (message : BboAbsent) -- "P" 0x50
-  | notIncludedInTheBbo (message : BboAbsent) -- " " 0x20
-  deriving DecidableEq, Repr
-
-namespace ShortEquityAndIndexQuoteMessageBboChoice
-
-/-- The Bbo Indicator each message is sent under -/
-def tag : ShortEquityAndIndexQuoteMessageBboChoice → BitVec 8
-  | .bestBidAppendage _ => 77
-  | .bestOfferAppendage _ => 67
-  | .noBestBidChangeNoBestOfferChange _ => 65
-  | .noBestBidChangeQuoteContainsBestOffer _ => 66
-  | .noBestBidChangeNoBestOffer _ => 68
-  | .quoteContainsBestBidNoBestOfferChange _ => 69
-  | .quoteContainsBestBidQuoteContainsBestOffer _ => 70
-  | .quoteContainsBestBidBestOfferAppendage _ => 71
-  | .quoteContainsBestBidNoBestOffer _ => 72
-  | .noBestBidNoBestOfferChange _ => 73
-  | .noBestBidQuoteContainsBestOffer _ => 74
-  | .noBestBidBestOfferAppendage _ => 75
-  | .noBestBidNoBestOffer _ => 76
-  | .bestBidAppendageQuoteContainsBestOffer _ => 78
-  | .bestBidAppendageBestOfferAppendage _ => 79
-  | .bestBidAppendageNoBestOffer _ => 80
-  | .notIncludedInTheBbo _ => 32
-
-def encode : ShortEquityAndIndexQuoteMessageBboChoice → List UInt8
-  | .bestBidAppendage message => BestBidAppendage.encode message
-  | .bestOfferAppendage message => BestOfferAppendage.encode message
-  | .noBestBidChangeNoBestOfferChange message => BboAbsent.encode message
-  | .noBestBidChangeQuoteContainsBestOffer message => BboAbsent.encode message
-  | .noBestBidChangeNoBestOffer message => BboAbsent.encode message
-  | .quoteContainsBestBidNoBestOfferChange message => BboAbsent.encode message
-  | .quoteContainsBestBidQuoteContainsBestOffer message => BboAbsent.encode message
-  | .quoteContainsBestBidBestOfferAppendage message => BboAbsent.encode message
-  | .quoteContainsBestBidNoBestOffer message => BboAbsent.encode message
-  | .noBestBidNoBestOfferChange message => BboAbsent.encode message
-  | .noBestBidQuoteContainsBestOffer message => BboAbsent.encode message
-  | .noBestBidBestOfferAppendage message => BboAbsent.encode message
-  | .noBestBidNoBestOffer message => BboAbsent.encode message
-  | .bestBidAppendageQuoteContainsBestOffer message => BboAbsent.encode message
-  | .bestBidAppendageBestOfferAppendage message => BboAbsent.encode message
-  | .bestBidAppendageNoBestOffer message => BboAbsent.encode message
-  | .notIncludedInTheBbo message => BboAbsent.encode message
-
-/-- The most bytes any message's encoding can take -/
-theorem encode_length_le (message : ShortEquityAndIndexQuoteMessageBboChoice) : (encode message).length ≤ 10 := by
-  cases message with
-  | bestBidAppendage inner =>
-    simp only [encode, BestBidAppendage.encode_length]
-    omega
-  | bestOfferAppendage inner =>
-    simp only [encode, BestOfferAppendage.encode_length]
-    omega
-  | noBestBidChangeNoBestOfferChange inner =>
-    simp only [encode, BboAbsent.encode_length]
-    omega
-  | noBestBidChangeQuoteContainsBestOffer inner =>
-    simp only [encode, BboAbsent.encode_length]
-    omega
-  | noBestBidChangeNoBestOffer inner =>
-    simp only [encode, BboAbsent.encode_length]
-    omega
-  | quoteContainsBestBidNoBestOfferChange inner =>
-    simp only [encode, BboAbsent.encode_length]
-    omega
-  | quoteContainsBestBidQuoteContainsBestOffer inner =>
-    simp only [encode, BboAbsent.encode_length]
-    omega
-  | quoteContainsBestBidBestOfferAppendage inner =>
-    simp only [encode, BboAbsent.encode_length]
-    omega
-  | quoteContainsBestBidNoBestOffer inner =>
-    simp only [encode, BboAbsent.encode_length]
-    omega
-  | noBestBidNoBestOfferChange inner =>
-    simp only [encode, BboAbsent.encode_length]
-    omega
-  | noBestBidQuoteContainsBestOffer inner =>
-    simp only [encode, BboAbsent.encode_length]
-    omega
-  | noBestBidBestOfferAppendage inner =>
-    simp only [encode, BboAbsent.encode_length]
-    omega
-  | noBestBidNoBestOffer inner =>
-    simp only [encode, BboAbsent.encode_length]
-    omega
-  | bestBidAppendageQuoteContainsBestOffer inner =>
-    simp only [encode, BboAbsent.encode_length]
-    omega
-  | bestBidAppendageBestOfferAppendage inner =>
-    simp only [encode, BboAbsent.encode_length]
-    omega
-  | bestBidAppendageNoBestOffer inner =>
-    simp only [encode, BboAbsent.encode_length]
-    omega
-  | notIncludedInTheBbo inner =>
-    simp only [encode, BboAbsent.encode_length]
-    omega
-
-def decode (tag : BitVec 8) (bytes : List UInt8) : Option (ShortEquityAndIndexQuoteMessageBboChoice × List UInt8) :=
-  if tag = 77 then (BestBidAppendage.decode bytes).map fun (message, rest) => (.bestBidAppendage message, rest)
-  else if tag = 67 then (BestOfferAppendage.decode bytes).map fun (message, rest) => (.bestOfferAppendage message, rest)
-  else if tag = 65 then (BboAbsent.decode bytes).map fun (message, rest) => (.noBestBidChangeNoBestOfferChange message, rest)
-  else if tag = 66 then (BboAbsent.decode bytes).map fun (message, rest) => (.noBestBidChangeQuoteContainsBestOffer message, rest)
-  else if tag = 68 then (BboAbsent.decode bytes).map fun (message, rest) => (.noBestBidChangeNoBestOffer message, rest)
-  else if tag = 69 then (BboAbsent.decode bytes).map fun (message, rest) => (.quoteContainsBestBidNoBestOfferChange message, rest)
-  else if tag = 70 then (BboAbsent.decode bytes).map fun (message, rest) => (.quoteContainsBestBidQuoteContainsBestOffer message, rest)
-  else if tag = 71 then (BboAbsent.decode bytes).map fun (message, rest) => (.quoteContainsBestBidBestOfferAppendage message, rest)
-  else if tag = 72 then (BboAbsent.decode bytes).map fun (message, rest) => (.quoteContainsBestBidNoBestOffer message, rest)
-  else if tag = 73 then (BboAbsent.decode bytes).map fun (message, rest) => (.noBestBidNoBestOfferChange message, rest)
-  else if tag = 74 then (BboAbsent.decode bytes).map fun (message, rest) => (.noBestBidQuoteContainsBestOffer message, rest)
-  else if tag = 75 then (BboAbsent.decode bytes).map fun (message, rest) => (.noBestBidBestOfferAppendage message, rest)
-  else if tag = 76 then (BboAbsent.decode bytes).map fun (message, rest) => (.noBestBidNoBestOffer message, rest)
-  else if tag = 78 then (BboAbsent.decode bytes).map fun (message, rest) => (.bestBidAppendageQuoteContainsBestOffer message, rest)
-  else if tag = 79 then (BboAbsent.decode bytes).map fun (message, rest) => (.bestBidAppendageBestOfferAppendage message, rest)
-  else if tag = 80 then (BboAbsent.decode bytes).map fun (message, rest) => (.bestBidAppendageNoBestOffer message, rest)
-  else if tag = 32 then (BboAbsent.decode bytes).map fun (message, rest) => (.notIncludedInTheBbo message, rest)
-  else none
-
-@[simp] theorem decode_encode (message : ShortEquityAndIndexQuoteMessageBboChoice) (rest : List UInt8) :
-    decode (tag message) (encode message ++ rest) = some (message, rest) := by
-  cases message <;> simp [decode, encode, tag]
-
-end ShortEquityAndIndexQuoteMessageBboChoice
-
 /-- Short Equity And Index Quote Message -/
 structure ShortEquityAndIndexQuoteMessage where
   transactionId : BitVec 32
@@ -2657,13 +2621,13 @@ structure ShortEquityAndIndexQuoteMessage where
   bidSizeShort : BitVec 16
   offerPriceShort : BitVec 16
   offerSizeShort : BitVec 16
-  bboChoice : ShortEquityAndIndexQuoteMessageBboChoice
+  bboChoice : BboChoice
   deriving DecidableEq, Repr
 
 namespace ShortEquityAndIndexQuoteMessage
 
 def encode (message : ShortEquityAndIndexQuoteMessage) : List UInt8 :=
-  encodeUInt 1 (ShortEquityAndIndexQuoteMessageBboChoice.tag message.bboChoice)
+  encodeUInt 1 (BboChoice.tag message.bboChoice)
     ++ (encodeUInt 4 message.transactionId
     ++ (encodeUInt 4 message.participantReferenceNumber
     ++ (Alpha.encode message.securitySymbolShort
@@ -2673,7 +2637,7 @@ def encode (message : ShortEquityAndIndexQuoteMessage) : List UInt8 :=
     ++ (encodeUInt 2 message.bidSizeShort
     ++ (encodeUInt 2 message.offerPriceShort
     ++ (encodeUInt 2 message.offerSizeShort
-    ++ (ShortEquityAndIndexQuoteMessageBboChoice.encode message.bboChoice))))))))))
+    ++ (BboChoice.encode message.bboChoice))))))))))
 
 def decode (bytes : List UInt8) : Option (ShortEquityAndIndexQuoteMessage × List UInt8) := do
   let (bboIndicator, bytes) ← decodeUInt 1 bytes
@@ -2686,7 +2650,7 @@ def decode (bytes : List UInt8) : Option (ShortEquityAndIndexQuoteMessage × Lis
   let (bidSizeShort, bytes) ← decodeUInt 2 bytes
   let (offerPriceShort, bytes) ← decodeUInt 2 bytes
   let (offerSizeShort, bytes) ← decodeUInt 2 bytes
-  let (bboChoice, bytes) ← ShortEquityAndIndexQuoteMessageBboChoice.decode bboIndicator bytes
+  let (bboChoice, bytes) ← BboChoice.decode bboIndicator bytes
   pure ({ transactionId, participantReferenceNumber, securitySymbolShort, expirationBlock, strikePriceShort, bidPriceShort, bidSizeShort, offerPriceShort, offerSizeShort, bboChoice }, bytes)
 
 theorem encode_length_pos (message : ShortEquityAndIndexQuoteMessage) : (encode message).length > 0 := by
@@ -2695,59 +2659,59 @@ theorem encode_length_pos (message : ShortEquityAndIndexQuoteMessage) : (encode 
   omega
 
 /-- The most bytes an encoding can take -/
-theorem encode_length_le (message : ShortEquityAndIndexQuoteMessage) : (encode message).length ≤ 36 := by
+theorem encode_length_le (message : ShortEquityAndIndexQuoteMessage) : (encode message).length ≤ 46 := by
   unfold encode
   cases message.bboChoice with
   | bestBidAppendage inner =>
-    simp only [ShortEquityAndIndexQuoteMessageBboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BestBidAppendage.encode_length]
+    simp only [BboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BestBidAppendage.encode_length]
     omega
   | bestOfferAppendage inner =>
-    simp only [ShortEquityAndIndexQuoteMessageBboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BestOfferAppendage.encode_length]
+    simp only [BboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BestOfferAppendage.encode_length]
+    omega
+  | bestBidAndOfferAppendage inner =>
+    simp only [BboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BestBidAndOfferAppendage.encode_length]
     omega
   | noBestBidChangeNoBestOfferChange inner =>
-    simp only [ShortEquityAndIndexQuoteMessageBboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
+    simp only [BboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
     omega
   | noBestBidChangeQuoteContainsBestOffer inner =>
-    simp only [ShortEquityAndIndexQuoteMessageBboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
+    simp only [BboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
     omega
   | noBestBidChangeNoBestOffer inner =>
-    simp only [ShortEquityAndIndexQuoteMessageBboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
+    simp only [BboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
     omega
   | quoteContainsBestBidNoBestOfferChange inner =>
-    simp only [ShortEquityAndIndexQuoteMessageBboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
+    simp only [BboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
     omega
   | quoteContainsBestBidQuoteContainsBestOffer inner =>
-    simp only [ShortEquityAndIndexQuoteMessageBboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
+    simp only [BboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
     omega
   | quoteContainsBestBidBestOfferAppendage inner =>
-    simp only [ShortEquityAndIndexQuoteMessageBboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
+    simp only [BboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
     omega
   | quoteContainsBestBidNoBestOffer inner =>
-    simp only [ShortEquityAndIndexQuoteMessageBboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
+    simp only [BboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
     omega
   | noBestBidNoBestOfferChange inner =>
-    simp only [ShortEquityAndIndexQuoteMessageBboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
+    simp only [BboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
     omega
   | noBestBidQuoteContainsBestOffer inner =>
-    simp only [ShortEquityAndIndexQuoteMessageBboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
+    simp only [BboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
     omega
   | noBestBidBestOfferAppendage inner =>
-    simp only [ShortEquityAndIndexQuoteMessageBboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
+    simp only [BboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
     omega
   | noBestBidNoBestOffer inner =>
-    simp only [ShortEquityAndIndexQuoteMessageBboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
+    simp only [BboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
     omega
   | bestBidAppendageQuoteContainsBestOffer inner =>
-    simp only [ShortEquityAndIndexQuoteMessageBboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
-    omega
-  | bestBidAppendageBestOfferAppendage inner =>
-    simp only [ShortEquityAndIndexQuoteMessageBboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
+    simp only [BboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
     omega
   | bestBidAppendageNoBestOffer inner =>
-    simp only [ShortEquityAndIndexQuoteMessageBboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
+    simp only [BboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
     omega
   | notIncludedInTheBbo inner =>
-    simp only [ShortEquityAndIndexQuoteMessageBboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
+    simp only [BboChoice.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, ExpirationBlock.encode_length, BboAbsent.encode_length]
     omega
 
 @[simp] theorem decode_encode (message : ShortEquityAndIndexQuoteMessage) (rest : List UInt8) :
@@ -2773,7 +2737,7 @@ theorem encode_length_le (message : ShortEquityAndIndexQuoteMessage) : (encode m
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [ShortEquityAndIndexQuoteMessageBboChoice.decode_encode, some_bind]
+  rw [BboChoice.decode_encode, some_bind]
   rfl
 
 end ShortEquityAndIndexQuoteMessage
@@ -2823,7 +2787,7 @@ def encode : ShortEquityAndIndexQuoteMessagePayload → List UInt8
   | .shortEquityAndIndexQuoteMessage89 message => ShortEquityAndIndexQuoteMessage.encode message
 
 /-- The most bytes any message's encoding can take -/
-theorem encode_length_le (message : ShortEquityAndIndexQuoteMessagePayload) : (encode message).length ≤ 36 := by
+theorem encode_length_le (message : ShortEquityAndIndexQuoteMessagePayload) : (encode message).length ≤ 46 := by
   cases message with
   | shortEquityAndIndexQuoteMessage inner =>
     have bound_inner := ShortEquityAndIndexQuoteMessage.encode_length_le inner
@@ -2912,7 +2876,7 @@ theorem encode_length_pos (message : ShortEquityAndIndexQuoteCategory) : (encode
   omega
 
 /-- The most bytes an encoding can take -/
-theorem encode_length_le (message : ShortEquityAndIndexQuoteCategory) : (encode message).length ≤ 37 := by
+theorem encode_length_le (message : ShortEquityAndIndexQuoteCategory) : (encode message).length ≤ 47 := by
   unfold encode
   cases message.shortEquityAndIndexQuoteMessagePayload with
   | shortEquityAndIndexQuoteMessage inner =>
@@ -3099,12 +3063,11 @@ theorem encode_length_le (message : AdministrativeCategory) : (encode message).l
 
 end AdministrativeCategory
 
-/-- Control Message -/
+/-- Control Message: 9 bytes -/
 structure ControlMessage where
   messageIndicator : Alpha 1
   transactionId : BitVec 32
   participantReferenceNumber : BitVec 32
-  messageData : Bounded 2 UInt8
   deriving DecidableEq, Repr
 
 namespace ControlMessage
@@ -3112,31 +3075,21 @@ namespace ControlMessage
 def encode (message : ControlMessage) : List UInt8 :=
   Alpha.encode message.messageIndicator
     ++ (encodeUInt 4 message.transactionId
-    ++ (encodeUInt 4 message.participantReferenceNumber
-    ++ (encodeUInt 2 (BitVec.ofNat (8 * 2) message.messageData.val.length)
-    ++ (encodeMany Byte.encode message.messageData.val))))
+    ++ (encodeUInt 4 message.participantReferenceNumber))
 
 def decode (bytes : List UInt8) : Option (ControlMessage × List UInt8) := do
   let (messageIndicator, bytes) ← Alpha.decode 1 bytes
   let (transactionId, bytes) ← decodeUInt 4 bytes
   let (participantReferenceNumber, bytes) ← decodeUInt 4 bytes
-  let (messageDataLength, bytes) ← decodeUInt 2 bytes
-  let (messageData_, bytes) ← decodeMany Byte.decode messageDataLength.toNat bytes
-  if fits_messageData : messageData_.length < 256 ^ 2 then
-    pure ({ messageIndicator, transactionId, participantReferenceNumber, messageData := ⟨messageData_, fits_messageData⟩ }, bytes)
-  else none
+  pure ({ messageIndicator, transactionId, participantReferenceNumber }, bytes)
+
+@[simp] theorem encode_length (message : ControlMessage) : (encode message).length = 9 := by
+  unfold encode
+  simp only [List.length_append, Alpha.encode_length, encodeUInt_length]
 
 theorem encode_length_pos (message : ControlMessage) : (encode message).length > 0 := by
-  unfold encode
-  simp only [Alpha.encode_length, List.length_append, ← Nat.add_assoc]
-  omega
-
-/-- The most bytes an encoding can take -/
-theorem encode_length_le (message : ControlMessage) : (encode message).length ≤ 65546 := by
-  have bound_messageData := message.messageData.length_lt
-  unfold encode
-  simp only [List.length_append, ← Nat.add_assoc, Alpha.encode_length, encodeUInt_length, encodeMany_length_const Byte.encode 1 Byte.encode_length]
-  omega
+  rw [encode_length]
+  decide
 
 @[simp] theorem decode_encode (message : ControlMessage) (rest : List UInt8) :
     decode (encode message ++ rest) = some (message, rest) := by
@@ -3145,13 +3098,7 @@ theorem encode_length_le (message : ControlMessage) : (encode message).length �
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
-  dsimp only
-  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
-  dsimp only
-  rw [decodeMany_bounded 2 Byte.encode Byte.decode Byte.decode_encode, some_bind]
-  dsimp only
-  rw [dite_eq_left message.messageData.length_lt]
+  rw [decodeUInt_encodeUInt, some_bind]
   rfl
 
 end ControlMessage
@@ -3213,67 +3160,52 @@ def encode : ControlMessagePayload → List UInt8
   | .controlMessage80 message => ControlMessage.encode message
 
 /-- The most bytes any message's encoding can take -/
-theorem encode_length_le (message : ControlMessagePayload) : (encode message).length ≤ 65546 := by
+theorem encode_length_le (message : ControlMessagePayload) : (encode message).length ≤ 9 := by
   cases message with
   | controlMessage inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [encode]
+    simp only [encode, ControlMessage.encode_length]
     omega
   | controlMessage66 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [encode]
+    simp only [encode, ControlMessage.encode_length]
     omega
   | controlMessage67 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [encode]
+    simp only [encode, ControlMessage.encode_length]
     omega
   | controlMessage68 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [encode]
+    simp only [encode, ControlMessage.encode_length]
     omega
   | controlMessage69 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [encode]
+    simp only [encode, ControlMessage.encode_length]
     omega
   | controlMessage70 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [encode]
+    simp only [encode, ControlMessage.encode_length]
     omega
   | controlMessage71 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [encode]
+    simp only [encode, ControlMessage.encode_length]
     omega
   | controlMessage72 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [encode]
+    simp only [encode, ControlMessage.encode_length]
     omega
   | controlMessage73 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [encode]
+    simp only [encode, ControlMessage.encode_length]
     omega
   | controlMessage74 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [encode]
+    simp only [encode, ControlMessage.encode_length]
     omega
   | controlMessage75 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [encode]
+    simp only [encode, ControlMessage.encode_length]
     omega
   | controlMessage76 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [encode]
+    simp only [encode, ControlMessage.encode_length]
     omega
   | controlMessage77 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [encode]
+    simp only [encode, ControlMessage.encode_length]
     omega
   | controlMessage78 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [encode]
+    simp only [encode, ControlMessage.encode_length]
     omega
   | controlMessage80 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [encode]
+    simp only [encode, ControlMessage.encode_length]
     omega
 
 def decode (tag : BitVec 8) (bytes : List UInt8) : Option (ControlMessagePayload × List UInt8) :=
@@ -3322,68 +3254,53 @@ theorem encode_length_pos (message : ControlCategory) : (encode message).length 
   omega
 
 /-- The most bytes an encoding can take -/
-theorem encode_length_le (message : ControlCategory) : (encode message).length ≤ 65547 := by
+theorem encode_length_le (message : ControlCategory) : (encode message).length ≤ 10 := by
   unfold encode
   cases message.controlMessagePayload with
   | controlMessage inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length]
+    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length, ControlMessage.encode_length]
     omega
   | controlMessage66 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length]
+    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length, ControlMessage.encode_length]
     omega
   | controlMessage67 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length]
+    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length, ControlMessage.encode_length]
     omega
   | controlMessage68 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length]
+    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length, ControlMessage.encode_length]
     omega
   | controlMessage69 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length]
+    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length, ControlMessage.encode_length]
     omega
   | controlMessage70 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length]
+    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length, ControlMessage.encode_length]
     omega
   | controlMessage71 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length]
+    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length, ControlMessage.encode_length]
     omega
   | controlMessage72 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length]
+    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length, ControlMessage.encode_length]
     omega
   | controlMessage73 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length]
+    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length, ControlMessage.encode_length]
     omega
   | controlMessage74 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length]
+    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length, ControlMessage.encode_length]
     omega
   | controlMessage75 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length]
+    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length, ControlMessage.encode_length]
     omega
   | controlMessage76 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length]
+    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length, ControlMessage.encode_length]
     omega
   | controlMessage77 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length]
+    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length, ControlMessage.encode_length]
     omega
   | controlMessage78 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length]
+    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length, ControlMessage.encode_length]
     omega
   | controlMessage80 inner =>
-    have bound_inner := ControlMessage.encode_length_le inner
-    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length]
+    simp only [ControlMessagePayload.encode, List.length_append, encodeUInt_length, ControlMessage.encode_length]
     omega
 
 @[simp] theorem decode_encode (message : ControlCategory) (rest : List UInt8) :

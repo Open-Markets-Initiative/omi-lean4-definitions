@@ -3280,7 +3280,7 @@ structure ShortQuoteMessage where
   messageId : BitVec 8
   transactionId : BitVec 32
   participantReferenceNumber : BitVec 64
-  securitySymbol : Alpha 11
+  securitySymbol5 : Alpha 5
   bidPriceShort : BitVec 16
   bidSizeShort : BitVec 16
   offerPriceShort : BitVec 16
@@ -3297,7 +3297,7 @@ def encode (message : ShortQuoteMessage) : List UInt8 :=
     ++ (encodeUInt 1 message.messageId
     ++ (encodeUInt 4 message.transactionId
     ++ (encodeUInt 8 message.participantReferenceNumber
-    ++ (Alpha.encode message.securitySymbol
+    ++ (Alpha.encode message.securitySymbol5
     ++ (encodeUInt 2 message.bidPriceShort
     ++ (encodeUInt 2 message.bidSizeShort
     ++ (encodeUInt 2 message.offerPriceShort
@@ -3312,7 +3312,7 @@ def decode (bytes : List UInt8) : Option (ShortQuoteMessage × List UInt8) := do
   let (messageId, bytes) ← decodeUInt 1 bytes
   let (transactionId, bytes) ← decodeUInt 4 bytes
   let (participantReferenceNumber, bytes) ← decodeUInt 8 bytes
-  let (securitySymbol, bytes) ← Alpha.decode 11 bytes
+  let (securitySymbol5, bytes) ← Alpha.decode 5 bytes
   let (bidPriceShort, bytes) ← decodeUInt 2 bytes
   let (bidSizeShort, bytes) ← decodeUInt 2 bytes
   let (offerPriceShort, bytes) ← decodeUInt 2 bytes
@@ -3320,7 +3320,7 @@ def decode (bytes : List UInt8) : Option (ShortQuoteMessage × List UInt8) := do
   let (primaryListingMarketParticipantId, bytes) ← PrimaryListingMarketParticipantId.decode bytes
   let (nationalBboIndicator, bytes) ← decodeUInt 1 bytes
   let (nationalBboChoice, bytes) ← NationalBboChoice.decode nationalBboIndicator bytes
-  pure ({ participantId, timestamp1, messageId, transactionId, participantReferenceNumber, securitySymbol, bidPriceShort, bidSizeShort, offerPriceShort, offerSizeShort, primaryListingMarketParticipantId, nationalBboChoice }, bytes)
+  pure ({ participantId, timestamp1, messageId, transactionId, participantReferenceNumber, securitySymbol5, bidPriceShort, bidSizeShort, offerPriceShort, offerSizeShort, primaryListingMarketParticipantId, nationalBboChoice }, bytes)
 
 theorem encode_length_pos (message : ShortQuoteMessage) : (encode message).length > 0 := by
   unfold encode
@@ -3328,7 +3328,7 @@ theorem encode_length_pos (message : ShortQuoteMessage) : (encode message).lengt
   omega
 
 /-- The most bytes an encoding can take -/
-theorem encode_length_le (message : ShortQuoteMessage) : (encode message).length ≤ 79 := by
+theorem encode_length_le (message : ShortQuoteMessage) : (encode message).length ≤ 73 := by
   unfold encode
   cases message.nationalBboChoice with
   | nationalBestBidLongAppendage inner =>

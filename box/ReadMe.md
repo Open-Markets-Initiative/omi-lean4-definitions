@@ -5,6 +5,8 @@
 
 | Division | [Protocol][Omi.Box.Protocol.Definitions] | [Encoding][Omi.Encoding.Definitions] | Version | Transport | Date | Size | [Deployment][Omi.Glossary.Deployment] | [Testing][Omi.Glossary.Testing] | [Documentation][Omi.Box.Specifications] |
 | --- | --- | --- | --- | --- | ---: | ---: | --- | --- | --- |
+| [BoxOptions][BoxOptions.Exchange] | [BinaryMulticast][Box.BoxOptions.BinaryMulticast] | [BoxBinary][Omi.Encoding.BoxBinary] | [1.0][Box.BoxOptions.BinaryMulticast.BoxBinary.v1.0.Definition] |  | 4/23/2026 | 2,974 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Box.BoxOptions.BinaryMulticast.BoxBinary.v1.0.Url] - [pdf][Box.BoxOptions.BinaryMulticast.BoxBinary.v1.0.Pdf] |
+| [BoxOptions][BoxOptions.Exchange] | [BinaryRetransmission][Box.BoxOptions.BinaryRetransmission] | [BoxBinary][Omi.Encoding.BoxBinary] | [1.0][Box.BoxOptions.BinaryRetransmission.BoxBinary.v1.0.Definition] |  | 4/23/2026 | 2,987 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Box.BoxOptions.BinaryRetransmission.BoxBinary.v1.0.Url] - [pdf][Box.BoxOptions.BinaryRetransmission.BoxBinary.v1.0.Pdf] |
 | [BoxOptions][BoxOptions.Exchange] | [OrderEntry][Box.BoxOptions.OrderEntry] | [Fix][Omi.Encoding.Fix] | 4.5 | [Client][Box.BoxOptions.OrderEntry.Fix.v4.5.Client.Definition] [Exchange][Box.BoxOptions.OrderEntry.Fix.v4.5.Exchange.Definition] | 11/15/2017 | 3,273 | [Deprecated][Omi.Glossary.Deployment.Deprecated] | [Untested][Omi.Glossary.Testing.Untested] | [url][Box.BoxOptions.OrderEntry.Fix.v4.5.Url] - [pdf][Box.BoxOptions.OrderEntry.Fix.v4.5.Pdf] |
 | [BoxOptions][BoxOptions.Exchange] | [OrderEntry][Box.BoxOptions.OrderEntry] | [Fix][Omi.Encoding.Fix] | 4.6 | [Client][Box.BoxOptions.OrderEntry.Fix.v4.6.Client.Definition] [Exchange][Box.BoxOptions.OrderEntry.Fix.v4.6.Exchange.Definition] | 4/9/2018 | 3,273 | [Deprecated][Omi.Glossary.Deployment.Deprecated] | [Untested][Omi.Glossary.Testing.Untested] | [url][Box.BoxOptions.OrderEntry.Fix.v4.6.Url] - [pdf][Box.BoxOptions.OrderEntry.Fix.v4.6.Pdf] |
 | [BoxOptions][BoxOptions.Exchange] | [OrderEntry][Box.BoxOptions.OrderEntry] | [Fix][Omi.Encoding.Fix] | 4.7 | [Client][Box.BoxOptions.OrderEntry.Fix.v4.7.Client.Definition] [Exchange][Box.BoxOptions.OrderEntry.Fix.v4.7.Exchange.Definition] | 6/12/2018 | 3,273 | [Deprecated][Omi.Glossary.Deployment.Deprecated] | [Untested][Omi.Glossary.Testing.Untested] | [url][Box.BoxOptions.OrderEntry.Fix.v4.7.Url] - [pdf][Box.BoxOptions.OrderEntry.Fix.v4.7.Pdf] |
@@ -39,17 +41,26 @@
 [Omi.Encoding.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Protocols/ReadMe.md "Encoding Directory"
 [Omi.Box.Protocol.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Box/Protocols "Box Protocol Directory"
 [Omi.Box.Specifications]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Box/Specifications "Box Specifications Directory"
+[Omi.Encoding.BoxBinary]: https://github.com/Open-Markets-Initiative/Directory/blob/main/Protocols/BoxBinary.md "BoxBinary Encoding"
 [Omi.Encoding.Fix]: https://github.com/Open-Markets-Initiative/Directory/blob/main/Protocols/Fix.md "Fix Encoding"
 [Omi.Encoding.Hsvf]: https://github.com/Open-Markets-Initiative/Directory/blob/main/Protocols/Hsvf.md "Hsvf Encoding"
 [Omi.Encoding.Sail]: https://github.com/Open-Markets-Initiative/Directory/blob/main/Protocols/Sail.md "Sail Encoding"
 [Omi.Encoding.Atr]: https://github.com/Open-Markets-Initiative/Directory/blob/main/Protocols/Atr.md "Atr Encoding"
 [BoxOptions.Exchange]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Box/Protocols/BoxOptions "Box BoxOptions"
+[Box.BoxOptions.BinaryMulticast]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Box/Protocols/BoxOptions/BinaryMulticast.md "Binary Multicast"
+[Box.BoxOptions.BinaryRetransmission]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Box/Protocols/BoxOptions/BinaryRetransmission.md "Binary Retransmission"
 [Box.BoxOptions.OrderEntry]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Box/Protocols/BoxOptions/OrderEntry.md "Order Entry"
 [Box.BoxOptions.SolaMulticast]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Box/Protocols/BoxOptions/SolaMulticast.md "Sola Multicast"
 [Box.BoxOptions.SolaOrderEntry]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Box/Protocols/BoxOptions/SolaOrderEntry.md "Sola Order Entry"
 [Box.BoxOptions.SolaTradeReporting]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Box/Protocols/BoxOptions/SolaTradeReporting.md "Sola Trade Reporting"
 [Box.BoxOptions.SolaUnicast]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Box/Protocols/BoxOptions/SolaUnicast.md "Sola Unicast"
 
+[Box.BoxOptions.BinaryMulticast.BoxBinary.v1.0.Definition]: https://github.com/Open-Markets-Initiative/omi-lean4-definitions/blob/main/box/boxoptions/binarymulticast/BoxOptions_BinaryMulticast_v1_0.lean "Box BoxOptions BinaryMulticast BoxBinary v1.0 Lean Definition"
+[Box.BoxOptions.BinaryMulticast.BoxBinary.v1.0.Url]: https://boxexchange.com/resources/connectivity/ "Box Options Market 1.0 Url"
+[Box.BoxOptions.BinaryMulticast.BoxBinary.v1.0.Pdf]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Box/Specifications/BinaryMarketData/Box.BoxOptions.BinaryMarketData.BoxBinary.v1.0.pdf "Box Options Market 1.0 Pdf"
+[Box.BoxOptions.BinaryRetransmission.BoxBinary.v1.0.Definition]: https://github.com/Open-Markets-Initiative/omi-lean4-definitions/blob/main/box/boxoptions/binaryretransmission/BoxOptions_BinaryRetransmission_v1_0.lean "Box BoxOptions BinaryRetransmission BoxBinary v1.0 Lean Definition"
+[Box.BoxOptions.BinaryRetransmission.BoxBinary.v1.0.Url]: https://boxexchange.com/resources/connectivity/ "Box Options Market 1.0 Url"
+[Box.BoxOptions.BinaryRetransmission.BoxBinary.v1.0.Pdf]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Box/Specifications/BinaryMarketData/Box.BoxOptions.BinaryMarketData.BoxBinary.v1.0.pdf "Box Options Market 1.0 Pdf"
 [Box.BoxOptions.OrderEntry.Fix.v4.5.Client.Definition]: https://github.com/Open-Markets-Initiative/omi-lean4-definitions/blob/main/box/boxoptions/orderentry/BoxOptions_OrderEntry_v4_5_Client.lean "Box BoxOptions OrderEntry Fix v4.5 Lean Definition"
 [Box.BoxOptions.OrderEntry.Fix.v4.5.Url]: https://boxoptions.com/technology/trading-interface-specifications "Box Options Market 4.5 Url"
 [Box.BoxOptions.OrderEntry.Fix.v4.5.Pdf]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Box/Specifications/OrderEntry/Box.BoxOptions.OrderEntry.Fix.v4.5.pdf "Box Options Market 4.5 Pdf"

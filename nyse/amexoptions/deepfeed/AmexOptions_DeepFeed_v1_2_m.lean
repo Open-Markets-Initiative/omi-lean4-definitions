@@ -268,12 +268,13 @@ end RoundLot
 
 /-- Security Status: one byte code -/
 def SecurityStatus.codes : List UInt8 :=
-  [0x34, 0x35, 0x36, 0x41, 0x43, 0x44, 0x50, 0x42, 0x45, 0x4F, 0x4C, 0x58, 0x49, 0x47]
+  [0x34, 0x35, 0x36, 0x37, 0x41, 0x43, 0x44, 0x50, 0x42, 0x45, 0x4F, 0x4C, 0x58, 0x49, 0x47]
 
 inductive SecurityStatus where
   | tradingHalt -- Trading Halt
   | resume -- Resume
-  | suspend -- Suspend
+  | suspendOperationalHalt -- Suspend Operational Halt
+  | corePreOpeningEthEligibleOnly -- Core Pre Opening Eth Eligible Only
   | shortSaleRestrictionActivatedDay1 -- Short Sale Restriction Activated Day 1
   | shortSaleRestrictionContinuedDay2 -- Short Sale Restriction Continued Day 2
   | shortSaleRestrictionDeactivated -- Short Sale Restriction Deactivated
@@ -293,7 +294,8 @@ namespace SecurityStatus
 def toByte : SecurityStatus → UInt8
   | .tradingHalt => 0x34
   | .resume => 0x35
-  | .suspend => 0x36
+  | .suspendOperationalHalt => 0x36
+  | .corePreOpeningEthEligibleOnly => 0x37
   | .shortSaleRestrictionActivatedDay1 => 0x41
   | .shortSaleRestrictionContinuedDay2 => 0x43
   | .shortSaleRestrictionDeactivated => 0x44
@@ -311,7 +313,8 @@ def toByte : SecurityStatus → UInt8
 def listed (byte : UInt8) : SecurityStatus :=
   if byte = 0x34 then .tradingHalt
   else if byte = 0x35 then .resume
-  else if byte = 0x36 then .suspend
+  else if byte = 0x36 then .suspendOperationalHalt
+  else if byte = 0x37 then .corePreOpeningEthEligibleOnly
   else if byte = 0x41 then .shortSaleRestrictionActivatedDay1
   else if byte = 0x43 then .shortSaleRestrictionContinuedDay2
   else if byte = 0x44 then .shortSaleRestrictionDeactivated
@@ -331,7 +334,8 @@ theorem ofByte_toByte (value : SecurityStatus) : ofByte value.toByte = value := 
   cases value with
   | tradingHalt => decide
   | resume => decide
-  | suspend => decide
+  | suspendOperationalHalt => decide
+  | corePreOpeningEthEligibleOnly => decide
   | shortSaleRestrictionActivatedDay1 => decide
   | shortSaleRestrictionContinuedDay2 => decide
   | shortSaleRestrictionDeactivated => decide
@@ -376,14 +380,14 @@ inductive HaltCondition where
   | newsPending -- News Pending
   | luldPause -- Luld Pause
   | equipmentChangeover -- Equipment Changeover
-  | additionalInformationRequested -- Additional Information Requested
+  | sipOutageMaterialSipLatencyOrExtraordinaryMarketActivity -- Sip Outage Material Sip Latency Or Extraordinary Market Activity
   | regulatoryConcern -- Regulatory Concern
   | mergerEffective -- Merger Effective
-  | etfComponentPricesNotAvailable -- Etf Component Prices Not Available
+  | etfIivEtfComponentsPricesNotAvailable -- ETF IIV / ETF Components Prices Not Available
   | corporateAction -- Corporate Action
   | newSecurityOffering -- New Security Offering
-  | intradayIndicativeValueNotAvailable -- Intraday Indicative Value Not Available
-  | suspend -- Suspend
+  | primaryListingExchangeDiscretionaryHalt -- Primary Listing Exchange Discretionary Halt
+  | suspendOperationalHalt -- Suspend Operational Halt
   | marketWideCircuitBreakerHaltLevel1 -- Market Wide Circuit Breaker Halt Level 1
   | marketWideCircuitBreakerHaltLevel2 -- Market Wide Circuit Breaker Halt Level 2
   | marketWideCircuitBreakerHaltLevel3 -- Market Wide Circuit Breaker Halt Level 3
@@ -399,14 +403,14 @@ def toByte : HaltCondition → UInt8
   | .newsPending => 0x50
   | .luldPause => 0x4D
   | .equipmentChangeover => 0x58
-  | .additionalInformationRequested => 0x41
+  | .sipOutageMaterialSipLatencyOrExtraordinaryMarketActivity => 0x41
   | .regulatoryConcern => 0x43
   | .mergerEffective => 0x45
-  | .etfComponentPricesNotAvailable => 0x46
+  | .etfIivEtfComponentsPricesNotAvailable => 0x46
   | .corporateAction => 0x4E
   | .newSecurityOffering => 0x4F
-  | .intradayIndicativeValueNotAvailable => 0x56
-  | .suspend => 0x36
+  | .primaryListingExchangeDiscretionaryHalt => 0x56
+  | .suspendOperationalHalt => 0x36
   | .marketWideCircuitBreakerHaltLevel1 => 0x31
   | .marketWideCircuitBreakerHaltLevel2 => 0x32
   | .marketWideCircuitBreakerHaltLevel3 => 0x33
@@ -420,14 +424,14 @@ def listed (byte : UInt8) : HaltCondition :=
   else if byte = 0x50 then .newsPending
   else if byte = 0x4D then .luldPause
   else if byte = 0x58 then .equipmentChangeover
-  else if byte = 0x41 then .additionalInformationRequested
+  else if byte = 0x41 then .sipOutageMaterialSipLatencyOrExtraordinaryMarketActivity
   else if byte = 0x43 then .regulatoryConcern
   else if byte = 0x45 then .mergerEffective
-  else if byte = 0x46 then .etfComponentPricesNotAvailable
+  else if byte = 0x46 then .etfIivEtfComponentsPricesNotAvailable
   else if byte = 0x4E then .corporateAction
   else if byte = 0x4F then .newSecurityOffering
-  else if byte = 0x56 then .intradayIndicativeValueNotAvailable
-  else if byte = 0x36 then .suspend
+  else if byte = 0x56 then .primaryListingExchangeDiscretionaryHalt
+  else if byte = 0x36 then .suspendOperationalHalt
   else if byte = 0x31 then .marketWideCircuitBreakerHaltLevel1
   else if byte = 0x32 then .marketWideCircuitBreakerHaltLevel2
   else .marketWideCircuitBreakerHaltLevel3
@@ -443,14 +447,14 @@ theorem ofByte_toByte (value : HaltCondition) : ofByte value.toByte = value := b
   | newsPending => decide
   | luldPause => decide
   | equipmentChangeover => decide
-  | additionalInformationRequested => decide
+  | sipOutageMaterialSipLatencyOrExtraordinaryMarketActivity => decide
   | regulatoryConcern => decide
   | mergerEffective => decide
-  | etfComponentPricesNotAvailable => decide
+  | etfIivEtfComponentsPricesNotAvailable => decide
   | corporateAction => decide
   | newSecurityOffering => decide
-  | intradayIndicativeValueNotAvailable => decide
-  | suspend => decide
+  | primaryListingExchangeDiscretionaryHalt => decide
+  | suspendOperationalHalt => decide
   | marketWideCircuitBreakerHaltLevel1 => decide
   | marketWideCircuitBreakerHaltLevel2 => decide
   | marketWideCircuitBreakerHaltLevel3 => decide
@@ -478,16 +482,17 @@ end HaltCondition
 
 /-- Ssr Triggering Exchange Id: one byte code -/
 def SsrTriggeringExchangeId.codes : List UInt8 :=
-  [0x41, 0x42, 0x43, 0x44, 0x46, 0x47, 0x49, 0x4A, 0x4B, 0x4C, 0x4D, 0x4E, 0x50, 0x51, 0x53, 0x54, 0x56, 0x57, 0x58, 0x59, 0x5A, 0x48, 0x55, 0x20]
+  [0x41, 0x42, 0x43, 0x44, 0x46, 0x47, 0x48, 0x49, 0x4A, 0x4B, 0x4C, 0x4D, 0x4E, 0x50, 0x51, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59, 0x5A, 0x20]
 
 inductive SsrTriggeringExchangeId where
   | nyseAmerican -- Nyse American
-  | nasdaqOmxBx -- Nasdaq Omx Bx
+  | nasdaqOmxTx -- Nasdaq Omx Tx
   | nyseNational -- Nyse National
   | finra -- Finra
   | txse -- Txse
   | n24x -- N24X
-  | ise -- Ise
+  | miaxPearl -- Miax Pearl
+  | nasdaqIse -- Nasdaq Ise
   | cboeEdga -- Cboe Edga
   | cboeEdgx -- Cboe Edgx
   | ltse -- Ltse
@@ -497,13 +502,12 @@ inductive SsrTriggeringExchangeId where
   | nasdaq -- Nasdaq
   | cts -- Cts
   | nasdaqOmx -- Nasdaq Omx
+  | memx -- Memx
   | iex -- Iex
   | cbsx -- Cbsx
   | nasdaqOmxPsx -- Nasdaq Omx Psx
   | cboeByx -- Cboe Byx
   | cboeBzx -- Cboe Bzx
-  | miax -- Miax
-  | memx -- Memx
   | noValue -- No Value
   | unlisted (byte : { byte : UInt8 // byte ∉ SsrTriggeringExchangeId.codes }) -- any other code, kept as it is
   deriving DecidableEq, Repr
@@ -512,12 +516,13 @@ namespace SsrTriggeringExchangeId
 
 def toByte : SsrTriggeringExchangeId → UInt8
   | .nyseAmerican => 0x41
-  | .nasdaqOmxBx => 0x42
+  | .nasdaqOmxTx => 0x42
   | .nyseNational => 0x43
   | .finra => 0x44
   | .txse => 0x46
   | .n24x => 0x47
-  | .ise => 0x49
+  | .miaxPearl => 0x48
+  | .nasdaqIse => 0x49
   | .cboeEdga => 0x4A
   | .cboeEdgx => 0x4B
   | .ltse => 0x4C
@@ -527,25 +532,25 @@ def toByte : SsrTriggeringExchangeId → UInt8
   | .nasdaq => 0x51
   | .cts => 0x53
   | .nasdaqOmx => 0x54
+  | .memx => 0x55
   | .iex => 0x56
   | .cbsx => 0x57
   | .nasdaqOmxPsx => 0x58
   | .cboeByx => 0x59
   | .cboeBzx => 0x5A
-  | .miax => 0x48
-  | .memx => 0x55
   | .noValue => 0x20
   | .unlisted byte => byte.val
 
 /-- The constructor of a listed code -/
 def listed (byte : UInt8) : SsrTriggeringExchangeId :=
   if byte = 0x41 then .nyseAmerican
-  else if byte = 0x42 then .nasdaqOmxBx
+  else if byte = 0x42 then .nasdaqOmxTx
   else if byte = 0x43 then .nyseNational
   else if byte = 0x44 then .finra
   else if byte = 0x46 then .txse
   else if byte = 0x47 then .n24x
-  else if byte = 0x49 then .ise
+  else if byte = 0x48 then .miaxPearl
+  else if byte = 0x49 then .nasdaqIse
   else if byte = 0x4A then .cboeEdga
   else if byte = 0x4B then .cboeEdgx
   else if byte = 0x4C then .ltse
@@ -555,13 +560,12 @@ def listed (byte : UInt8) : SsrTriggeringExchangeId :=
   else if byte = 0x51 then .nasdaq
   else if byte = 0x53 then .cts
   else if byte = 0x54 then .nasdaqOmx
+  else if byte = 0x55 then .memx
   else if byte = 0x56 then .iex
   else if byte = 0x57 then .cbsx
   else if byte = 0x58 then .nasdaqOmxPsx
   else if byte = 0x59 then .cboeByx
   else if byte = 0x5A then .cboeBzx
-  else if byte = 0x48 then .miax
-  else if byte = 0x55 then .memx
   else .noValue
 
 def ofByte (byte : UInt8) : SsrTriggeringExchangeId :=
@@ -570,12 +574,13 @@ def ofByte (byte : UInt8) : SsrTriggeringExchangeId :=
 theorem ofByte_toByte (value : SsrTriggeringExchangeId) : ofByte value.toByte = value := by
   cases value with
   | nyseAmerican => decide
-  | nasdaqOmxBx => decide
+  | nasdaqOmxTx => decide
   | nyseNational => decide
   | finra => decide
   | txse => decide
   | n24x => decide
-  | ise => decide
+  | miaxPearl => decide
+  | nasdaqIse => decide
   | cboeEdga => decide
   | cboeEdgx => decide
   | ltse => decide
@@ -585,13 +590,12 @@ theorem ofByte_toByte (value : SsrTriggeringExchangeId) : ofByte value.toByte = 
   | nasdaq => decide
   | cts => decide
   | nasdaqOmx => decide
+  | memx => decide
   | iex => decide
   | cbsx => decide
   | nasdaqOmxPsx => decide
   | cboeByx => decide
   | cboeBzx => decide
-  | miax => decide
-  | memx => decide
   | noValue => decide
   | unlisted byte => simp [ofByte, toByte, byte.property]
 
@@ -674,7 +678,7 @@ inductive MarketState where
   | preOpening -- Pre Opening
   | earlySession -- Early Session
   | coreSession -- Core Session
-  | lateSessionNonNyseOnly -- Late Session Non Nyse Only
+  | lateSession -- Late Session
   | closed -- Closed
   | unlisted (byte : { byte : UInt8 // byte ∉ MarketState.codes }) -- any other code, kept as it is
   deriving DecidableEq, Repr
@@ -685,7 +689,7 @@ def toByte : MarketState → UInt8
   | .preOpening => 0x50
   | .earlySession => 0x45
   | .coreSession => 0x4F
-  | .lateSessionNonNyseOnly => 0x4C
+  | .lateSession => 0x4C
   | .closed => 0x58
   | .unlisted byte => byte.val
 
@@ -694,7 +698,7 @@ def listed (byte : UInt8) : MarketState :=
   if byte = 0x50 then .preOpening
   else if byte = 0x45 then .earlySession
   else if byte = 0x4F then .coreSession
-  else if byte = 0x4C then .lateSessionNonNyseOnly
+  else if byte = 0x4C then .lateSession
   else .closed
 
 def ofByte (byte : UInt8) : MarketState :=
@@ -705,7 +709,7 @@ theorem ofByte_toByte (value : MarketState) : ofByte value.toByte = value := by
   | preOpening => decide
   | earlySession => decide
   | coreSession => decide
-  | lateSessionNonNyseOnly => decide
+  | lateSession => decide
   | closed => decide
   | unlisted byte => simp [ofByte, toByte, byte.property]
 
@@ -734,7 +738,7 @@ def ClosingOnlyIndicator.codes : List UInt8 :=
   [0x30, 0x31]
 
 inductive ClosingOnlyIndicator where
-  | standardSeries -- Standard Series
+  | normalSeries -- Normal Series
   | closingOnlySeries -- Closing Only Series
   | unlisted (byte : { byte : UInt8 // byte ∉ ClosingOnlyIndicator.codes }) -- any other code, kept as it is
   deriving DecidableEq, Repr
@@ -742,13 +746,13 @@ inductive ClosingOnlyIndicator where
 namespace ClosingOnlyIndicator
 
 def toByte : ClosingOnlyIndicator → UInt8
-  | .standardSeries => 0x30
+  | .normalSeries => 0x30
   | .closingOnlySeries => 0x31
   | .unlisted byte => byte.val
 
 /-- The constructor of a listed code -/
 def listed (byte : UInt8) : ClosingOnlyIndicator :=
-  if byte = 0x30 then .standardSeries
+  if byte = 0x30 then .normalSeries
   else .closingOnlySeries
 
 def ofByte (byte : UInt8) : ClosingOnlyIndicator :=
@@ -756,7 +760,7 @@ def ofByte (byte : UInt8) : ClosingOnlyIndicator :=
 
 theorem ofByte_toByte (value : ClosingOnlyIndicator) : ofByte value.toByte = value := by
   cases value with
-  | standardSeries => decide
+  | normalSeries => decide
   | closingOnlySeries => decide
   | unlisted byte => simp [ofByte, toByte, byte.property]
 
@@ -782,15 +786,18 @@ end ClosingOnlyIndicator
 
 /-- Series Status: one byte code -/
 def SeriesStatus.codes : List UInt8 :=
-  [0x34, 0x35, 0x36, 0x50, 0x42, 0x4F, 0x58]
+  [0x34, 0x35, 0x36, 0x37, 0x50, 0x42, 0x45, 0x4F, 0x4C, 0x58]
 
 inductive SeriesStatus where
   | tradingHalt -- Trading Halt
   | resume -- Resume
   | suspend -- Suspend
+  | corePreOpeningEthEligibleOnly -- Core Pre Opening Eth Eligible Only
   | preOpening -- Pre Opening
   | beginAcceptingOrders -- Begin Accepting Orders
+  | earlySessionEthEligibleOnly -- Early Session Eth Eligible Only
   | coreSession -- Core Session
+  | lateSessionEthEligibleOnly -- Late Session Eth Eligible Only
   | closed -- Closed
   | unlisted (byte : { byte : UInt8 // byte ∉ SeriesStatus.codes }) -- any other code, kept as it is
   deriving DecidableEq, Repr
@@ -801,9 +808,12 @@ def toByte : SeriesStatus → UInt8
   | .tradingHalt => 0x34
   | .resume => 0x35
   | .suspend => 0x36
+  | .corePreOpeningEthEligibleOnly => 0x37
   | .preOpening => 0x50
   | .beginAcceptingOrders => 0x42
+  | .earlySessionEthEligibleOnly => 0x45
   | .coreSession => 0x4F
+  | .lateSessionEthEligibleOnly => 0x4C
   | .closed => 0x58
   | .unlisted byte => byte.val
 
@@ -812,9 +822,12 @@ def listed (byte : UInt8) : SeriesStatus :=
   if byte = 0x34 then .tradingHalt
   else if byte = 0x35 then .resume
   else if byte = 0x36 then .suspend
+  else if byte = 0x37 then .corePreOpeningEthEligibleOnly
   else if byte = 0x50 then .preOpening
   else if byte = 0x42 then .beginAcceptingOrders
+  else if byte = 0x45 then .earlySessionEthEligibleOnly
   else if byte = 0x4F then .coreSession
+  else if byte = 0x4C then .lateSessionEthEligibleOnly
   else .closed
 
 def ofByte (byte : UInt8) : SeriesStatus :=
@@ -825,9 +838,12 @@ theorem ofByte_toByte (value : SeriesStatus) : ofByte value.toByte = value := by
   | tradingHalt => decide
   | resume => decide
   | suspend => decide
+  | corePreOpeningEthEligibleOnly => decide
   | preOpening => decide
   | beginAcceptingOrders => decide
+  | earlySessionEthEligibleOnly => decide
   | coreSession => decide
+  | lateSessionEthEligibleOnly => decide
   | closed => decide
   | unlisted byte => simp [ofByte, toByte, byte.property]
 
@@ -850,6 +866,69 @@ theorem encode_length_pos (value : SeriesStatus) : (encode value).length > 0 := 
   simp [decode, encode, ofByte_toByte]
 
 end SeriesStatus
+
+/-- Options Status Market State: one byte code -/
+def OptionsStatusMarketState.codes : List UInt8 :=
+  [0x50, 0x4F, 0x58, 0x45, 0x4C]
+
+inductive OptionsStatusMarketState where
+  | preOpening -- Pre Opening
+  | coreSession -- Core Session
+  | closed -- Closed
+  | earlySessionEthEligibleOnly -- Early Session Eth Eligible Only
+  | lateSessionEthEligibleOnly -- Late Session Eth Eligible Only
+  | unlisted (byte : { byte : UInt8 // byte ∉ OptionsStatusMarketState.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace OptionsStatusMarketState
+
+def toByte : OptionsStatusMarketState → UInt8
+  | .preOpening => 0x50
+  | .coreSession => 0x4F
+  | .closed => 0x58
+  | .earlySessionEthEligibleOnly => 0x45
+  | .lateSessionEthEligibleOnly => 0x4C
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : OptionsStatusMarketState :=
+  if byte = 0x50 then .preOpening
+  else if byte = 0x4F then .coreSession
+  else if byte = 0x58 then .closed
+  else if byte = 0x45 then .earlySessionEthEligibleOnly
+  else .lateSessionEthEligibleOnly
+
+def ofByte (byte : UInt8) : OptionsStatusMarketState :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : OptionsStatusMarketState) : ofByte value.toByte = value := by
+  cases value with
+  | preOpening => decide
+  | coreSession => decide
+  | closed => decide
+  | earlySessionEthEligibleOnly => decide
+  | lateSessionEthEligibleOnly => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : OptionsStatusMarketState) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (OptionsStatusMarketState × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : OptionsStatusMarketState) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : OptionsStatusMarketState) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : OptionsStatusMarketState) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end OptionsStatusMarketState
 
 /-- Options Status Halt Condition: one byte code -/
 def OptionsStatusHaltCondition.codes : List UInt8 :=
@@ -1018,10 +1097,10 @@ inductive Status where
   | rejectedDueToMaximumSequenceRange -- Rejected Due To Maximum Sequence Range
   | rejectedDueToMaximumRequestInADay -- Rejected Due To Maximum Request In A Day
   | rejectedDueToMaximumNumberOfRefreshRequestsInADay -- Rejected Due To Maximum Number Of Refresh Requests In A Day
-  | rejectedRequestMessageSeqNumTtlIsTooOld -- Rejected Request Message Seq Num Ttl Is Too Old
+  | rejectedRequestMessageSeqNumTtlTimeToLiveIsTooOldUseRefreshToRecoverCurrentStateIfNecessary -- Rejected Request Message Seq Num Ttl Time To Live Is Too Old Use Refresh To Recover Current State If Necessary
   | rejectedDueToAnInvalidChannelId -- Rejected Due To An Invalid Channel Id
   | rejectedDueToAnInvalidProductId -- Rejected Due To An Invalid Product Id
-  | rejectedDueToInvalidMsgTypeOrMismatchBetweenMsgTypeAndMsgSize -- Rejected Due To Invalid Msg Type Or Mismatch Between Msg Type And Msg Size
+  | rejectedDueTo1InvalidMsgTypeOr2MismatchBetweenMsgTypeAndMsgSize -- Rejected Due To 1 Invalid Msg Type Or 2 Mismatch Between Msg Type And Msg Size
   | unlisted (byte : { byte : UInt8 // byte ∉ Status.codes }) -- any other code, kept as it is
   deriving DecidableEq, Repr
 
@@ -1033,10 +1112,10 @@ def toByte : Status → UInt8
   | .rejectedDueToMaximumSequenceRange => 0x33
   | .rejectedDueToMaximumRequestInADay => 0x34
   | .rejectedDueToMaximumNumberOfRefreshRequestsInADay => 0x35
-  | .rejectedRequestMessageSeqNumTtlIsTooOld => 0x36
+  | .rejectedRequestMessageSeqNumTtlTimeToLiveIsTooOldUseRefreshToRecoverCurrentStateIfNecessary => 0x36
   | .rejectedDueToAnInvalidChannelId => 0x37
   | .rejectedDueToAnInvalidProductId => 0x38
-  | .rejectedDueToInvalidMsgTypeOrMismatchBetweenMsgTypeAndMsgSize => 0x39
+  | .rejectedDueTo1InvalidMsgTypeOr2MismatchBetweenMsgTypeAndMsgSize => 0x39
   | .unlisted byte => byte.val
 
 /-- The constructor of a listed code -/
@@ -1046,10 +1125,10 @@ def listed (byte : UInt8) : Status :=
   else if byte = 0x33 then .rejectedDueToMaximumSequenceRange
   else if byte = 0x34 then .rejectedDueToMaximumRequestInADay
   else if byte = 0x35 then .rejectedDueToMaximumNumberOfRefreshRequestsInADay
-  else if byte = 0x36 then .rejectedRequestMessageSeqNumTtlIsTooOld
+  else if byte = 0x36 then .rejectedRequestMessageSeqNumTtlTimeToLiveIsTooOldUseRefreshToRecoverCurrentStateIfNecessary
   else if byte = 0x37 then .rejectedDueToAnInvalidChannelId
   else if byte = 0x38 then .rejectedDueToAnInvalidProductId
-  else .rejectedDueToInvalidMsgTypeOrMismatchBetweenMsgTypeAndMsgSize
+  else .rejectedDueTo1InvalidMsgTypeOr2MismatchBetweenMsgTypeAndMsgSize
 
 def ofByte (byte : UInt8) : Status :=
   if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
@@ -1061,10 +1140,10 @@ theorem ofByte_toByte (value : Status) : ofByte value.toByte = value := by
   | rejectedDueToMaximumSequenceRange => decide
   | rejectedDueToMaximumRequestInADay => decide
   | rejectedDueToMaximumNumberOfRefreshRequestsInADay => decide
-  | rejectedRequestMessageSeqNumTtlIsTooOld => decide
+  | rejectedRequestMessageSeqNumTtlTimeToLiveIsTooOldUseRefreshToRecoverCurrentStateIfNecessary => decide
   | rejectedDueToAnInvalidChannelId => decide
   | rejectedDueToAnInvalidProductId => decide
-  | rejectedDueToInvalidMsgTypeOrMismatchBetweenMsgTypeAndMsgSize => decide
+  | rejectedDueTo1InvalidMsgTypeOr2MismatchBetweenMsgTypeAndMsgSize => decide
   | unlisted byte => simp [ofByte, toByte, byte.property]
 
 def encode (value : Status) : List UInt8 :=
@@ -1951,9 +2030,10 @@ structure SymbolIndexMappingMessage where
   prevCloseVolume : BitVec 32
   priceResolution : BitVec 8
   roundLot : RoundLot
-  reserved2 : Alpha 2
-  secondReserved2 : Alpha 2
-  thirdReserved2 : Alpha 2
+  mpv : BitVec 16
+  unitOfTrade : BitVec 16
+  lateCloseEligible : BitVec 8
+  ethEligible : BitVec 8
   deriving DecidableEq, Repr
 
 namespace SymbolIndexMappingMessage
@@ -1972,9 +2052,10 @@ def encode (message : SymbolIndexMappingMessage) : List UInt8 :=
     ++ (encodeUIntLE 4 message.prevCloseVolume
     ++ (encodeUInt 1 message.priceResolution
     ++ (RoundLot.encode message.roundLot
-    ++ (Alpha.encode message.reserved2
-    ++ (Alpha.encode message.secondReserved2
-    ++ (Alpha.encode message.thirdReserved2)))))))))))))))
+    ++ (encodeUIntLE 2 message.mpv
+    ++ (encodeUIntLE 2 message.unitOfTrade
+    ++ (encodeUInt 1 message.lateCloseEligible
+    ++ (encodeUInt 1 message.ethEligible))))))))))))))))
 
 def decode (bytes : List UInt8) : Option (SymbolIndexMappingMessage × List UInt8) := do
   let (symbolIndex, bytes) ← decodeUIntLE 4 bytes
@@ -1990,10 +2071,11 @@ def decode (bytes : List UInt8) : Option (SymbolIndexMappingMessage × List UInt
   let (prevCloseVolume, bytes) ← decodeUIntLE 4 bytes
   let (priceResolution, bytes) ← decodeUInt 1 bytes
   let (roundLot, bytes) ← RoundLot.decode bytes
-  let (reserved2, bytes) ← Alpha.decode 2 bytes
-  let (secondReserved2, bytes) ← Alpha.decode 2 bytes
-  let (thirdReserved2, bytes) ← Alpha.decode 2 bytes
-  pure ({ symbolIndex, symbol, reserved1, marketId, systemId, exchangeCode, priceScaleCode, securityType, lotSize, prevClosePrice, prevCloseVolume, priceResolution, roundLot, reserved2, secondReserved2, thirdReserved2 }, bytes)
+  let (mpv, bytes) ← decodeUIntLE 2 bytes
+  let (unitOfTrade, bytes) ← decodeUIntLE 2 bytes
+  let (lateCloseEligible, bytes) ← decodeUInt 1 bytes
+  let (ethEligible, bytes) ← decodeUInt 1 bytes
+  pure ({ symbolIndex, symbol, reserved1, marketId, systemId, exchangeCode, priceScaleCode, securityType, lotSize, prevClosePrice, prevCloseVolume, priceResolution, roundLot, mpv, unitOfTrade, lateCloseEligible, ethEligible }, bytes)
 
 @[simp] theorem encode_length (message : SymbolIndexMappingMessage) : (encode message).length = 40 := by
   unfold encode
@@ -2032,11 +2114,13 @@ theorem encode_length_pos (message : SymbolIndexMappingMessage) : (encode messag
   dsimp only
   rw [List.append_assoc, RoundLot.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
-  rw [Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [decodeUInt_encodeUInt, some_bind]
   rfl
 
 end SymbolIndexMappingMessage
@@ -2288,7 +2372,7 @@ structure OptionsStatusMessage where
   seriesIndex : BitVec 32
   seriesSeqNum : BitVec 32
   seriesStatus : SeriesStatus
-  marketState : MarketState
+  optionsStatusMarketState : OptionsStatusMarketState
   optionsStatusHaltCondition : OptionsStatusHaltCondition
   deriving DecidableEq, Repr
 
@@ -2300,7 +2384,7 @@ def encode (message : OptionsStatusMessage) : List UInt8 :=
     ++ (encodeUIntLE 4 message.seriesIndex
     ++ (encodeUIntLE 4 message.seriesSeqNum
     ++ (SeriesStatus.encode message.seriesStatus
-    ++ (MarketState.encode message.marketState
+    ++ (OptionsStatusMarketState.encode message.optionsStatusMarketState
     ++ (OptionsStatusHaltCondition.encode message.optionsStatusHaltCondition))))))
 
 def decode (bytes : List UInt8) : Option (OptionsStatusMessage × List UInt8) := do
@@ -2309,13 +2393,13 @@ def decode (bytes : List UInt8) : Option (OptionsStatusMessage × List UInt8) :=
   let (seriesIndex, bytes) ← decodeUIntLE 4 bytes
   let (seriesSeqNum, bytes) ← decodeUIntLE 4 bytes
   let (seriesStatus, bytes) ← SeriesStatus.decode bytes
-  let (marketState, bytes) ← MarketState.decode bytes
+  let (optionsStatusMarketState, bytes) ← OptionsStatusMarketState.decode bytes
   let (optionsStatusHaltCondition, bytes) ← OptionsStatusHaltCondition.decode bytes
-  pure ({ sourceTime, sourceTimeNs, seriesIndex, seriesSeqNum, seriesStatus, marketState, optionsStatusHaltCondition }, bytes)
+  pure ({ sourceTime, sourceTimeNs, seriesIndex, seriesSeqNum, seriesStatus, optionsStatusMarketState, optionsStatusHaltCondition }, bytes)
 
 @[simp] theorem encode_length (message : OptionsStatusMessage) : (encode message).length = 19 := by
   unfold encode
-  simp only [List.length_append, encodeUIntLE_length, SeriesStatus.encode_length, MarketState.encode_length, OptionsStatusHaltCondition.encode_length]
+  simp only [List.length_append, encodeUIntLE_length, SeriesStatus.encode_length, OptionsStatusMarketState.encode_length, OptionsStatusHaltCondition.encode_length]
 
 theorem encode_length_pos (message : OptionsStatusMessage) : (encode message).length > 0 := by
   rw [encode_length]
@@ -2334,7 +2418,7 @@ theorem encode_length_pos (message : OptionsStatusMessage) : (encode message).le
   dsimp only
   rw [List.append_assoc, SeriesStatus.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, MarketState.decode_encode, some_bind]
+  rw [List.append_assoc, OptionsStatusMarketState.decode_encode, some_bind]
   dsimp only
   rw [OptionsStatusHaltCondition.decode_encode, some_bind]
   rfl

@@ -1,7 +1,7 @@
 import Wire
 
 /-!
-#  Drop Copy v1.1, Client messages
+# Hong Kong Exchanges and Clearing Drop Copy v1.1, Exchange messages
 
 Generated from the Fix model, with the proofs its structure calls for: every message decodes back to
 what was encoded; MsgType, and each field a message's arms are chosen by, selects the message it names;
@@ -14,7 +14,7 @@ carrying a tag its model does not list is not read. Values are kept as their tex
 License: MIT No Attribution
 -/
 
-namespace Omi.HkexChinaconnectDropcopyFixV11Client
+namespace Omi.HkexChinaconnectDropcopyFixV11Exchange
 
 /-- No field of this tree is data, so every value ends at the separator -/
 def pairing : Pairing := []
@@ -373,6 +373,324 @@ theorem SequenceReset.taken (record : SequenceReset) : Paired pairing (encodePar
    (paired_cons pairing _ _ (paired_optional pairing [49, 50, 51] record.gapFillFlag (by decide) (by decide))
     (paired_none pairing))
 
+structure NoPartyIDs where
+  partyID : Terminated 1  -- tag 448
+  partyIDSource : Terminated 1  -- tag 447
+  partyRole : Terminated 1  -- tag 452
+
+def NoPartyIDs.parts (record : NoPartyIDs) : List Part :=
+  [Part.required [52, 52, 56] record.partyID,
+   Part.required [52, 52, 55] record.partyIDSource,
+   Part.required [52, 53, 50] record.partyRole]
+
+def NoPartyIDs.tags : List (List (List UInt8)) :=
+  [[[52, 52, 56]], [[52, 52, 55]], [[52, 53, 50]]]
+
+theorem NoPartyIDs.shape (record : NoPartyIDs) : record.parts.map Part.tags = NoPartyIDs.tags := rfl
+
+def NoPartyIDs.decode (tokens : List Token) : Option NoPartyIDs := do
+  let partyID ← readRequired [52, 52, 56] tokens
+  let partyIDSource ← readRequired [52, 52, 55] tokens
+  let partyRole ← readRequired [52, 53, 50] tokens
+  pure { partyID, partyIDSource, partyRole }
+
+theorem NoPartyIDs.decode_agrees (record : NoPartyIDs) (tokens : List Token)
+    (agrees : ∀ tags ∈ NoPartyIDs.tags, select tags tokens = select tags (encodeParts record.parts)) :
+    NoPartyIDs.decode tokens = some record := by
+  have distinct : NoPartyIDs.tags.flatten.Nodup := by decide +kernel
+  have partyID := readRequired_part [52, 52, 56] record.partyID tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 0 (by decide +kernel)))
+  have partyIDSource := readRequired_part [52, 52, 55] record.partyIDSource tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 1 (by decide +kernel)))
+  have partyRole := readRequired_part [52, 53, 50] record.partyRole tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 2 (by decide +kernel)))
+  simp only [NoPartyIDs.decode, partyID, partyIDSource, partyRole, some_bind] <;> rfl
+
+theorem NoPartyIDs.taken (record : NoPartyIDs) : Paired pairing (encodeParts record.parts) :=
+  paired_cons pairing _ _ (paired_required pairing [52, 52, 56] record.partyID (by decide) (by decide))
+   (paired_cons pairing _ _ (paired_required pairing [52, 52, 55] record.partyIDSource (by decide) (by decide))
+    (paired_cons pairing _ _ (paired_required pairing [52, 53, 50] record.partyRole (by decide) (by decide))
+     (paired_none pairing)))
+
+def NoPartyIDs.members : List (List UInt8) := NoPartyIDs.tags.flatten
+
+def NoPartyIDs.encode (entry : NoPartyIDs) : List Token := encodeParts entry.parts
+
+theorem NoPartyIDs.decode_encode (entry : NoPartyIDs) : NoPartyIDs.decode entry.encode = some entry :=
+  NoPartyIDs.decode_agrees entry _ (fun _ _ => rfl)
+
+theorem NoPartyIDs.within (entry : NoPartyIDs) : ∀ token ∈ entry.encode, token.tag ∈ NoPartyIDs.members := by
+  intro token inside
+  have := encodeParts_within entry.parts token inside
+  rwa [NoPartyIDs.shape] at this
+
+theorem NoPartyIDs.led (entry : NoPartyIDs) : Lead [52, 52, 56] entry.encode :=
+  lead_parts [52, 52, 56] entry.partyID _ NoPartyIDs.tags.tail rfl (by decide +kernel)
+
+structure ExecutionReport where
+  clOrdID : Option (Terminated 1)  -- tag 11
+  origClOrdID : Option (Terminated 1)  -- tag 41
+  orderID : Terminated 1  -- tag 37
+  execID : Terminated 1  -- tag 17
+  trdMatchID : Option (Terminated 1)  -- tag 880
+  noPartyIDs : List NoPartyIDs  -- tag 453
+  securityID : Terminated 1  -- tag 48
+  securityIDSource : Terminated 1  -- tag 22
+  securityExchange : Option (Terminated 1)  -- tag 207
+  ordType : Option (Terminated 1)  -- tag 40
+  timeInForce : Option (Terminated 1)  -- tag 59
+  side : Terminated 1  -- tag 54
+  orderQty : Option (Terminated 1)  -- tag 38
+  price : Option (Terminated 1)  -- tag 44
+  transactTime : Terminated 1  -- tag 60
+  orderCapacity : Option (Terminated 1)  -- tag 528
+  maxPriceLevels : Option (Terminated 1)  -- tag 1090
+  positionEffect : Option (Terminated 1)  -- tag 77
+  ordStatus : Terminated 1  -- tag 39
+  execType : Terminated 1  -- tag 150
+  lastPx : Option (Terminated 1)  -- tag 31
+  lastQty : Option (Terminated 1)  -- tag 32
+  cumQty : Terminated 1  -- tag 14
+  leavesQty : Terminated 1  -- tag 151
+  ordRejReason : Option (Terminated 1)  -- tag 103
+  rejectText : Option (Terminated 1)  -- tag 1328
+  matchType : Option (Terminated 1)  -- tag 574
+  text : Option (Terminated 1)  -- tag 58
+  lotType : Option (Terminated 1)  -- tag 1093
+  execRestatementReason : Option (Terminated 1)  -- tag 378
+  copyMsgIndicator : Terminated 1  -- tag 797
+  tradeDate : Option (Terminated 1)  -- tag 75
+
+def ExecutionReport.parts (record : ExecutionReport) : List Part :=
+  [Part.optional [49, 49] record.clOrdID,
+   Part.optional [52, 49] record.origClOrdID,
+   Part.required [51, 55] record.orderID,
+   Part.required [49, 55] record.execID,
+   Part.optional [56, 56, 48] record.trdMatchID,
+   Part.group [52, 53, 51] NoPartyIDs.members NoPartyIDs.encode NoPartyIDs.within record.noPartyIDs,
+   Part.required [52, 56] record.securityID,
+   Part.required [50, 50] record.securityIDSource,
+   Part.optional [50, 48, 55] record.securityExchange,
+   Part.optional [52, 48] record.ordType,
+   Part.optional [53, 57] record.timeInForce,
+   Part.required [53, 52] record.side,
+   Part.optional [51, 56] record.orderQty,
+   Part.optional [52, 52] record.price,
+   Part.required [54, 48] record.transactTime,
+   Part.optional [53, 50, 56] record.orderCapacity,
+   Part.optional [49, 48, 57, 48] record.maxPriceLevels,
+   Part.optional [55, 55] record.positionEffect,
+   Part.required [51, 57] record.ordStatus,
+   Part.required [49, 53, 48] record.execType,
+   Part.optional [51, 49] record.lastPx,
+   Part.optional [51, 50] record.lastQty,
+   Part.required [49, 52] record.cumQty,
+   Part.required [49, 53, 49] record.leavesQty,
+   Part.optional [49, 48, 51] record.ordRejReason,
+   Part.optional [49, 51, 50, 56] record.rejectText,
+   Part.optional [53, 55, 52] record.matchType,
+   Part.optional [53, 56] record.text,
+   Part.optional [49, 48, 57, 51] record.lotType,
+   Part.optional [51, 55, 56] record.execRestatementReason,
+   Part.required [55, 57, 55] record.copyMsgIndicator,
+   Part.optional [55, 53] record.tradeDate]
+
+def ExecutionReport.tags : List (List (List UInt8)) :=
+  [[[49, 49]], [[52, 49]], [[51, 55]], [[49, 55]], [[56, 56, 48]], [52, 53, 51] :: NoPartyIDs.members, [[52, 56]], [[50, 50]], [[50, 48, 55]], [[52, 48]], [[53, 57]], [[53, 52]], [[51, 56]], [[52, 52]], [[54, 48]], [[53, 50, 56]], [[49, 48, 57, 48]], [[55, 55]], [[51, 57]], [[49, 53, 48]], [[51, 49]], [[51, 50]], [[49, 52]], [[49, 53, 49]], [[49, 48, 51]], [[49, 51, 50, 56]], [[53, 55, 52]], [[53, 56]], [[49, 48, 57, 51]], [[51, 55, 56]], [[55, 57, 55]], [[55, 53]]]
+
+theorem ExecutionReport.shape (record : ExecutionReport) : record.parts.map Part.tags = ExecutionReport.tags := rfl
+
+def ExecutionReport.decode (tokens : List Token) : Option ExecutionReport := do
+  let clOrdID ← readOptional [49, 49] tokens
+  let origClOrdID ← readOptional [52, 49] tokens
+  let orderID ← readRequired [51, 55] tokens
+  let execID ← readRequired [49, 55] tokens
+  let trdMatchID ← readOptional [56, 56, 48] tokens
+  let noPartyIDs ← readGroup [52, 53, 51] [52, 52, 56] NoPartyIDs.members NoPartyIDs.decode tokens
+  let securityID ← readRequired [52, 56] tokens
+  let securityIDSource ← readRequired [50, 50] tokens
+  let securityExchange ← readOptional [50, 48, 55] tokens
+  let ordType ← readOptional [52, 48] tokens
+  let timeInForce ← readOptional [53, 57] tokens
+  let side ← readRequired [53, 52] tokens
+  let orderQty ← readOptional [51, 56] tokens
+  let price ← readOptional [52, 52] tokens
+  let transactTime ← readRequired [54, 48] tokens
+  let orderCapacity ← readOptional [53, 50, 56] tokens
+  let maxPriceLevels ← readOptional [49, 48, 57, 48] tokens
+  let positionEffect ← readOptional [55, 55] tokens
+  let ordStatus ← readRequired [51, 57] tokens
+  let execType ← readRequired [49, 53, 48] tokens
+  let lastPx ← readOptional [51, 49] tokens
+  let lastQty ← readOptional [51, 50] tokens
+  let cumQty ← readRequired [49, 52] tokens
+  let leavesQty ← readRequired [49, 53, 49] tokens
+  let ordRejReason ← readOptional [49, 48, 51] tokens
+  let rejectText ← readOptional [49, 51, 50, 56] tokens
+  let matchType ← readOptional [53, 55, 52] tokens
+  let text ← readOptional [53, 56] tokens
+  let lotType ← readOptional [49, 48, 57, 51] tokens
+  let execRestatementReason ← readOptional [51, 55, 56] tokens
+  let copyMsgIndicator ← readRequired [55, 57, 55] tokens
+  let tradeDate ← readOptional [55, 53] tokens
+  pure { clOrdID, origClOrdID, orderID, execID, trdMatchID, noPartyIDs, securityID, securityIDSource, securityExchange, ordType, timeInForce, side, orderQty, price, transactTime, orderCapacity, maxPriceLevels, positionEffect, ordStatus, execType, lastPx, lastQty, cumQty, leavesQty, ordRejReason, rejectText, matchType, text, lotType, execRestatementReason, copyMsgIndicator, tradeDate }
+
+theorem ExecutionReport.decode_agrees (record : ExecutionReport) (tokens : List Token)
+    (agrees : ∀ tags ∈ ExecutionReport.tags, select tags tokens = select tags (encodeParts record.parts)) :
+    ExecutionReport.decode tokens = some record := by
+  have distinct : ExecutionReport.tags.flatten.Nodup := by decide +kernel
+  have clOrdID := readOptional_part [49, 49] record.clOrdID tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 0 (by decide +kernel)))
+  have origClOrdID := readOptional_part [52, 49] record.origClOrdID tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 1 (by decide +kernel)))
+  have orderID := readRequired_part [51, 55] record.orderID tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 2 (by decide +kernel)))
+  have execID := readRequired_part [49, 55] record.execID tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 3 (by decide +kernel)))
+  have trdMatchID := readOptional_part [56, 56, 48] record.trdMatchID tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 4 (by decide +kernel)))
+  have noPartyIDs := readGroup_part [52, 53, 51] [52, 52, 56] NoPartyIDs.members NoPartyIDs.encode NoPartyIDs.within NoPartyIDs.decode NoPartyIDs.decode_encode NoPartyIDs.led record.noPartyIDs tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 5 (by decide +kernel)))
+  have securityID := readRequired_part [52, 56] record.securityID tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 6 (by decide +kernel)))
+  have securityIDSource := readRequired_part [50, 50] record.securityIDSource tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 7 (by decide +kernel)))
+  have securityExchange := readOptional_part [50, 48, 55] record.securityExchange tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 8 (by decide +kernel)))
+  have ordType := readOptional_part [52, 48] record.ordType tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 9 (by decide +kernel)))
+  have timeInForce := readOptional_part [53, 57] record.timeInForce tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 10 (by decide +kernel)))
+  have side := readRequired_part [53, 52] record.side tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 11 (by decide +kernel)))
+  have orderQty := readOptional_part [51, 56] record.orderQty tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 12 (by decide +kernel)))
+  have price := readOptional_part [52, 52] record.price tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 13 (by decide +kernel)))
+  have transactTime := readRequired_part [54, 48] record.transactTime tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 14 (by decide +kernel)))
+  have orderCapacity := readOptional_part [53, 50, 56] record.orderCapacity tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 15 (by decide +kernel)))
+  have maxPriceLevels := readOptional_part [49, 48, 57, 48] record.maxPriceLevels tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 16 (by decide +kernel)))
+  have positionEffect := readOptional_part [55, 55] record.positionEffect tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 17 (by decide +kernel)))
+  have ordStatus := readRequired_part [51, 57] record.ordStatus tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 18 (by decide +kernel)))
+  have execType := readRequired_part [49, 53, 48] record.execType tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 19 (by decide +kernel)))
+  have lastPx := readOptional_part [51, 49] record.lastPx tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 20 (by decide +kernel)))
+  have lastQty := readOptional_part [51, 50] record.lastQty tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 21 (by decide +kernel)))
+  have cumQty := readRequired_part [49, 52] record.cumQty tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 22 (by decide +kernel)))
+  have leavesQty := readRequired_part [49, 53, 49] record.leavesQty tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 23 (by decide +kernel)))
+  have ordRejReason := readOptional_part [49, 48, 51] record.ordRejReason tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 24 (by decide +kernel)))
+  have rejectText := readOptional_part [49, 51, 50, 56] record.rejectText tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 25 (by decide +kernel)))
+  have matchType := readOptional_part [53, 55, 52] record.matchType tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 26 (by decide +kernel)))
+  have text := readOptional_part [53, 56] record.text tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 27 (by decide +kernel)))
+  have lotType := readOptional_part [49, 48, 57, 51] record.lotType tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 28 (by decide +kernel)))
+  have execRestatementReason := readOptional_part [51, 55, 56] record.execRestatementReason tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 29 (by decide +kernel)))
+  have copyMsgIndicator := readRequired_part [55, 57, 55] record.copyMsgIndicator tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 30 (by decide +kernel)))
+  have tradeDate := readOptional_part [55, 53] record.tradeDate tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 31 (by decide +kernel)))
+  simp only [ExecutionReport.decode, clOrdID, origClOrdID, orderID, execID, trdMatchID, noPartyIDs, securityID, securityIDSource, securityExchange, ordType, timeInForce, side, orderQty, price, transactTime, orderCapacity, maxPriceLevels, positionEffect, ordStatus, execType, lastPx, lastQty, cumQty, leavesQty, ordRejReason, rejectText, matchType, text, lotType, execRestatementReason, copyMsgIndicator, tradeDate, some_bind] <;> rfl
+
+theorem ExecutionReport.taken (record : ExecutionReport) : Paired pairing (encodeParts record.parts) :=
+  paired_cons pairing _ _ (paired_optional pairing [49, 49] record.clOrdID (by decide) (by decide))
+   (paired_cons pairing _ _ (paired_optional pairing [52, 49] record.origClOrdID (by decide) (by decide))
+    (paired_cons pairing _ _ (paired_required pairing [51, 55] record.orderID (by decide) (by decide))
+     (paired_cons pairing _ _ (paired_required pairing [49, 55] record.execID (by decide) (by decide))
+      (paired_cons pairing _ _ (paired_optional pairing [56, 56, 48] record.trdMatchID (by decide) (by decide))
+       (paired_cons pairing _ _ (paired_group pairing [52, 53, 51] NoPartyIDs.members NoPartyIDs.encode NoPartyIDs.within (by decide) (by decide) NoPartyIDs.taken record.noPartyIDs)
+        (paired_cons pairing _ _ (paired_required pairing [52, 56] record.securityID (by decide) (by decide))
+         (paired_cons pairing _ _ (paired_required pairing [50, 50] record.securityIDSource (by decide) (by decide))
+          (paired_cons pairing _ _ (paired_optional pairing [50, 48, 55] record.securityExchange (by decide) (by decide))
+           (paired_cons pairing _ _ (paired_optional pairing [52, 48] record.ordType (by decide) (by decide))
+            (paired_cons pairing _ _ (paired_optional pairing [53, 57] record.timeInForce (by decide) (by decide))
+             (paired_cons pairing _ _ (paired_required pairing [53, 52] record.side (by decide) (by decide))
+              (paired_cons pairing _ _ (paired_optional pairing [51, 56] record.orderQty (by decide) (by decide))
+               (paired_cons pairing _ _ (paired_optional pairing [52, 52] record.price (by decide) (by decide))
+                (paired_cons pairing _ _ (paired_required pairing [54, 48] record.transactTime (by decide) (by decide))
+                 (paired_cons pairing _ _ (paired_optional pairing [53, 50, 56] record.orderCapacity (by decide) (by decide))
+                  (paired_cons pairing _ _ (paired_optional pairing [49, 48, 57, 48] record.maxPriceLevels (by decide) (by decide))
+                   (paired_cons pairing _ _ (paired_optional pairing [55, 55] record.positionEffect (by decide) (by decide))
+                    (paired_cons pairing _ _ (paired_required pairing [51, 57] record.ordStatus (by decide) (by decide))
+                     (paired_cons pairing _ _ (paired_required pairing [49, 53, 48] record.execType (by decide) (by decide))
+                      (paired_cons pairing _ _ (paired_optional pairing [51, 49] record.lastPx (by decide) (by decide))
+                       (paired_cons pairing _ _ (paired_optional pairing [51, 50] record.lastQty (by decide) (by decide))
+                        (paired_cons pairing _ _ (paired_required pairing [49, 52] record.cumQty (by decide) (by decide))
+                         (paired_cons pairing _ _ (paired_required pairing [49, 53, 49] record.leavesQty (by decide) (by decide))
+                          (paired_cons pairing _ _ (paired_optional pairing [49, 48, 51] record.ordRejReason (by decide) (by decide))
+                           (paired_cons pairing _ _ (paired_optional pairing [49, 51, 50, 56] record.rejectText (by decide) (by decide))
+                            (paired_cons pairing _ _ (paired_optional pairing [53, 55, 52] record.matchType (by decide) (by decide))
+                             (paired_cons pairing _ _ (paired_optional pairing [53, 56] record.text (by decide) (by decide))
+                              (paired_cons pairing _ _ (paired_optional pairing [49, 48, 57, 51] record.lotType (by decide) (by decide))
+                               (paired_cons pairing _ _ (paired_optional pairing [51, 55, 56] record.execRestatementReason (by decide) (by decide))
+                                (paired_cons pairing _ _ (paired_required pairing [55, 57, 55] record.copyMsgIndicator (by decide) (by decide))
+                                 (paired_cons pairing _ _ (paired_optional pairing [55, 53] record.tradeDate (by decide) (by decide))
+                                  (paired_none pairing))))))))))))))))))))))))))))))))
+
+structure BusinessMessageReject where
+  refSeqNum : Option (Terminated 1)  -- tag 45
+  refMsgType : Terminated 1  -- tag 372
+  businessRejectRefID : Option (Terminated 1)  -- tag 379
+  businessRejectReason : Terminated 1  -- tag 380
+  text : Option (Terminated 1)  -- tag 58
+
+def BusinessMessageReject.parts (record : BusinessMessageReject) : List Part :=
+  [Part.optional [52, 53] record.refSeqNum,
+   Part.required [51, 55, 50] record.refMsgType,
+   Part.optional [51, 55, 57] record.businessRejectRefID,
+   Part.required [51, 56, 48] record.businessRejectReason,
+   Part.optional [53, 56] record.text]
+
+def BusinessMessageReject.tags : List (List (List UInt8)) :=
+  [[[52, 53]], [[51, 55, 50]], [[51, 55, 57]], [[51, 56, 48]], [[53, 56]]]
+
+theorem BusinessMessageReject.shape (record : BusinessMessageReject) : record.parts.map Part.tags = BusinessMessageReject.tags := rfl
+
+def BusinessMessageReject.decode (tokens : List Token) : Option BusinessMessageReject := do
+  let refSeqNum ← readOptional [52, 53] tokens
+  let refMsgType ← readRequired [51, 55, 50] tokens
+  let businessRejectRefID ← readOptional [51, 55, 57] tokens
+  let businessRejectReason ← readRequired [51, 56, 48] tokens
+  let text ← readOptional [53, 56] tokens
+  pure { refSeqNum, refMsgType, businessRejectRefID, businessRejectReason, text }
+
+theorem BusinessMessageReject.decode_agrees (record : BusinessMessageReject) (tokens : List Token)
+    (agrees : ∀ tags ∈ BusinessMessageReject.tags, select tags tokens = select tags (encodeParts record.parts)) :
+    BusinessMessageReject.decode tokens = some record := by
+  have distinct : BusinessMessageReject.tags.flatten.Nodup := by decide +kernel
+  have refSeqNum := readOptional_part [52, 53] record.refSeqNum tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 0 (by decide +kernel)))
+  have refMsgType := readRequired_part [51, 55, 50] record.refMsgType tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 1 (by decide +kernel)))
+  have businessRejectRefID := readOptional_part [51, 55, 57] record.businessRejectRefID tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 2 (by decide +kernel)))
+  have businessRejectReason := readRequired_part [51, 56, 48] record.businessRejectReason tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 3 (by decide +kernel)))
+  have text := readOptional_part [53, 56] record.text tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 4 (by decide +kernel)))
+  simp only [BusinessMessageReject.decode, refSeqNum, refMsgType, businessRejectRefID, businessRejectReason, text, some_bind] <;> rfl
+
+theorem BusinessMessageReject.taken (record : BusinessMessageReject) : Paired pairing (encodeParts record.parts) :=
+  paired_cons pairing _ _ (paired_optional pairing [52, 53] record.refSeqNum (by decide) (by decide))
+   (paired_cons pairing _ _ (paired_required pairing [51, 55, 50] record.refMsgType (by decide) (by decide))
+    (paired_cons pairing _ _ (paired_optional pairing [51, 55, 57] record.businessRejectRefID (by decide) (by decide))
+     (paired_cons pairing _ _ (paired_required pairing [51, 56, 48] record.businessRejectReason (by decide) (by decide))
+      (paired_cons pairing _ _ (paired_optional pairing [53, 56] record.text (by decide) (by decide))
+       (paired_none pairing)))))
+
 inductive Message where
   | logon (header : Header) (r0 : Logon)
   | logout (header : Header) (r0 : Logout)
@@ -381,6 +699,8 @@ inductive Message where
   | resendRequest (header : Header) (r0 : ResendRequest)
   | reject (header : Header) (r0 : Reject)
   | sequenceReset (header : Header) (r0 : SequenceReset)
+  | executionReport (header : Header) (r0 : ExecutionReport)
+  | businessMessageReject (header : Header) (r0 : BusinessMessageReject)
 
 def Message.tokens : Message → List Token
   | .logon header r0 => ⟨[51, 53], [65]⟩ :: encodeParts (header.parts ++ r0.parts)
@@ -390,6 +710,8 @@ def Message.tokens : Message → List Token
   | .resendRequest header r0 => ⟨[51, 53], [50]⟩ :: encodeParts (header.parts ++ r0.parts)
   | .reject header r0 => ⟨[51, 53], [51]⟩ :: encodeParts (header.parts ++ r0.parts)
   | .sequenceReset header r0 => ⟨[51, 53], [52]⟩ :: encodeParts (header.parts ++ r0.parts)
+  | .executionReport header r0 => ⟨[51, 53], [56]⟩ :: encodeParts (header.parts ++ r0.parts)
+  | .businessMessageReject header r0 => ⟨[51, 53], [106]⟩ :: encodeParts (header.parts ++ r0.parts)
 
 def Message.decode : List Token → Option Message
   | [] => none
@@ -436,6 +758,18 @@ def Message.decode : List Token → Option Message
           let header ← Header.decode rest
           let r0 ← SequenceReset.decode rest
           pure (.sequenceReset header r0)
+        else none
+      else if token.value = [56] then
+        if known (Header.tags ++ ExecutionReport.tags) rest then do
+          let header ← Header.decode rest
+          let r0 ← ExecutionReport.decode rest
+          pure (.executionReport header r0)
+        else none
+      else if token.value = [106] then
+        if known (Header.tags ++ BusinessMessageReject.tags) rest then do
+          let header ← Header.decode rest
+          let r0 ← BusinessMessageReject.decode rest
+          pure (.businessMessageReject header r0)
         else none
       else none
     else none
@@ -496,6 +830,22 @@ theorem Message.decode_sequenceReset (header : Header) (r0 : SequenceReset) :
   simp only [List.nil_append, List.append_nil] at c0 c1 knows
   simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, some_bind] <;> rfl
 
+theorem Message.decode_executionReport (header : Header) (r0 : ExecutionReport) :
+    Message.decode (Message.tokens (.executionReport header r0)) = some (.executionReport header r0) := by
+  have c0 := Header.decode_agrees header _ (agrees_slice ([]) (header.parts) (r0.parts) ([]) (Header.tags) (ExecutionReport.tags) rfl rfl (by decide +kernel))
+  have c1 := ExecutionReport.decode_agrees r0 _ (agrees_slice (header.parts) (r0.parts) ([]) (Header.tags) (ExecutionReport.tags) ([]) rfl rfl (by decide +kernel))
+  have knows := known_parts (header.parts ++ r0.parts) (Header.tags ++ ExecutionReport.tags) rfl
+  simp only [List.nil_append, List.append_nil] at c0 c1 knows
+  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, some_bind] <;> rfl
+
+theorem Message.decode_businessMessageReject (header : Header) (r0 : BusinessMessageReject) :
+    Message.decode (Message.tokens (.businessMessageReject header r0)) = some (.businessMessageReject header r0) := by
+  have c0 := Header.decode_agrees header _ (agrees_slice ([]) (header.parts) (r0.parts) ([]) (Header.tags) (BusinessMessageReject.tags) rfl rfl (by decide +kernel))
+  have c1 := BusinessMessageReject.decode_agrees r0 _ (agrees_slice (header.parts) (r0.parts) ([]) (Header.tags) (BusinessMessageReject.tags) ([]) rfl rfl (by decide +kernel))
+  have knows := known_parts (header.parts ++ r0.parts) (Header.tags ++ BusinessMessageReject.tags) rfl
+  simp only [List.nil_append, List.append_nil] at c0 c1 knows
+  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, some_bind] <;> rfl
+
 theorem Message.decode_tokens (message : Message) : Message.decode message.tokens = some message := by
   cases message with
   | logon header r0 => exact Message.decode_logon header r0
@@ -505,6 +855,8 @@ theorem Message.decode_tokens (message : Message) : Message.decode message.token
   | resendRequest header r0 => exact Message.decode_resendRequest header r0
   | reject header r0 => exact Message.decode_reject header r0
   | sequenceReset header r0 => exact Message.decode_sequenceReset header r0
+  | executionReport header r0 => exact Message.decode_executionReport header r0
+  | businessMessageReject header r0 => exact Message.decode_businessMessageReject header r0
 
 def Message.encode (message : Message) : List UInt8 := encodeTokens message.tokens
 
@@ -568,6 +920,22 @@ theorem Message.decodeBytes_sequenceReset (header : Header) (r0 : SequenceReset)
   rw [tokens, some_bind]
   exact Message.decode_sequenceReset header r0
 
+theorem Message.decodeBytes_executionReport (header : Header) (r0 : ExecutionReport) :
+    Message.decodeBytes (Message.encode (.executionReport header r0)) = some (.executionReport header r0) := by
+  have tokens := decodeTokens_message pairing ⟨[51, 53], [56]⟩ (header.parts ++ r0.parts)
+    (by decide) (by decide) (by decide) (paired_parts pairing (header.parts) (r0.parts) (Header.taken header) (ExecutionReport.taken r0))
+  simp only [Message.decodeBytes, Message.encode, Message.tokens] at tokens ⊢
+  rw [tokens, some_bind]
+  exact Message.decode_executionReport header r0
+
+theorem Message.decodeBytes_businessMessageReject (header : Header) (r0 : BusinessMessageReject) :
+    Message.decodeBytes (Message.encode (.businessMessageReject header r0)) = some (.businessMessageReject header r0) := by
+  have tokens := decodeTokens_message pairing ⟨[51, 53], [106]⟩ (header.parts ++ r0.parts)
+    (by decide) (by decide) (by decide) (paired_parts pairing (header.parts) (r0.parts) (Header.taken header) (BusinessMessageReject.taken r0))
+  simp only [Message.decodeBytes, Message.encode, Message.tokens] at tokens ⊢
+  rw [tokens, some_bind]
+  exact Message.decode_businessMessageReject header r0
+
 theorem Message.decodeBytes_encode (message : Message) : Message.decodeBytes message.encode = some message := by
   cases message with
   | logon header r0 => exact Message.decodeBytes_logon header r0
@@ -577,6 +945,8 @@ theorem Message.decodeBytes_encode (message : Message) : Message.decodeBytes mes
   | resendRequest header r0 => exact Message.decodeBytes_resendRequest header r0
   | reject header r0 => exact Message.decodeBytes_reject header r0
   | sequenceReset header r0 => exact Message.decodeBytes_sequenceReset header r0
+  | executionReport header r0 => exact Message.decodeBytes_executionReport header r0
+  | businessMessageReject header r0 => exact Message.decodeBytes_businessMessageReject header r0
 
 /-- BeginString as the venue fixes it: FIXT.1.1 -/
 def begin : List UInt8 := [56, 61, 70, 73, 88, 84, 46, 49, 46, 49, 1]
@@ -589,4 +959,4 @@ theorem Packet.decode_encode (message : Message) (rest : List UInt8) :
     Packet.decode (Packet.encode message ++ rest) = some (message, rest) :=
   decodeFix_encodeFix begin Message.encode Message.decodeBytes Message.decodeBytes_encode message rest
 
-end Omi.HkexChinaconnectDropcopyFixV11Client
+end Omi.HkexChinaconnectDropcopyFixV11Exchange

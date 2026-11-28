@@ -87,7 +87,7 @@ inductive ListingMarket where
   | nyse -- Nyse
   | nasdaq -- Nasdaq
   | arca -- Arca
-  | bats -- Bats
+  | batsZ -- Bats Z
   | amex -- Amex
   | iex -- Iex
   | unlisted (byte : { byte : UInt8 // byte ∉ ListingMarket.codes }) -- any other code, kept as it is
@@ -99,7 +99,7 @@ def toByte : ListingMarket → UInt8
   | .nyse => 0x4E
   | .nasdaq => 0x51
   | .arca => 0x50
-  | .bats => 0x5A
+  | .batsZ => 0x5A
   | .amex => 0x41
   | .iex => 0x56
   | .unlisted byte => byte.val
@@ -109,7 +109,7 @@ def listed (byte : UInt8) : ListingMarket :=
   if byte = 0x4E then .nyse
   else if byte = 0x51 then .nasdaq
   else if byte = 0x50 then .arca
-  else if byte = 0x5A then .bats
+  else if byte = 0x5A then .batsZ
   else if byte = 0x41 then .amex
   else .iex
 
@@ -121,7 +121,7 @@ theorem ofByte_toByte (value : ListingMarket) : ofByte value.toByte = value := b
   | nyse => decide
   | nasdaq => decide
   | arca => decide
-  | bats => decide
+  | batsZ => decide
   | amex => decide
   | iex => decide
   | unlisted byte => simp [ofByte, toByte, byte.property]
@@ -151,8 +151,8 @@ def State.codes : List UInt8 :=
   [0x49, 0x41, 0x44, 0x45]
 
 inductive State where
-  | inactive -- Inactive
-  | active -- Active
+  | matchingInactive -- Matching Inactive
+  | matchingActive -- Matching Active
   | disabled -- Disabled
   | enabled -- Enabled
   | unlisted (byte : { byte : UInt8 // byte ∉ State.codes }) -- any other code, kept as it is
@@ -161,16 +161,16 @@ inductive State where
 namespace State
 
 def toByte : State → UInt8
-  | .inactive => 0x49
-  | .active => 0x41
+  | .matchingInactive => 0x49
+  | .matchingActive => 0x41
   | .disabled => 0x44
   | .enabled => 0x45
   | .unlisted byte => byte.val
 
 /-- The constructor of a listed code -/
 def listed (byte : UInt8) : State :=
-  if byte = 0x49 then .inactive
-  else if byte = 0x41 then .active
+  if byte = 0x49 then .matchingInactive
+  else if byte = 0x41 then .matchingActive
   else if byte = 0x44 then .disabled
   else .enabled
 
@@ -179,8 +179,8 @@ def ofByte (byte : UInt8) : State :=
 
 theorem ofByte_toByte (value : State) : ofByte value.toByte = value := by
   cases value with
-  | inactive => decide
-  | active => decide
+  | matchingInactive => decide
+  | matchingActive => decide
   | disabled => decide
   | enabled => decide
   | unlisted byte => simp [ofByte, toByte, byte.property]
@@ -207,12 +207,11 @@ end State
 
 /-- Side: one byte code -/
 def Side.codes : List UInt8 :=
-  [0x42, 0x53, 0x43]
+  [0x42, 0x53]
 
 inductive Side where
   | buy -- Buy
   | sell -- Sell
-  | endOfSession -- End Of Session
   | unlisted (byte : { byte : UInt8 // byte ∉ Side.codes }) -- any other code, kept as it is
   deriving DecidableEq, Repr
 
@@ -221,14 +220,12 @@ namespace Side
 def toByte : Side → UInt8
   | .buy => 0x42
   | .sell => 0x53
-  | .endOfSession => 0x43
   | .unlisted byte => byte.val
 
 /-- The constructor of a listed code -/
 def listed (byte : UInt8) : Side :=
   if byte = 0x42 then .buy
-  else if byte = 0x53 then .sell
-  else .endOfSession
+  else .sell
 
 def ofByte (byte : UInt8) : Side :=
   if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
@@ -237,7 +234,6 @@ theorem ofByte_toByte (value : Side) : ofByte value.toByte = value := by
   cases value with
   | buy => decide
   | sell => decide
-  | endOfSession => decide
   | unlisted byte => simp [ofByte, toByte, byte.property]
 
 def encode (value : Side) : List UInt8 :=
