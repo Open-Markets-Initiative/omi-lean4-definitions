@@ -2806,8 +2806,8 @@ structure InnerHeader where
   innerTransactionCode : BitVec 16
   innerErrorCode : BitVec 16
   innerTimestamp : BitVec 64
-  innerTimeStamp1 : Alpha 8
-  innerTimeStamp2 : Alpha 8
+  innerTimeStamp1 : BitVec 64
+  innerTimeStamp2 : BitVec 64
   innerMessageLength : BitVec 16
   deriving DecidableEq, Repr
 
@@ -2820,8 +2820,8 @@ def encode (message : InnerHeader) : List UInt8 :=
     ++ (encodeUInt 2 message.innerTransactionCode
     ++ (encodeUInt 2 message.innerErrorCode
     ++ (encodeUInt 8 message.innerTimestamp
-    ++ (Alpha.encode message.innerTimeStamp1
-    ++ (Alpha.encode message.innerTimeStamp2
+    ++ (encodeUInt 8 message.innerTimeStamp1
+    ++ (encodeUInt 8 message.innerTimeStamp2
     ++ (encodeUInt 2 message.innerMessageLength))))))))
 
 def decode (bytes : List UInt8) : Option (InnerHeader × List UInt8) := do
@@ -2831,8 +2831,8 @@ def decode (bytes : List UInt8) : Option (InnerHeader × List UInt8) := do
   let (innerTransactionCode, bytes) ← decodeUInt 2 bytes
   let (innerErrorCode, bytes) ← decodeUInt 2 bytes
   let (innerTimestamp, bytes) ← decodeUInt 8 bytes
-  let (innerTimeStamp1, bytes) ← Alpha.decode 8 bytes
-  let (innerTimeStamp2, bytes) ← Alpha.decode 8 bytes
+  let (innerTimeStamp1, bytes) ← decodeUInt 8 bytes
+  let (innerTimeStamp2, bytes) ← decodeUInt 8 bytes
   let (innerMessageLength, bytes) ← decodeUInt 2 bytes
   pure ({ innerTraderId, innerLogTime, innerAlphaChar, innerTransactionCode, innerErrorCode, innerTimestamp, innerTimeStamp1, innerTimeStamp2, innerMessageLength }, bytes)
 
@@ -2859,9 +2859,9 @@ theorem encode_length_pos (message : InnerHeader) : (encode message).length > 0 
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
   rw [decodeUInt_encodeUInt, some_bind]
   rfl
@@ -3188,8 +3188,8 @@ structure ServerMessageBody where
   traderId : BitVec 32
   errorCode : BitVec 16
   headerTimestamp : BitVec 64
-  timeStamp1 : Alpha 8
-  timeStamp2 : Alpha 8
+  timeStamp1 : BitVec 64
+  timeStamp2 : BitVec 64
   serverMessagePayload : ServerMessagePayload
   deriving DecidableEq, Repr
 
@@ -3198,7 +3198,7 @@ namespace ServerMessageBody
 def encodeBody (message : ServerMessageBody) : List UInt8 :=
   ServerMessagePayload.encode message.serverMessagePayload
 
-def decodeBody (transactionCode : BitVec 16) (logTime : BitVec 32) (alphaChar : Alpha 2) (traderId : BitVec 32) (errorCode : BitVec 16) (headerTimestamp : BitVec 64) (timeStamp1 : Alpha 8) (timeStamp2 : Alpha 8) (bytes : List UInt8) : Option ServerMessageBody := do
+def decodeBody (transactionCode : BitVec 16) (logTime : BitVec 32) (alphaChar : Alpha 2) (traderId : BitVec 32) (errorCode : BitVec 16) (headerTimestamp : BitVec 64) (timeStamp1 : BitVec 64) (timeStamp2 : BitVec 64) (bytes : List UInt8) : Option ServerMessageBody := do
   let serverMessagePayload ← ServerMessagePayload.decode transactionCode bytes
   pure { logTime, alphaChar, traderId, errorCode, headerTimestamp, timeStamp1, timeStamp2, serverMessagePayload }
 
@@ -3221,8 +3221,8 @@ def encode (message : ServerMessage) : List UInt8 :=
     ++ (encodeUInt 4 message.val.traderId
     ++ (encodeUInt 2 message.val.errorCode
     ++ (encodeUInt 8 message.val.headerTimestamp
-    ++ (Alpha.encode message.val.timeStamp1
-    ++ (Alpha.encode message.val.timeStamp2
+    ++ (encodeUInt 8 message.val.timeStamp1
+    ++ (encodeUInt 8 message.val.timeStamp2
     ++ (encodeFramed 2 40 ServerMessageBody.encodeBody message.val))))))))
 
 def decode (bytes : List UInt8) : Option (ServerMessage × List UInt8) := do
@@ -3232,8 +3232,8 @@ def decode (bytes : List UInt8) : Option (ServerMessage × List UInt8) := do
   let (traderId, bytes) ← decodeUInt 4 bytes
   let (errorCode, bytes) ← decodeUInt 2 bytes
   let (headerTimestamp, bytes) ← decodeUInt 8 bytes
-  let (timeStamp1, bytes) ← Alpha.decode 8 bytes
-  let (timeStamp2, bytes) ← Alpha.decode 8 bytes
+  let (timeStamp1, bytes) ← decodeUInt 8 bytes
+  let (timeStamp2, bytes) ← decodeUInt 8 bytes
   decodeFittingAll 2 40 ServerMessageBody.encodeBody (ServerMessageBody.decodeBody transactionCode logTime alphaChar traderId errorCode headerTimestamp timeStamp1 timeStamp2) bytes
 
 @[simp] theorem decode_encode (message : ServerMessage) (rest : List UInt8) :
@@ -3251,9 +3251,9 @@ def decode (bytes : List UInt8) : Option (ServerMessage × List UInt8) := do
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
   exact decodeFittingAll_encodeFramed 2 40 ServerMessageBody.encodeBody (ServerMessageBody.decodeBody (ServerMessagePayload.tag message.val.serverMessagePayload) message.val.logTime message.val.alphaChar message.val.traderId message.val.errorCode message.val.headerTimestamp message.val.timeStamp1 message.val.timeStamp2) message (ServerMessageBody.decodeBody_encodeBody message.val) rest
 

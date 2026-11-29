@@ -1792,8 +1792,8 @@ structure ServerRegistrationPacket where
   traderId : BitVec 32
   errorCode : BitVec 16
   headerTimestamp : BitVec 64
-  timeStamp1 : Alpha 8
-  timeStamp2 : Alpha 8
+  timeStamp1 : BitVec 64
+  timeStamp2 : BitVec 64
   messageLength : BitVec 16
   serverMessagePayload : ServerMessagePayload
   deriving DecidableEq, Repr
@@ -1808,8 +1808,8 @@ def encode (message : ServerRegistrationPacket) : List UInt8 :=
     ++ (encodeUInt 4 message.traderId
     ++ (encodeUInt 2 message.errorCode
     ++ (encodeUInt 8 message.headerTimestamp
-    ++ (Alpha.encode message.timeStamp1
-    ++ (Alpha.encode message.timeStamp2
+    ++ (encodeUInt 8 message.timeStamp1
+    ++ (encodeUInt 8 message.timeStamp2
     ++ (encodeUInt 2 message.messageLength
     ++ (ServerMessagePayload.encode message.serverMessagePayload))))))))))
 
@@ -1821,8 +1821,8 @@ def decode (bytes : List UInt8) : Option (ServerRegistrationPacket × List UInt8
   let (traderId, bytes) ← decodeUInt 4 bytes
   let (errorCode, bytes) ← decodeUInt 2 bytes
   let (headerTimestamp, bytes) ← decodeUInt 8 bytes
-  let (timeStamp1, bytes) ← Alpha.decode 8 bytes
-  let (timeStamp2, bytes) ← Alpha.decode 8 bytes
+  let (timeStamp1, bytes) ← decodeUInt 8 bytes
+  let (timeStamp2, bytes) ← decodeUInt 8 bytes
   let (messageLength, bytes) ← decodeUInt 2 bytes
   let (serverMessagePayload, bytes) ← ServerMessagePayload.decode transactionCode bytes
   pure ({ registrationChecksum, logTime, alphaChar, traderId, errorCode, headerTimestamp, timeStamp1, timeStamp2, messageLength, serverMessagePayload }, bytes)
@@ -1878,9 +1878,9 @@ theorem encode_length_le (message : ServerRegistrationPacket) : (encode message)
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
@@ -1896,8 +1896,8 @@ structure ServerMessageData where
   traderId : BitVec 32
   errorCode : BitVec 16
   headerTimestamp : BitVec 64
-  timeStamp1 : Alpha 8
-  timeStamp2 : Alpha 8
+  timeStamp1 : BitVec 64
+  timeStamp2 : BitVec 64
   messageLength : BitVec 16
   serverMessagePayload : ServerMessagePayload
   deriving DecidableEq, Repr
@@ -1911,8 +1911,8 @@ def encode (message : ServerMessageData) : List UInt8 :=
     ++ (encodeUInt 4 message.traderId
     ++ (encodeUInt 2 message.errorCode
     ++ (encodeUInt 8 message.headerTimestamp
-    ++ (Alpha.encode message.timeStamp1
-    ++ (Alpha.encode message.timeStamp2
+    ++ (encodeUInt 8 message.timeStamp1
+    ++ (encodeUInt 8 message.timeStamp2
     ++ (encodeUInt 2 message.messageLength
     ++ (ServerMessagePayload.encode message.serverMessagePayload)))))))))
 
@@ -1923,8 +1923,8 @@ def decode (bytes : List UInt8) : Option (ServerMessageData × List UInt8) := do
   let (traderId, bytes) ← decodeUInt 4 bytes
   let (errorCode, bytes) ← decodeUInt 2 bytes
   let (headerTimestamp, bytes) ← decodeUInt 8 bytes
-  let (timeStamp1, bytes) ← Alpha.decode 8 bytes
-  let (timeStamp2, bytes) ← Alpha.decode 8 bytes
+  let (timeStamp1, bytes) ← decodeUInt 8 bytes
+  let (timeStamp2, bytes) ← decodeUInt 8 bytes
   let (messageLength, bytes) ← decodeUInt 2 bytes
   let (serverMessagePayload, bytes) ← ServerMessagePayload.decode transactionCode bytes
   pure ({ logTime, alphaChar, traderId, errorCode, headerTimestamp, timeStamp1, timeStamp2, messageLength, serverMessagePayload }, bytes)
@@ -1978,9 +1978,9 @@ theorem encode_length_le (message : ServerMessageData) : (encode message).length
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
