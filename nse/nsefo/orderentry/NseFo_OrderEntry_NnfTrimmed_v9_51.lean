@@ -444,7 +444,7 @@ structure OrderConfirmationTrimmedMessage where
   userId : BitVec 32
   errorCode : BitVec 16
   timestamp1LongLong : BitVec 64
-  timestamp2Char : Alpha 1
+  timestamp2Char : BitVec 8
   modifiedCancelledBy : Alpha 1
   reasonCode : BitVec 16
   tokenNo : BitVec 32
@@ -490,7 +490,7 @@ def encode (message : OrderConfirmationTrimmedMessage) : List UInt8 :=
     ++ (encodeUInt 4 message.userId
     ++ (encodeUInt 2 message.errorCode
     ++ (encodeUInt 8 message.timestamp1LongLong
-    ++ (Alpha.encode message.timestamp2Char
+    ++ (encodeUInt 1 message.timestamp2Char
     ++ (Alpha.encode message.modifiedCancelledBy
     ++ (encodeUInt 2 message.reasonCode
     ++ (encodeUInt 4 message.tokenNo
@@ -535,7 +535,7 @@ def decode (bytes : List UInt8) : Option (OrderConfirmationTrimmedMessage × Lis
   let (userId, bytes) ← decodeUInt 4 bytes
   let (errorCode, bytes) ← decodeUInt 2 bytes
   let (timestamp1LongLong, bytes) ← decodeUInt 8 bytes
-  let (timestamp2Char, bytes) ← Alpha.decode 1 bytes
+  let (timestamp2Char, bytes) ← decodeUInt 1 bytes
   let (modifiedCancelledBy, bytes) ← Alpha.decode 1 bytes
   let (reasonCode, bytes) ← decodeUInt 2 bytes
   let (tokenNo, bytes) ← decodeUInt 4 bytes
@@ -594,7 +594,7 @@ set_option maxRecDepth 4096 in
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
   rw [List.append_assoc, Alpha.decode_encode, some_bind]
   dsimp only

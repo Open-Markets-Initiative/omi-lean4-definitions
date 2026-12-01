@@ -1251,7 +1251,7 @@ structure DeleteAllOrderBroadcast where
   massActionReason : BitVec 8
   execInst : BitVec 8
   side : BitVec 8
-  pad2v2 : Alpha 2
+  pad2v3 : Alpha 2
   notAffectedOrdersGrpComp : Bounded 2 NotAffectedOrdersGrpComp
   deriving DecidableEq, Repr
 
@@ -1272,7 +1272,7 @@ def encode (message : DeleteAllOrderBroadcast) : List UInt8 :=
     ++ (encodeUInt 1 message.massActionReason
     ++ (encodeUInt 1 message.execInst
     ++ (encodeUInt 1 message.side
-    ++ (Alpha.encode message.pad2v2
+    ++ (Alpha.encode message.pad2v3
     ++ (encodeMany NotAffectedOrdersGrpComp.encode message.notAffectedOrdersGrpComp.val)))))))))))))))
 
 def decode (bytes : List UInt8) : Option (DeleteAllOrderBroadcast × List UInt8) := do
@@ -1290,10 +1290,10 @@ def decode (bytes : List UInt8) : Option (DeleteAllOrderBroadcast × List UInt8)
   let (massActionReason, bytes) ← decodeUInt 1 bytes
   let (execInst, bytes) ← decodeUInt 1 bytes
   let (side, bytes) ← decodeUInt 1 bytes
-  let (pad2v2, bytes) ← Alpha.decode 2 bytes
+  let (pad2v3, bytes) ← Alpha.decode 2 bytes
   let (notAffectedOrdersGrpComp_, bytes) ← decodeMany NotAffectedOrdersGrpComp.decode noNotAffectedOrders.toNat bytes
   if fits_notAffectedOrdersGrpComp : notAffectedOrdersGrpComp_.length < 256 ^ 2 then
-    pure ({ pad2, rbcHeaderMeComp, massActionReportId, securityId, price, marketSegmentId, targetPartyIdSessionId, targetPartyIdExecutingTrader, partyIdEnteringTrader, partyIdEnteringFirm, massActionReason, execInst, side, pad2v2, notAffectedOrdersGrpComp := ⟨notAffectedOrdersGrpComp_, fits_notAffectedOrdersGrpComp⟩ }, bytes)
+    pure ({ pad2, rbcHeaderMeComp, massActionReportId, securityId, price, marketSegmentId, targetPartyIdSessionId, targetPartyIdExecutingTrader, partyIdEnteringTrader, partyIdEnteringFirm, massActionReason, execInst, side, pad2v3, notAffectedOrdersGrpComp := ⟨notAffectedOrdersGrpComp_, fits_notAffectedOrdersGrpComp⟩ }, bytes)
   else none
 
 theorem encode_length_pos (message : DeleteAllOrderBroadcast) : (encode message).length > 0 := by
@@ -1405,7 +1405,7 @@ structure DeleteAllOrderQuoteEventBroadcast where
   marketSegmentId : BitVec 32
   massActionReason : BitVec 8
   execInst : BitVec 8
-  pad2v2 : Alpha 2
+  pad2v3 : Alpha 2
   deriving DecidableEq, Repr
 
 namespace DeleteAllOrderQuoteEventBroadcast
@@ -1418,7 +1418,7 @@ def encode (message : DeleteAllOrderQuoteEventBroadcast) : List UInt8 :=
     ++ (encodeUIntLE 4 message.marketSegmentId
     ++ (encodeUInt 1 message.massActionReason
     ++ (encodeUInt 1 message.execInst
-    ++ (Alpha.encode message.pad2v2)))))))
+    ++ (Alpha.encode message.pad2v3)))))))
 
 def decode (bytes : List UInt8) : Option (DeleteAllOrderQuoteEventBroadcast × List UInt8) := do
   let (pad2, bytes) ← Alpha.decode 2 bytes
@@ -1428,8 +1428,8 @@ def decode (bytes : List UInt8) : Option (DeleteAllOrderQuoteEventBroadcast × L
   let (marketSegmentId, bytes) ← decodeUIntLE 4 bytes
   let (massActionReason, bytes) ← decodeUInt 1 bytes
   let (execInst, bytes) ← decodeUInt 1 bytes
-  let (pad2v2, bytes) ← Alpha.decode 2 bytes
-  pure ({ pad2, rbcHeaderMeComp, massActionReportId, securityId, marketSegmentId, massActionReason, execInst, pad2v2 }, bytes)
+  let (pad2v3, bytes) ← Alpha.decode 2 bytes
+  pure ({ pad2, rbcHeaderMeComp, massActionReportId, securityId, marketSegmentId, massActionReason, execInst, pad2v3 }, bytes)
 
 @[simp] theorem encode_length (message : DeleteAllOrderQuoteEventBroadcast) : (encode message).length = 82 := by
   unfold encode
@@ -3101,7 +3101,7 @@ structure LogonResponse where
   tradSesMode : BitVec 8
   defaultCstmApplVerId : Alpha 30
   defaultCstmApplVerSubId : Alpha 5
-  pad2v2 : Alpha 2
+  pad2v3 : Alpha 2
   deriving DecidableEq, Repr
 
 namespace LogonResponse
@@ -3118,7 +3118,7 @@ def encode (message : LogonResponse) : List UInt8 :=
     ++ (encodeUInt 1 message.tradSesMode
     ++ (Alpha.encode message.defaultCstmApplVerId
     ++ (Alpha.encode message.defaultCstmApplVerSubId
-    ++ (Alpha.encode message.pad2v2)))))))))))
+    ++ (Alpha.encode message.pad2v3)))))))))))
 
 def decode (bytes : List UInt8) : Option (LogonResponse × List UInt8) := do
   let (pad2, bytes) ← Alpha.decode 2 bytes
@@ -3132,8 +3132,8 @@ def decode (bytes : List UInt8) : Option (LogonResponse × List UInt8) := do
   let (tradSesMode, bytes) ← decodeUInt 1 bytes
   let (defaultCstmApplVerId, bytes) ← Alpha.decode 30 bytes
   let (defaultCstmApplVerSubId, bytes) ← Alpha.decode 5 bytes
-  let (pad2v2, bytes) ← Alpha.decode 2 bytes
-  pure ({ pad2, responseHeaderComp, throttleTimeInterval, throttleNoMsgs, throttleDisconnectLimit, heartBtInt, sessionInstanceId, marketId, tradSesMode, defaultCstmApplVerId, defaultCstmApplVerSubId, pad2v2 }, bytes)
+  let (pad2v3, bytes) ← Alpha.decode 2 bytes
+  pure ({ pad2, responseHeaderComp, throttleTimeInterval, throttleNoMsgs, throttleDisconnectLimit, heartBtInt, sessionInstanceId, marketId, tradSesMode, defaultCstmApplVerId, defaultCstmApplVerSubId, pad2v3 }, bytes)
 
 @[simp] theorem encode_length (message : LogonResponse) : (encode message).length = 90 := by
   unfold encode
@@ -4258,7 +4258,7 @@ structure OrderExecReportBroadcast where
   fixClOrdId : Alpha 20
   triggered : BitVec 8
   crossedIndicator : BitVec 8
-  pad2v2 : Alpha 2
+  pad2v3 : Alpha 2
   legOrdGrpComp : Bounded 1 LegOrdGrpComp
   fillsGrpComp : Bounded 1 FillsGrpComp
   instrmntLegExecGrpComp : Bounded 2 InstrmntLegExecGrpComp
@@ -4319,7 +4319,7 @@ def encode (message : OrderExecReportBroadcast) : List UInt8 :=
     ++ (encodeUInt 1 (BitVec.ofNat (8 * 1) message.legOrdGrpComp.val.length)
     ++ (encodeUInt 1 message.triggered
     ++ (encodeUInt 1 message.crossedIndicator
-    ++ (Alpha.encode message.pad2v2
+    ++ (Alpha.encode message.pad2v3
     ++ (encodeMany LegOrdGrpComp.encode message.legOrdGrpComp.val
     ++ (encodeMany FillsGrpComp.encode message.fillsGrpComp.val
     ++ (encodeMany InstrmntLegExecGrpComp.encode message.instrmntLegExecGrpComp.val)))))))))))))))))))))))))))))))))))))))))))))))))))))))
@@ -4379,14 +4379,14 @@ def decode (bytes : List UInt8) : Option (OrderExecReportBroadcast × List UInt8
   let (noLegs, bytes) ← decodeUInt 1 bytes
   let (triggered, bytes) ← decodeUInt 1 bytes
   let (crossedIndicator, bytes) ← decodeUInt 1 bytes
-  let (pad2v2, bytes) ← Alpha.decode 2 bytes
+  let (pad2v3, bytes) ← Alpha.decode 2 bytes
   let (legOrdGrpComp_, bytes) ← decodeMany LegOrdGrpComp.decode noLegs.toNat bytes
   let (fillsGrpComp_, bytes) ← decodeMany FillsGrpComp.decode noFills.toNat bytes
   let (instrmntLegExecGrpComp_, bytes) ← decodeMany InstrmntLegExecGrpComp.decode noLegExecs.toNat bytes
   if fits_legOrdGrpComp : legOrdGrpComp_.length < 256 ^ 1 then
     if fits_fillsGrpComp : fillsGrpComp_.length < 256 ^ 1 then
       if fits_instrmntLegExecGrpComp : instrmntLegExecGrpComp_.length < 256 ^ 2 then
-        pure ({ pad2, rbcHeaderMeComp, orderId, clOrdId, origClOrdId, securityId, execId, trdRegTsEntryTime, trdRegTsTimePriority, price, stopPx, marketSegmentId, leavesQty, cumQty, cxlQty, orderQty, expireDate, matchInstCrossId, partyIdExecutingUnit, partyIdSessionId, partyIdExecutingTrader, partyIdEnteringTrader, execRestatementReason, partyIdEnteringFirm, productComplex, ordStatus, execType, side, ordType, tradingCapacity, timeInForce, execInst, tradingSessionSubId, applSeqIndicator, account, partyIdPositionAccount, positionEffect, partyIdTakeUpTradingFirm, partyIdOrderOriginationFirm, partyIdBeneficiary, partyIdLocationId, custOrderHandlingInst, complianceText, freeText1, freeText2, freeText3, fixClOrdId, triggered, crossedIndicator, pad2v2, legOrdGrpComp := ⟨legOrdGrpComp_, fits_legOrdGrpComp⟩, fillsGrpComp := ⟨fillsGrpComp_, fits_fillsGrpComp⟩, instrmntLegExecGrpComp := ⟨instrmntLegExecGrpComp_, fits_instrmntLegExecGrpComp⟩ }, bytes)
+        pure ({ pad2, rbcHeaderMeComp, orderId, clOrdId, origClOrdId, securityId, execId, trdRegTsEntryTime, trdRegTsTimePriority, price, stopPx, marketSegmentId, leavesQty, cumQty, cxlQty, orderQty, expireDate, matchInstCrossId, partyIdExecutingUnit, partyIdSessionId, partyIdExecutingTrader, partyIdEnteringTrader, execRestatementReason, partyIdEnteringFirm, productComplex, ordStatus, execType, side, ordType, tradingCapacity, timeInForce, execInst, tradingSessionSubId, applSeqIndicator, account, partyIdPositionAccount, positionEffect, partyIdTakeUpTradingFirm, partyIdOrderOriginationFirm, partyIdBeneficiary, partyIdLocationId, custOrderHandlingInst, complianceText, freeText1, freeText2, freeText3, fixClOrdId, triggered, crossedIndicator, pad2v3, legOrdGrpComp := ⟨legOrdGrpComp_, fits_legOrdGrpComp⟩, fillsGrpComp := ⟨fillsGrpComp_, fits_fillsGrpComp⟩, instrmntLegExecGrpComp := ⟨instrmntLegExecGrpComp_, fits_instrmntLegExecGrpComp⟩ }, bytes)
       else none
     else none
   else none
@@ -7596,7 +7596,7 @@ structure TesApproveBroadcast where
   underlyingSecurityDesc : Alpha 30
   underlyingCurrency : Alpha 3
   underlyingIssuer : Alpha 30
-  pad2v2 : Alpha 2
+  pad2v3 : Alpha 2
   trdInstrmntLegGrpComp : Bounded 1 TrdInstrmntLegGrpComp
   instrumentEventGrpComp : Bounded 1 InstrumentEventGrpComp
   instrumentAttributeGrpComp : Bounded 1 InstrumentAttributeGrpComp
@@ -7664,7 +7664,7 @@ def encode (message : TesApproveBroadcast) : List UInt8 :=
     ++ (Alpha.encode message.underlyingSecurityDesc
     ++ (Alpha.encode message.underlyingCurrency
     ++ (Alpha.encode message.underlyingIssuer
-    ++ (Alpha.encode message.pad2v2
+    ++ (Alpha.encode message.pad2v3
     ++ (encodeMany TrdInstrmntLegGrpComp.encode message.trdInstrmntLegGrpComp.val
     ++ (encodeMany InstrumentEventGrpComp.encode message.instrumentEventGrpComp.val
     ++ (encodeMany InstrumentAttributeGrpComp.encode message.instrumentAttributeGrpComp.val
@@ -7731,7 +7731,7 @@ def decode (bytes : List UInt8) : Option (TesApproveBroadcast × List UInt8) := 
   let (underlyingSecurityDesc, bytes) ← Alpha.decode 30 bytes
   let (underlyingCurrency, bytes) ← Alpha.decode 3 bytes
   let (underlyingIssuer, bytes) ← Alpha.decode 30 bytes
-  let (pad2v2, bytes) ← Alpha.decode 2 bytes
+  let (pad2v3, bytes) ← Alpha.decode 2 bytes
   let (trdInstrmntLegGrpComp_, bytes) ← decodeMany TrdInstrmntLegGrpComp.decode noLegs.toNat bytes
   let (instrumentEventGrpComp_, bytes) ← decodeMany InstrumentEventGrpComp.decode noEvents.toNat bytes
   let (instrumentAttributeGrpComp_, bytes) ← decodeMany InstrumentAttributeGrpComp.decode noInstrAttrib.toNat bytes
@@ -7740,7 +7740,7 @@ def decode (bytes : List UInt8) : Option (TesApproveBroadcast × List UInt8) := 
     if fits_instrumentEventGrpComp : instrumentEventGrpComp_.length < 256 ^ 1 then
       if fits_instrumentAttributeGrpComp : instrumentAttributeGrpComp_.length < 256 ^ 1 then
         if fits_underlyingStipGrpComp : underlyingStipGrpComp_.length < 256 ^ 1 then
-          pure ({ pad2, rbcHeaderComp, securityId, lastPx, transactTime, underlyingPx, transBkdTime, relatedClosePrice, marketSegmentId, packageId, tesExecId, allocQty, allocId, underlyingSettlementDate, underlyingMaturityDate, relatedTradeId, relatedMarketSegmentId, relatedTradeQuantity, underlyingQty, negotiationId, srqsRelatedTradeId, trdType, side, tradePublishIndicator, productComplex, tradeReportType, tradingCapacity, partyIdSettlementLocation, tradeAllocStatus, hedgeType, messageEventSource, tradeReportId, partyExecutingFirm, partyExecutingTrader, partyIdEnteringFirm, partyEnteringTrader, positionEffect, rootPartyExecutingFirm, rootPartyExecutingTrader, freeText1, freeText2, freeText3, partyIdTakeUpTradingFirm, account, partyIdPositionAccount, partyIdOrderOriginationFirm, partyIdBeneficiary, partyIdLocationId, custOrderHandlingInst, complianceText, underlyingSecurityId, underlyingSecurityDesc, underlyingCurrency, underlyingIssuer, pad2v2, trdInstrmntLegGrpComp := ⟨trdInstrmntLegGrpComp_, fits_trdInstrmntLegGrpComp⟩, instrumentEventGrpComp := ⟨instrumentEventGrpComp_, fits_instrumentEventGrpComp⟩, instrumentAttributeGrpComp := ⟨instrumentAttributeGrpComp_, fits_instrumentAttributeGrpComp⟩, underlyingStipGrpComp := ⟨underlyingStipGrpComp_, fits_underlyingStipGrpComp⟩ }, bytes)
+          pure ({ pad2, rbcHeaderComp, securityId, lastPx, transactTime, underlyingPx, transBkdTime, relatedClosePrice, marketSegmentId, packageId, tesExecId, allocQty, allocId, underlyingSettlementDate, underlyingMaturityDate, relatedTradeId, relatedMarketSegmentId, relatedTradeQuantity, underlyingQty, negotiationId, srqsRelatedTradeId, trdType, side, tradePublishIndicator, productComplex, tradeReportType, tradingCapacity, partyIdSettlementLocation, tradeAllocStatus, hedgeType, messageEventSource, tradeReportId, partyExecutingFirm, partyExecutingTrader, partyIdEnteringFirm, partyEnteringTrader, positionEffect, rootPartyExecutingFirm, rootPartyExecutingTrader, freeText1, freeText2, freeText3, partyIdTakeUpTradingFirm, account, partyIdPositionAccount, partyIdOrderOriginationFirm, partyIdBeneficiary, partyIdLocationId, custOrderHandlingInst, complianceText, underlyingSecurityId, underlyingSecurityDesc, underlyingCurrency, underlyingIssuer, pad2v3, trdInstrmntLegGrpComp := ⟨trdInstrmntLegGrpComp_, fits_trdInstrmntLegGrpComp⟩, instrumentEventGrpComp := ⟨instrumentEventGrpComp_, fits_instrumentEventGrpComp⟩, instrumentAttributeGrpComp := ⟨instrumentAttributeGrpComp_, fits_instrumentAttributeGrpComp⟩, underlyingStipGrpComp := ⟨underlyingStipGrpComp_, fits_underlyingStipGrpComp⟩ }, bytes)
         else none
       else none
     else none

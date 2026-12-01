@@ -3082,7 +3082,7 @@ theorem Message.decode_executionReportBrokerOpenOutcryAnnouncement (header : Hea
   have c3 := ExecutionReportBrokerOpenOutcryAnnouncement.decode_agrees r1 _ (agrees_slice (header.parts ++ r0.parts ++ [Part.required [49, 53, 48] ⟨[78], by decide⟩]) (r1.parts) ([]) (Header.tags ++ ExecutionReport.tags ++ [[[49, 53, 48]]]) (ExecutionReportBrokerOpenOutcryAnnouncement.tags) ([]) rfl rfl (by decide +kernel))
   have knows := known_parts (header.parts ++ r0.parts ++ [Part.required [49, 53, 48] ⟨[78], by decide⟩] ++ r1.parts) (Header.tags ++ ExecutionReport.tags ++ [[[49, 53, 48]]] ++ ExecutionReportBrokerOpenOutcryAnnouncement.tags) rfl
   simp only [List.nil_append, List.append_nil, List.append_assoc] at c0 c1 c2 c3 knows
-  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, ite_true, dite_true, dite_false, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, ite_true, dite_true, some_bind] <;> rfl
 
 theorem Message.decode_executionReportTradingOfficialOpenOutcryApprovalclearthebookrequired (header : Header) (r0 : ExecutionReport) (r1 : ExecutionReportTradingOfficialOpenOutcryApprovalclearthebookrequired) :
     Message.decode (Message.tokens (.executionReportTradingOfficialOpenOutcryApprovalclearthebookrequired header r0 r1)) = some (.executionReportTradingOfficialOpenOutcryApprovalclearthebookrequired header r0 r1) := by
@@ -3164,7 +3164,7 @@ theorem Message.decode_executionReportExecutionReport (header : Header) (k0 : {v
   have e0 := k0.2
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at e0
   simp only [List.nil_append, List.append_nil, List.append_assoc] at c0 c1 c2 c3 knows
-  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, ite_true, ite_false, dite_true, dite_false, e0, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, ite_true, ite_false, dite_false, e0, some_bind] <;> rfl
 
 theorem Message.decode_orderCancelReject (header : Header) (r0 : OrderCancelReject) :
     Message.decode (Message.tokens (.orderCancelReject header r0)) = some (.orderCancelReject header r0) := by
@@ -3172,7 +3172,7 @@ theorem Message.decode_orderCancelReject (header : Header) (r0 : OrderCancelReje
   have c1 := OrderCancelReject.decode_agrees r0 _ (agrees_slice (header.parts) (r0.parts) ([]) (Header.tags) (OrderCancelReject.tags) ([]) rfl rfl (by decide +kernel))
   have knows := known_parts (header.parts ++ r0.parts) (Header.tags ++ OrderCancelReject.tags) rfl
   simp only [List.nil_append, List.append_nil] at c0 c1 knows
-  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, dite_true, dite_false, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, some_bind] <;> rfl
 
 theorem Message.decode_tokens (message : Message) : Message.decode message.tokens = some message := by
   cases message with

@@ -2271,7 +2271,7 @@ structure NewOrderSingleRequest where
   freeText2 : Alpha 12
   freeText4 : Alpha 16
   fixClOrdId : Alpha 20
-  pad2v2 : Alpha 2
+  pad2v3 : Alpha 2
   deriving DecidableEq, Repr
 
 namespace NewOrderSingleRequest
@@ -2320,7 +2320,7 @@ def encode (message : NewOrderSingleRequest) : List UInt8 :=
     ++ (Alpha.encode message.freeText2
     ++ (Alpha.encode message.freeText4
     ++ (Alpha.encode message.fixClOrdId
-    ++ (Alpha.encode message.pad2v2)))))))))))))))))))))))))))))))))))))))))))
+    ++ (Alpha.encode message.pad2v3)))))))))))))))))))))))))))))))))))))))))))
 
 -- a long run of fields nests deeper than the elaborator's default limit
 set_option maxRecDepth 4096 in
@@ -2368,8 +2368,8 @@ def decode (bytes : List UInt8) : Option (NewOrderSingleRequest × List UInt8) :
   let (freeText2, bytes) ← Alpha.decode 12 bytes
   let (freeText4, bytes) ← Alpha.decode 16 bytes
   let (fixClOrdId, bytes) ← Alpha.decode 20 bytes
-  let (pad2v2, bytes) ← Alpha.decode 2 bytes
-  pure ({ networkMsgId, pad2, requestHeaderComp, price, orderQty, displayQty, displayLowQty, displayHighQty, stopPx, volumeDiscoveryPrice, pegOffsetValueAbs, pegOffsetValuePct, clOrdId, securityId, partyIdClientId, partyIdInvestmentDecisionMaker, executingTrader, quoteId, expireDate, marketSegmentId, targetPartyIdSessionId, matchInstCrossId, applSeqIndicator, side, ordType, priceValidityCheckType, valueCheckTypeValue, valueCheckTypeQuantity, orderAttributeLiquidityProvision, timeInForce, execInst, tradingSessionSubId, tradeAtCloseOptIn, tradingCapacity, orderOrigination, partyIdInvestmentDecisionMakerQualifier, executingTraderQualifier, partyExecutingFirm, partyExecutingTrader, freeText1, freeText2, freeText4, fixClOrdId, pad2v2 }, bytes)
+  let (pad2v3, bytes) ← Alpha.decode 2 bytes
+  pure ({ networkMsgId, pad2, requestHeaderComp, price, orderQty, displayQty, displayLowQty, displayHighQty, stopPx, volumeDiscoveryPrice, pegOffsetValueAbs, pegOffsetValuePct, clOrdId, securityId, partyIdClientId, partyIdInvestmentDecisionMaker, executingTrader, quoteId, expireDate, marketSegmentId, targetPartyIdSessionId, matchInstCrossId, applSeqIndicator, side, ordType, priceValidityCheckType, valueCheckTypeValue, valueCheckTypeQuantity, orderAttributeLiquidityProvision, timeInForce, execInst, tradingSessionSubId, tradeAtCloseOptIn, tradingCapacity, orderOrigination, partyIdInvestmentDecisionMakerQualifier, executingTraderQualifier, partyExecutingFirm, partyExecutingTrader, freeText1, freeText2, freeText4, fixClOrdId, pad2v3 }, bytes)
 
 @[simp] theorem encode_length (message : NewOrderSingleRequest) : (encode message).length = 242 := by
   unfold encode

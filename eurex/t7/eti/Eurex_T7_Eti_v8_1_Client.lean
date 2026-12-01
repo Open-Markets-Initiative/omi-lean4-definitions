@@ -554,7 +554,7 @@ structure AddComplexInstrumentRequest where
   securitySubType : BitVec 32
   productComplex : BitVec 8
   complianceText : Alpha 20
-  pad2v2 : Alpha 2
+  pad2v3 : Alpha 2
   instrmtLegGrpComp : Bounded 1 InstrmtLegGrpComp
   deriving DecidableEq, Repr
 
@@ -569,7 +569,7 @@ def encode (message : AddComplexInstrumentRequest) : List UInt8 :=
     ++ (encodeUInt 1 message.productComplex
     ++ (encodeUInt 1 (BitVec.ofNat (8 * 1) message.instrmtLegGrpComp.val.length)
     ++ (Alpha.encode message.complianceText
-    ++ (Alpha.encode message.pad2v2
+    ++ (Alpha.encode message.pad2v3
     ++ (encodeMany InstrmtLegGrpComp.encode message.instrmtLegGrpComp.val)))))))))
 
 def decode (bytes : List UInt8) : Option (AddComplexInstrumentRequest × List UInt8) := do
@@ -581,10 +581,10 @@ def decode (bytes : List UInt8) : Option (AddComplexInstrumentRequest × List UI
   let (productComplex, bytes) ← decodeUInt 1 bytes
   let (noLegs, bytes) ← decodeUInt 1 bytes
   let (complianceText, bytes) ← Alpha.decode 20 bytes
-  let (pad2v2, bytes) ← Alpha.decode 2 bytes
+  let (pad2v3, bytes) ← Alpha.decode 2 bytes
   let (instrmtLegGrpComp_, bytes) ← decodeMany InstrmtLegGrpComp.decode noLegs.toNat bytes
   if fits_instrmtLegGrpComp : instrmtLegGrpComp_.length < 256 ^ 1 then
-    pure ({ networkMsgId, pad2, requestHeaderComp, marketSegmentId, securitySubType, productComplex, complianceText, pad2v2, instrmtLegGrpComp := ⟨instrmtLegGrpComp_, fits_instrmtLegGrpComp⟩ }, bytes)
+    pure ({ networkMsgId, pad2, requestHeaderComp, marketSegmentId, securitySubType, productComplex, complianceText, pad2v3, instrmtLegGrpComp := ⟨instrmtLegGrpComp_, fits_instrmtLegGrpComp⟩ }, bytes)
   else none
 
 theorem encode_length_pos (message : AddComplexInstrumentRequest) : (encode message).length > 0 := by
@@ -1241,7 +1241,7 @@ structure ApproveBasketTradeRequest where
   basketTradeReportText : Alpha 20
   tradeReportId : Alpha 20
   basketSideTradeReportId : Alpha 20
-  pad2v2 : Alpha 2
+  pad2v3 : Alpha 2
   basketSideAllocExtGrpComp : Bounded 1 BasketSideAllocExtGrpComp
   deriving DecidableEq, Repr
 
@@ -1262,7 +1262,7 @@ def encode (message : ApproveBasketTradeRequest) : List UInt8 :=
     ++ (Alpha.encode message.basketTradeReportText
     ++ (Alpha.encode message.tradeReportId
     ++ (Alpha.encode message.basketSideTradeReportId
-    ++ (Alpha.encode message.pad2v2
+    ++ (Alpha.encode message.pad2v3
     ++ (encodeMany BasketSideAllocExtGrpComp.encode message.basketSideAllocExtGrpComp.val)))))))))))))))
 
 def decode (bytes : List UInt8) : Option (ApproveBasketTradeRequest × List UInt8) := do
@@ -1280,10 +1280,10 @@ def decode (bytes : List UInt8) : Option (ApproveBasketTradeRequest × List UInt
   let (basketTradeReportText, bytes) ← Alpha.decode 20 bytes
   let (tradeReportId, bytes) ← Alpha.decode 20 bytes
   let (basketSideTradeReportId, bytes) ← Alpha.decode 20 bytes
-  let (pad2v2, bytes) ← Alpha.decode 2 bytes
+  let (pad2v3, bytes) ← Alpha.decode 2 bytes
   let (basketSideAllocExtGrpComp_, bytes) ← decodeMany BasketSideAllocExtGrpComp.decode noBasketSideAlloc.toNat bytes
   if fits_basketSideAllocExtGrpComp : basketSideAllocExtGrpComp_.length < 256 ^ 1 then
-    pure ({ networkMsgId, pad2, requestHeaderComp, basketTrdMatchId, basketExecId, marketSegmentId, basketProfileId, rootPartySubIdType, trdType, tradeReportType, basketTradeReportText, tradeReportId, basketSideTradeReportId, pad2v2, basketSideAllocExtGrpComp := ⟨basketSideAllocExtGrpComp_, fits_basketSideAllocExtGrpComp⟩ }, bytes)
+    pure ({ networkMsgId, pad2, requestHeaderComp, basketTrdMatchId, basketExecId, marketSegmentId, basketProfileId, rootPartySubIdType, trdType, tradeReportType, basketTradeReportText, tradeReportId, basketSideTradeReportId, pad2v3, basketSideAllocExtGrpComp := ⟨basketSideAllocExtGrpComp_, fits_basketSideAllocExtGrpComp⟩ }, bytes)
   else none
 
 theorem encode_length_pos (message : ApproveBasketTradeRequest) : (encode message).length > 0 := by
@@ -1868,7 +1868,7 @@ structure DeleteClipRequest where
   marketSegmentId : BitVec 32
   executingTraderQualifier : BitVec 8
   partyIdInvestmentDecisionMakerQualifier : BitVec 8
-  pad2v2 : Alpha 2
+  pad2v3 : Alpha 2
   crossRequestId : BitVec 32
   pad4 : Alpha 4
   deriving DecidableEq, Repr
@@ -1886,7 +1886,7 @@ def encode (message : DeleteClipRequest) : List UInt8 :=
     ++ (encodeUIntLE 4 message.marketSegmentId
     ++ (encodeUInt 1 message.executingTraderQualifier
     ++ (encodeUInt 1 message.partyIdInvestmentDecisionMakerQualifier
-    ++ (Alpha.encode message.pad2v2
+    ++ (Alpha.encode message.pad2v3
     ++ (encodeUIntLE 4 message.crossRequestId
     ++ (Alpha.encode message.pad4))))))))))))
 
@@ -1901,10 +1901,10 @@ def decode (bytes : List UInt8) : Option (DeleteClipRequest × List UInt8) := do
   let (marketSegmentId, bytes) ← decodeUIntLE 4 bytes
   let (executingTraderQualifier, bytes) ← decodeUInt 1 bytes
   let (partyIdInvestmentDecisionMakerQualifier, bytes) ← decodeUInt 1 bytes
-  let (pad2v2, bytes) ← Alpha.decode 2 bytes
+  let (pad2v3, bytes) ← Alpha.decode 2 bytes
   let (crossRequestId, bytes) ← decodeUIntLE 4 bytes
   let (pad4, bytes) ← Alpha.decode 4 bytes
-  pure ({ networkMsgId, pad2, requestHeaderComp, orderId, securityId, partyIdInvestmentDecisionMaker, executingTrader, marketSegmentId, executingTraderQualifier, partyIdInvestmentDecisionMakerQualifier, pad2v2, crossRequestId, pad4 }, bytes)
+  pure ({ networkMsgId, pad2, requestHeaderComp, orderId, securityId, partyIdInvestmentDecisionMaker, executingTrader, marketSegmentId, executingTraderQualifier, partyIdInvestmentDecisionMakerQualifier, pad2v3, crossRequestId, pad4 }, bytes)
 
 @[simp] theorem encode_length (message : DeleteClipRequest) : (encode message).length = 66 := by
   unfold encode
@@ -3887,7 +3887,7 @@ structure ModifyBasketTradeRequest where
   tradeReportType : BitVec 8
   basketTradeReportText : Alpha 20
   tradeReportId : Alpha 20
-  pad2v2 : Alpha 2
+  pad2v3 : Alpha 2
   basketRootPartyGrpComp : Bounded 1 BasketRootPartyGrpComp
   instrmtMatchSideGrpComp : Bounded 1 InstrmtMatchSideGrpComp
   basketSideAllocGrpComp : Bounded 1 BasketSideAllocGrpComp
@@ -3911,7 +3911,7 @@ def encode (message : ModifyBasketTradeRequest) : List UInt8 :=
     ++ (encodeUInt 1 (BitVec.ofNat (8 * 1) message.basketSideAllocGrpComp.val.length)
     ++ (Alpha.encode message.basketTradeReportText
     ++ (Alpha.encode message.tradeReportId
-    ++ (Alpha.encode message.pad2v2
+    ++ (Alpha.encode message.pad2v3
     ++ (encodeMany BasketRootPartyGrpComp.encode message.basketRootPartyGrpComp.val
     ++ (encodeMany InstrmtMatchSideGrpComp.encode message.instrmtMatchSideGrpComp.val
     ++ (encodeMany BasketSideAllocGrpComp.encode message.basketSideAllocGrpComp.val))))))))))))))))))
@@ -3932,14 +3932,14 @@ def decode (bytes : List UInt8) : Option (ModifyBasketTradeRequest × List UInt8
   let (noBasketSideAlloc, bytes) ← decodeUInt 1 bytes
   let (basketTradeReportText, bytes) ← Alpha.decode 20 bytes
   let (tradeReportId, bytes) ← Alpha.decode 20 bytes
-  let (pad2v2, bytes) ← Alpha.decode 2 bytes
+  let (pad2v3, bytes) ← Alpha.decode 2 bytes
   let (basketRootPartyGrpComp_, bytes) ← decodeMany BasketRootPartyGrpComp.decode noBasketRootPartyGrps.toNat bytes
   let (instrmtMatchSideGrpComp_, bytes) ← decodeMany InstrmtMatchSideGrpComp.decode noInstrmtMatchSides.toNat bytes
   let (basketSideAllocGrpComp_, bytes) ← decodeMany BasketSideAllocGrpComp.decode noBasketSideAlloc.toNat bytes
   if fits_basketRootPartyGrpComp : basketRootPartyGrpComp_.length < 256 ^ 1 then
     if fits_instrmtMatchSideGrpComp : instrmtMatchSideGrpComp_.length < 256 ^ 1 then
       if fits_basketSideAllocGrpComp : basketSideAllocGrpComp_.length < 256 ^ 1 then
-        pure ({ networkMsgId, pad2, requestHeaderComp, basketTrdMatchId, basketExecId, marketSegmentId, maturityMonthYear, basketProfileId, trdType, tradeReportType, basketTradeReportText, tradeReportId, pad2v2, basketRootPartyGrpComp := ⟨basketRootPartyGrpComp_, fits_basketRootPartyGrpComp⟩, instrmtMatchSideGrpComp := ⟨instrmtMatchSideGrpComp_, fits_instrmtMatchSideGrpComp⟩, basketSideAllocGrpComp := ⟨basketSideAllocGrpComp_, fits_basketSideAllocGrpComp⟩ }, bytes)
+        pure ({ networkMsgId, pad2, requestHeaderComp, basketTrdMatchId, basketExecId, marketSegmentId, maturityMonthYear, basketProfileId, trdType, tradeReportType, basketTradeReportText, tradeReportId, pad2v3, basketRootPartyGrpComp := ⟨basketRootPartyGrpComp_, fits_basketRootPartyGrpComp⟩, instrmtMatchSideGrpComp := ⟨instrmtMatchSideGrpComp_, fits_instrmtMatchSideGrpComp⟩, basketSideAllocGrpComp := ⟨basketSideAllocGrpComp_, fits_basketSideAllocGrpComp⟩ }, bytes)
       else none
     else none
   else none
@@ -4327,7 +4327,7 @@ structure ModifyOrderComplexShortRequest where
   orderOrigination : BitVec 8
   partyIdInvestmentDecisionMakerQualifier : BitVec 8
   executingTraderQualifier : BitVec 8
-  pad2v2 : Alpha 2
+  pad2v3 : Alpha 2
   deriving DecidableEq, Repr
 
 namespace ModifyOrderComplexShortRequest
@@ -4359,7 +4359,7 @@ def encode (message : ModifyOrderComplexShortRequest) : List UInt8 :=
     ++ (encodeUInt 1 message.orderOrigination
     ++ (encodeUInt 1 message.partyIdInvestmentDecisionMakerQualifier
     ++ (encodeUInt 1 message.executingTraderQualifier
-    ++ (Alpha.encode message.pad2v2))))))))))))))))))))))))))
+    ++ (Alpha.encode message.pad2v3))))))))))))))))))))))))))
 
 -- a long run of fields nests deeper than the elaborator's default limit
 set_option maxRecDepth 4096 in
@@ -4390,8 +4390,8 @@ def decode (bytes : List UInt8) : Option (ModifyOrderComplexShortRequest × List
   let (orderOrigination, bytes) ← decodeUInt 1 bytes
   let (partyIdInvestmentDecisionMakerQualifier, bytes) ← decodeUInt 1 bytes
   let (executingTraderQualifier, bytes) ← decodeUInt 1 bytes
-  let (pad2v2, bytes) ← Alpha.decode 2 bytes
-  pure ({ networkMsgId, pad2, requestHeaderComp, clOrdId, origClOrdId, securityId, price, orderQty, partyIdClientId, partyIdInvestmentDecisionMaker, executingTrader, marketSegmentId, matchInstCrossId, enrichmentRuleId, applSeqIndicator, productComplex, side, priceValidityCheckType, valueCheckTypeValue, orderAttributeLiquidityProvision, execInst, timeInForce, tradingCapacity, orderOrigination, partyIdInvestmentDecisionMakerQualifier, executingTraderQualifier, pad2v2 }, bytes)
+  let (pad2v3, bytes) ← Alpha.decode 2 bytes
+  pure ({ networkMsgId, pad2, requestHeaderComp, clOrdId, origClOrdId, securityId, price, orderQty, partyIdClientId, partyIdInvestmentDecisionMaker, executingTrader, marketSegmentId, matchInstCrossId, enrichmentRuleId, applSeqIndicator, productComplex, side, priceValidityCheckType, valueCheckTypeValue, orderAttributeLiquidityProvision, execInst, timeInForce, tradingCapacity, orderOrigination, partyIdInvestmentDecisionMakerQualifier, executingTraderQualifier, pad2v3 }, bytes)
 
 @[simp] theorem encode_length (message : ModifyOrderComplexShortRequest) : (encode message).length = 106 := by
   unfold encode
@@ -5286,7 +5286,7 @@ structure NewOrderComplexShortRequest where
   orderOrigination : BitVec 8
   partyIdInvestmentDecisionMakerQualifier : BitVec 8
   executingTraderQualifier : BitVec 8
-  pad2v2 : Alpha 2
+  pad2v3 : Alpha 2
   deriving DecidableEq, Repr
 
 namespace NewOrderComplexShortRequest
@@ -5317,7 +5317,7 @@ def encode (message : NewOrderComplexShortRequest) : List UInt8 :=
     ++ (encodeUInt 1 message.orderOrigination
     ++ (encodeUInt 1 message.partyIdInvestmentDecisionMakerQualifier
     ++ (encodeUInt 1 message.executingTraderQualifier
-    ++ (Alpha.encode message.pad2v2)))))))))))))))))))))))))
+    ++ (Alpha.encode message.pad2v3)))))))))))))))))))))))))
 
 -- a long run of fields nests deeper than the elaborator's default limit
 set_option maxRecDepth 4096 in
@@ -5347,8 +5347,8 @@ def decode (bytes : List UInt8) : Option (NewOrderComplexShortRequest × List UI
   let (orderOrigination, bytes) ← decodeUInt 1 bytes
   let (partyIdInvestmentDecisionMakerQualifier, bytes) ← decodeUInt 1 bytes
   let (executingTraderQualifier, bytes) ← decodeUInt 1 bytes
-  let (pad2v2, bytes) ← Alpha.decode 2 bytes
-  pure ({ networkMsgId, pad2, requestHeaderComp, securityId, price, orderQty, clOrdId, partyIdClientId, partyIdInvestmentDecisionMaker, executingTrader, marketSegmentId, matchInstCrossId, enrichmentRuleId, applSeqIndicator, productComplex, side, priceValidityCheckType, valueCheckTypeValue, orderAttributeLiquidityProvision, execInst, timeInForce, tradingCapacity, orderOrigination, partyIdInvestmentDecisionMakerQualifier, executingTraderQualifier, pad2v2 }, bytes)
+  let (pad2v3, bytes) ← Alpha.decode 2 bytes
+  pure ({ networkMsgId, pad2, requestHeaderComp, securityId, price, orderQty, clOrdId, partyIdClientId, partyIdInvestmentDecisionMaker, executingTrader, marketSegmentId, matchInstCrossId, enrichmentRuleId, applSeqIndicator, productComplex, side, priceValidityCheckType, valueCheckTypeValue, orderAttributeLiquidityProvision, execInst, timeInForce, tradingCapacity, orderOrigination, partyIdInvestmentDecisionMakerQualifier, executingTraderQualifier, pad2v3 }, bytes)
 
 @[simp] theorem encode_length (message : NewOrderComplexShortRequest) : (encode message).length = 98 := by
   unfold encode
@@ -6459,7 +6459,7 @@ structure SrqsHitQuoteRequest where
   partyIdLocationId : Alpha 2
   complianceText : Alpha 20
   partyIdTakeUpTradingFirm : Alpha 5
-  pad2v2 : Alpha 2
+  pad2v3 : Alpha 2
   deriving DecidableEq, Repr
 
 namespace SrqsHitQuoteRequest
@@ -6502,7 +6502,7 @@ def encode (message : SrqsHitQuoteRequest) : List UInt8 :=
     ++ (Alpha.encode message.partyIdLocationId
     ++ (Alpha.encode message.complianceText
     ++ (Alpha.encode message.partyIdTakeUpTradingFirm
-    ++ (Alpha.encode message.pad2v2)))))))))))))))))))))))))))))))))))))
+    ++ (Alpha.encode message.pad2v3)))))))))))))))))))))))))))))))))))))
 
 -- a long run of fields nests deeper than the elaborator's default limit
 set_option maxRecDepth 4096 in
@@ -6544,8 +6544,8 @@ def decode (bytes : List UInt8) : Option (SrqsHitQuoteRequest × List UInt8) := 
   let (partyIdLocationId, bytes) ← Alpha.decode 2 bytes
   let (complianceText, bytes) ← Alpha.decode 20 bytes
   let (partyIdTakeUpTradingFirm, bytes) ← Alpha.decode 5 bytes
-  let (pad2v2, bytes) ← Alpha.decode 2 bytes
-  pure ({ networkMsgId, pad2, requestHeaderComp, quoteId, orderQty, validUntilTime, underlyingQty, underlyingPriceStipValue, partyIdClientId, partyIdInvestmentDecisionMaker, executingTrader, marketSegmentId, negotiationId, side, valueCheckTypeQuantity, orderAttributeLiquidityProvision, executingTraderQualifier, partyIdInvestmentDecisionMakerQualifier, tradingCapacity, tradePublishIndicator, orderOrigination, partyExecutingFirm, partyExecutingTrader, firmTradeId, freeText1, freeText2, freeText3, freeText5, positionEffect, account, partyIdBeneficiary, custOrderHandlingInst, partyIdOrderOriginationFirm, partyIdPositionAccount, partyIdLocationId, complianceText, partyIdTakeUpTradingFirm, pad2v2 }, bytes)
+  let (pad2v3, bytes) ← Alpha.decode 2 bytes
+  pure ({ networkMsgId, pad2, requestHeaderComp, quoteId, orderQty, validUntilTime, underlyingQty, underlyingPriceStipValue, partyIdClientId, partyIdInvestmentDecisionMaker, executingTrader, marketSegmentId, negotiationId, side, valueCheckTypeQuantity, orderAttributeLiquidityProvision, executingTraderQualifier, partyIdInvestmentDecisionMakerQualifier, tradingCapacity, tradePublishIndicator, orderOrigination, partyExecutingFirm, partyExecutingTrader, firmTradeId, freeText1, freeText2, freeText3, freeText5, positionEffect, account, partyIdBeneficiary, custOrderHandlingInst, partyIdOrderOriginationFirm, partyIdPositionAccount, partyIdLocationId, complianceText, partyIdTakeUpTradingFirm, pad2v3 }, bytes)
 
 @[simp] theorem encode_length (message : SrqsHitQuoteRequest) : (encode message).length = 378 := by
   unfold encode
@@ -6870,7 +6870,7 @@ structure SrqsOpenNegotiationRequest where
   partyExecutingTrader : Alpha 6
   freeText5 : Alpha 132
   quoteReqId : Alpha 20
-  pad2v2 : Alpha 2
+  pad2v3 : Alpha 2
   quotReqLegsGrpComp : Bounded 1 QuotReqLegsGrpComp
   targetPartiesComp : Bounded 1 TargetPartiesComp
   deriving DecidableEq, Repr
@@ -6905,7 +6905,7 @@ def encode (message : SrqsOpenNegotiationRequest) : List UInt8 :=
     ++ (Alpha.encode message.partyExecutingTrader
     ++ (Alpha.encode message.freeText5
     ++ (Alpha.encode message.quoteReqId
-    ++ (Alpha.encode message.pad2v2
+    ++ (Alpha.encode message.pad2v3
     ++ (encodeMany QuotReqLegsGrpComp.encode message.quotReqLegsGrpComp.val
     ++ (encodeMany TargetPartiesComp.encode message.targetPartiesComp.val)))))))))))))))))))))))))))))
 
@@ -6939,12 +6939,12 @@ def decode (bytes : List UInt8) : Option (SrqsOpenNegotiationRequest × List UIn
   let (partyExecutingTrader, bytes) ← Alpha.decode 6 bytes
   let (freeText5, bytes) ← Alpha.decode 132 bytes
   let (quoteReqId, bytes) ← Alpha.decode 20 bytes
-  let (pad2v2, bytes) ← Alpha.decode 2 bytes
+  let (pad2v3, bytes) ← Alpha.decode 2 bytes
   let (quotReqLegsGrpComp_, bytes) ← decodeMany QuotReqLegsGrpComp.decode noLegs.toNat bytes
   let (targetPartiesComp_, bytes) ← decodeMany TargetPartiesComp.decode noTargetPartyIDs.toNat bytes
   if fits_quotReqLegsGrpComp : quotReqLegsGrpComp_.length < 256 ^ 1 then
     if fits_targetPartiesComp : targetPartiesComp_.length < 256 ^ 1 then
-      pure ({ networkMsgId, pad2, requestHeaderComp, securityId, bidPx, offerPx, orderQty, quoteRefPrice, underlyingDeltaPercentage, validUntilTime, marketSegmentId, securitySubType, quoteType, quoteSubType, numberOfRespDisclosureInstruction, side, quoteRefPriceSource, tradeUnderlying, negotiateUnderlying, productComplex, respondentType, partyExecutingFirm, partyExecutingTrader, freeText5, quoteReqId, pad2v2, quotReqLegsGrpComp := ⟨quotReqLegsGrpComp_, fits_quotReqLegsGrpComp⟩, targetPartiesComp := ⟨targetPartiesComp_, fits_targetPartiesComp⟩ }, bytes)
+      pure ({ networkMsgId, pad2, requestHeaderComp, securityId, bidPx, offerPx, orderQty, quoteRefPrice, underlyingDeltaPercentage, validUntilTime, marketSegmentId, securitySubType, quoteType, quoteSubType, numberOfRespDisclosureInstruction, side, quoteRefPriceSource, tradeUnderlying, negotiateUnderlying, productComplex, respondentType, partyExecutingFirm, partyExecutingTrader, freeText5, quoteReqId, pad2v3, quotReqLegsGrpComp := ⟨quotReqLegsGrpComp_, fits_quotReqLegsGrpComp⟩, targetPartiesComp := ⟨targetPartiesComp_, fits_targetPartiesComp⟩ }, bytes)
     else none
   else none
 

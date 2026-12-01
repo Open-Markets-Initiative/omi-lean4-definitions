@@ -2409,7 +2409,7 @@ structure NewOrderSingleRequest where
   freeText2 : Alpha 12
   freeText4 : Alpha 16
   fixClOrdId : Alpha 20
-  pad2v2 : Alpha 2
+  pad2v3 : Alpha 2
   deriving DecidableEq, Repr
 
 namespace NewOrderSingleRequest
@@ -2458,7 +2458,7 @@ def encode (message : NewOrderSingleRequest) : List UInt8 :=
     ++ (Alpha.encode message.freeText2
     ++ (Alpha.encode message.freeText4
     ++ (Alpha.encode message.fixClOrdId
-    ++ (Alpha.encode message.pad2v2)))))))))))))))))))))))))))))))))))))))))))
+    ++ (Alpha.encode message.pad2v3)))))))))))))))))))))))))))))))))))))))))))
 
 -- a long run of fields nests deeper than the elaborator's default limit
 set_option maxRecDepth 4096 in
@@ -2506,8 +2506,8 @@ def decode (bytes : List UInt8) : Option (NewOrderSingleRequest × List UInt8) :
   let (freeText2, bytes) ← Alpha.decode 12 bytes
   let (freeText4, bytes) ← Alpha.decode 16 bytes
   let (fixClOrdId, bytes) ← Alpha.decode 20 bytes
-  let (pad2v2, bytes) ← Alpha.decode 2 bytes
-  pure ({ networkMsgId, pad2, requestHeaderComp, price, orderQty, displayQty, displayLowQty, displayHighQty, stopPx, volumeDiscoveryPrice, pegOffsetValueAbs, pegOffsetValuePct, clOrdId, securityId, partyIdClientId, partyIdInvestmentDecisionMaker, executingTrader, quoteId, expireDate, marketSegmentId, targetPartyIdSessionId, matchInstCrossId, applSeqIndicator, side, ordType, priceValidityCheckType, valueCheckTypeValue, valueCheckTypeQuantity, orderAttributeLiquidityProvision, timeInForce, execInst, tradingSessionSubId, tradeAtCloseOptIn, tradingCapacity, orderOrigination, partyIdInvestmentDecisionMakerQualifier, executingTraderQualifier, partyExecutingFirm, partyExecutingTrader, freeText1, freeText2, freeText4, fixClOrdId, pad2v2 }, bytes)
+  let (pad2v3, bytes) ← Alpha.decode 2 bytes
+  pure ({ networkMsgId, pad2, requestHeaderComp, price, orderQty, displayQty, displayLowQty, displayHighQty, stopPx, volumeDiscoveryPrice, pegOffsetValueAbs, pegOffsetValuePct, clOrdId, securityId, partyIdClientId, partyIdInvestmentDecisionMaker, executingTrader, quoteId, expireDate, marketSegmentId, targetPartyIdSessionId, matchInstCrossId, applSeqIndicator, side, ordType, priceValidityCheckType, valueCheckTypeValue, valueCheckTypeQuantity, orderAttributeLiquidityProvision, timeInForce, execInst, tradingSessionSubId, tradeAtCloseOptIn, tradingCapacity, orderOrigination, partyIdInvestmentDecisionMakerQualifier, executingTraderQualifier, partyExecutingFirm, partyExecutingTrader, freeText1, freeText2, freeText4, fixClOrdId, pad2v3 }, bytes)
 
 @[simp] theorem encode_length (message : NewOrderSingleRequest) : (encode message).length = 242 := by
   unfold encode
@@ -2864,7 +2864,7 @@ structure PreTradeRiskLimitsDefinitionRequest where
   partyDetailStatus : BitVec 8
   riskLimitGroup : Alpha 3
   partyDetailExecutingUnit : Alpha 5
-  pad2v2 : Alpha 2
+  pad2v3 : Alpha 2
   riskLimitAmountGrpComp : Bounded 1 RiskLimitAmountGrpComp
   deriving DecidableEq, Repr
 
@@ -2879,7 +2879,7 @@ def encode (message : PreTradeRiskLimitsDefinitionRequest) : List UInt8 :=
     ++ (encodeUInt 1 message.partyDetailStatus
     ++ (Alpha.encode message.riskLimitGroup
     ++ (Alpha.encode message.partyDetailExecutingUnit
-    ++ (Alpha.encode message.pad2v2
+    ++ (Alpha.encode message.pad2v3
     ++ (encodeMany RiskLimitAmountGrpComp.encode message.riskLimitAmountGrpComp.val)))))))))
 
 def decode (bytes : List UInt8) : Option (PreTradeRiskLimitsDefinitionRequest × List UInt8) := do
@@ -2891,10 +2891,10 @@ def decode (bytes : List UInt8) : Option (PreTradeRiskLimitsDefinitionRequest ×
   let (partyDetailStatus, bytes) ← decodeUInt 1 bytes
   let (riskLimitGroup, bytes) ← Alpha.decode 3 bytes
   let (partyDetailExecutingUnit, bytes) ← Alpha.decode 5 bytes
-  let (pad2v2, bytes) ← Alpha.decode 2 bytes
+  let (pad2v3, bytes) ← Alpha.decode 2 bytes
   let (riskLimitAmountGrpComp_, bytes) ← decodeMany RiskLimitAmountGrpComp.decode noRiskLimitAmount.toNat bytes
   if fits_riskLimitAmountGrpComp : riskLimitAmountGrpComp_.length < 256 ^ 1 then
-    pure ({ networkMsgId, pad2, requestHeaderComp, marketSegmentId, partyDetailStatus, riskLimitGroup, partyDetailExecutingUnit, pad2v2, riskLimitAmountGrpComp := ⟨riskLimitAmountGrpComp_, fits_riskLimitAmountGrpComp⟩ }, bytes)
+    pure ({ networkMsgId, pad2, requestHeaderComp, marketSegmentId, partyDetailStatus, riskLimitGroup, partyDetailExecutingUnit, pad2v3, riskLimitAmountGrpComp := ⟨riskLimitAmountGrpComp_, fits_riskLimitAmountGrpComp⟩ }, bytes)
   else none
 
 theorem encode_length_pos (message : PreTradeRiskLimitsDefinitionRequest) : (encode message).length > 0 := by

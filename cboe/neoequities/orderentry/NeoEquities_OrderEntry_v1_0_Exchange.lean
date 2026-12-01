@@ -1439,7 +1439,7 @@ theorem Message.decode_executionReportCrossCrossNew (header : Header) (r0 : Exec
   have c5 := ExecutionReportCrossCrossNew.decode_agrees r2 _ (agrees_slice (header.parts ++ r0.parts ++ [Part.required [49, 48, 48] ⟨[67], by decide⟩] ++ r1.parts ++ [Part.required [49, 53, 48] ⟨[48], by decide⟩]) (r2.parts) ([]) (Header.tags ++ ExecutionReport.tags ++ [[[49, 48, 48]]] ++ ExecutionReportCross.tags ++ [[[49, 53, 48]]]) (ExecutionReportCrossCrossNew.tags) ([]) rfl rfl (by decide +kernel))
   have knows := known_parts (header.parts ++ r0.parts ++ [Part.required [49, 48, 48] ⟨[67], by decide⟩] ++ r1.parts ++ [Part.required [49, 53, 48] ⟨[48], by decide⟩] ++ r2.parts) (Header.tags ++ ExecutionReport.tags ++ [[[49, 48, 48]]] ++ ExecutionReportCross.tags ++ [[[49, 53, 48]]] ++ ExecutionReportCrossCrossNew.tags) rfl
   simp only [List.nil_append, List.append_nil, List.append_assoc] at c0 c1 c2 c3 c4 c5 knows
-  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, c4, c5, ite_true, dite_true, dite_false, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, c4, c5, ite_true, dite_true, some_bind] <;> rfl
 
 theorem Message.decode_executionReportCrossCrossFill (header : Header) (r0 : ExecutionReport) (r1 : ExecutionReportCross) (r2 : ExecutionReportCrossCrossFill) :
     Message.decode (Message.tokens (.executionReportCrossCrossFill header r0 r1 r2)) = some (.executionReportCrossCrossFill header r0 r1 r2) := by
@@ -1451,7 +1451,7 @@ theorem Message.decode_executionReportCrossCrossFill (header : Header) (r0 : Exe
   have c5 := ExecutionReportCrossCrossFill.decode_agrees r2 _ (agrees_slice (header.parts ++ r0.parts ++ [Part.required [49, 48, 48] ⟨[67], by decide⟩] ++ r1.parts ++ [Part.required [49, 53, 48] ⟨[50], by decide⟩]) (r2.parts) ([]) (Header.tags ++ ExecutionReport.tags ++ [[[49, 48, 48]]] ++ ExecutionReportCross.tags ++ [[[49, 53, 48]]]) (ExecutionReportCrossCrossFill.tags) ([]) rfl rfl (by decide +kernel))
   have knows := known_parts (header.parts ++ r0.parts ++ [Part.required [49, 48, 48] ⟨[67], by decide⟩] ++ r1.parts ++ [Part.required [49, 53, 48] ⟨[50], by decide⟩] ++ r2.parts) (Header.tags ++ ExecutionReport.tags ++ [[[49, 48, 48]]] ++ ExecutionReportCross.tags ++ [[[49, 53, 48]]] ++ ExecutionReportCrossCrossFill.tags) rfl
   simp only [List.nil_append, List.append_nil, List.append_assoc] at c0 c1 c2 c3 c4 c5 knows
-  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, c4, c5, ite_true, ite_false, dite_true, dite_false, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, c4, c5, ite_true, ite_false, dite_true, some_bind] <;> rfl
 
 theorem Message.decode_executionReportRegularNew (header : Header) (k0 : {v : Terminated 1 // v.val ∉ ([[67]] : List (List UInt8))}) (r0 : ExecutionReport) (r1 : ExecutionReportRegular) (r2 : ExecutionReportRegularNew) :
     Message.decode (Message.tokens (.executionReportRegularNew header k0 r0 r1 r2)) = some (.executionReportRegularNew header k0 r0 r1 r2) := by
@@ -1463,9 +1463,9 @@ theorem Message.decode_executionReportRegularNew (header : Header) (k0 : {v : Te
   have c5 := ExecutionReportRegularNew.decode_agrees r2 _ (agrees_slice (header.parts ++ r0.parts ++ [Part.required [49, 48, 48] k0.1] ++ r1.parts ++ [Part.required [49, 53, 48] ⟨[48], by decide⟩]) (r2.parts) ([]) (Header.tags ++ ExecutionReport.tags ++ [[[49, 48, 48]]] ++ ExecutionReportRegular.tags ++ [[[49, 53, 48]]]) (ExecutionReportRegularNew.tags) ([]) rfl rfl (by decide +kernel))
   have knows := known_parts (header.parts ++ r0.parts ++ [Part.required [49, 48, 48] k0.1] ++ r1.parts ++ [Part.required [49, 53, 48] ⟨[48], by decide⟩] ++ r2.parts) (Header.tags ++ ExecutionReport.tags ++ [[[49, 48, 48]]] ++ ExecutionReportRegular.tags ++ [[[49, 53, 48]]] ++ ExecutionReportRegularNew.tags) rfl
   have e0 := k0.2
-  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at e0
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at e0
   simp only [List.nil_append, List.append_nil, List.append_assoc] at c0 c1 c2 c3 c4 c5 knows
-  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, c4, c5, ite_true, ite_false, dite_true, dite_false, e0, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, c4, c5, ite_true, ite_false, dite_false, e0, some_bind] <;> rfl
 
 theorem Message.decode_executionReportRegularPartialFill (header : Header) (k0 : {v : Terminated 1 // v.val ∉ ([[67]] : List (List UInt8))}) (r0 : ExecutionReport) (r1 : ExecutionReportRegular) (r2 : ExecutionReportRegularPartialFill) :
     Message.decode (Message.tokens (.executionReportRegularPartialFill header k0 r0 r1 r2)) = some (.executionReportRegularPartialFill header k0 r0 r1 r2) := by
@@ -1477,9 +1477,9 @@ theorem Message.decode_executionReportRegularPartialFill (header : Header) (k0 :
   have c5 := ExecutionReportRegularPartialFill.decode_agrees r2 _ (agrees_slice (header.parts ++ r0.parts ++ [Part.required [49, 48, 48] k0.1] ++ r1.parts ++ [Part.required [49, 53, 48] ⟨[49], by decide⟩]) (r2.parts) ([]) (Header.tags ++ ExecutionReport.tags ++ [[[49, 48, 48]]] ++ ExecutionReportRegular.tags ++ [[[49, 53, 48]]]) (ExecutionReportRegularPartialFill.tags) ([]) rfl rfl (by decide +kernel))
   have knows := known_parts (header.parts ++ r0.parts ++ [Part.required [49, 48, 48] k0.1] ++ r1.parts ++ [Part.required [49, 53, 48] ⟨[49], by decide⟩] ++ r2.parts) (Header.tags ++ ExecutionReport.tags ++ [[[49, 48, 48]]] ++ ExecutionReportRegular.tags ++ [[[49, 53, 48]]] ++ ExecutionReportRegularPartialFill.tags) rfl
   have e0 := k0.2
-  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at e0
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at e0
   simp only [List.nil_append, List.append_nil, List.append_assoc] at c0 c1 c2 c3 c4 c5 knows
-  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, c4, c5, ite_true, ite_false, dite_true, dite_false, e0, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, c4, c5, ite_true, ite_false, dite_false, e0, some_bind] <;> rfl
 
 theorem Message.decode_executionReportRegularFill (header : Header) (k0 : {v : Terminated 1 // v.val ∉ ([[67]] : List (List UInt8))}) (r0 : ExecutionReport) (r1 : ExecutionReportRegular) (r2 : ExecutionReportRegularFill) :
     Message.decode (Message.tokens (.executionReportRegularFill header k0 r0 r1 r2)) = some (.executionReportRegularFill header k0 r0 r1 r2) := by
@@ -1491,9 +1491,9 @@ theorem Message.decode_executionReportRegularFill (header : Header) (k0 : {v : T
   have c5 := ExecutionReportRegularFill.decode_agrees r2 _ (agrees_slice (header.parts ++ r0.parts ++ [Part.required [49, 48, 48] k0.1] ++ r1.parts ++ [Part.required [49, 53, 48] ⟨[50], by decide⟩]) (r2.parts) ([]) (Header.tags ++ ExecutionReport.tags ++ [[[49, 48, 48]]] ++ ExecutionReportRegular.tags ++ [[[49, 53, 48]]]) (ExecutionReportRegularFill.tags) ([]) rfl rfl (by decide +kernel))
   have knows := known_parts (header.parts ++ r0.parts ++ [Part.required [49, 48, 48] k0.1] ++ r1.parts ++ [Part.required [49, 53, 48] ⟨[50], by decide⟩] ++ r2.parts) (Header.tags ++ ExecutionReport.tags ++ [[[49, 48, 48]]] ++ ExecutionReportRegular.tags ++ [[[49, 53, 48]]] ++ ExecutionReportRegularFill.tags) rfl
   have e0 := k0.2
-  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at e0
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at e0
   simp only [List.nil_append, List.append_nil, List.append_assoc] at c0 c1 c2 c3 c4 c5 knows
-  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, c4, c5, ite_true, ite_false, dite_true, dite_false, e0, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, c4, c5, ite_true, ite_false, dite_false, e0, some_bind] <;> rfl
 
 theorem Message.decode_executionReportRegularDoneForDay (header : Header) (k0 : {v : Terminated 1 // v.val ∉ ([[67]] : List (List UInt8))}) (r0 : ExecutionReport) (r1 : ExecutionReportRegular) (r2 : ExecutionReportRegularDoneForDay) :
     Message.decode (Message.tokens (.executionReportRegularDoneForDay header k0 r0 r1 r2)) = some (.executionReportRegularDoneForDay header k0 r0 r1 r2) := by
@@ -1505,9 +1505,9 @@ theorem Message.decode_executionReportRegularDoneForDay (header : Header) (k0 : 
   have c5 := ExecutionReportRegularDoneForDay.decode_agrees r2 _ (agrees_slice (header.parts ++ r0.parts ++ [Part.required [49, 48, 48] k0.1] ++ r1.parts ++ [Part.required [49, 53, 48] ⟨[51], by decide⟩]) (r2.parts) ([]) (Header.tags ++ ExecutionReport.tags ++ [[[49, 48, 48]]] ++ ExecutionReportRegular.tags ++ [[[49, 53, 48]]]) (ExecutionReportRegularDoneForDay.tags) ([]) rfl rfl (by decide +kernel))
   have knows := known_parts (header.parts ++ r0.parts ++ [Part.required [49, 48, 48] k0.1] ++ r1.parts ++ [Part.required [49, 53, 48] ⟨[51], by decide⟩] ++ r2.parts) (Header.tags ++ ExecutionReport.tags ++ [[[49, 48, 48]]] ++ ExecutionReportRegular.tags ++ [[[49, 53, 48]]] ++ ExecutionReportRegularDoneForDay.tags) rfl
   have e0 := k0.2
-  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at e0
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at e0
   simp only [List.nil_append, List.append_nil, List.append_assoc] at c0 c1 c2 c3 c4 c5 knows
-  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, c4, c5, ite_true, ite_false, dite_true, dite_false, e0, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, c4, c5, ite_true, ite_false, dite_false, e0, some_bind] <;> rfl
 
 theorem Message.decode_executionReportRegularCanceled (header : Header) (k0 : {v : Terminated 1 // v.val ∉ ([[67]] : List (List UInt8))}) (r0 : ExecutionReport) (r1 : ExecutionReportRegular) (r2 : ExecutionReportRegularCanceled) :
     Message.decode (Message.tokens (.executionReportRegularCanceled header k0 r0 r1 r2)) = some (.executionReportRegularCanceled header k0 r0 r1 r2) := by
@@ -1519,9 +1519,9 @@ theorem Message.decode_executionReportRegularCanceled (header : Header) (k0 : {v
   have c5 := ExecutionReportRegularCanceled.decode_agrees r2 _ (agrees_slice (header.parts ++ r0.parts ++ [Part.required [49, 48, 48] k0.1] ++ r1.parts ++ [Part.required [49, 53, 48] ⟨[52], by decide⟩]) (r2.parts) ([]) (Header.tags ++ ExecutionReport.tags ++ [[[49, 48, 48]]] ++ ExecutionReportRegular.tags ++ [[[49, 53, 48]]]) (ExecutionReportRegularCanceled.tags) ([]) rfl rfl (by decide +kernel))
   have knows := known_parts (header.parts ++ r0.parts ++ [Part.required [49, 48, 48] k0.1] ++ r1.parts ++ [Part.required [49, 53, 48] ⟨[52], by decide⟩] ++ r2.parts) (Header.tags ++ ExecutionReport.tags ++ [[[49, 48, 48]]] ++ ExecutionReportRegular.tags ++ [[[49, 53, 48]]] ++ ExecutionReportRegularCanceled.tags) rfl
   have e0 := k0.2
-  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at e0
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at e0
   simp only [List.nil_append, List.append_nil, List.append_assoc] at c0 c1 c2 c3 c4 c5 knows
-  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, c4, c5, ite_true, ite_false, dite_true, dite_false, e0, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, c4, c5, ite_true, ite_false, dite_false, e0, some_bind] <;> rfl
 
 theorem Message.decode_executionReportRegularReplaced (header : Header) (k0 : {v : Terminated 1 // v.val ∉ ([[67]] : List (List UInt8))}) (r0 : ExecutionReport) (r1 : ExecutionReportRegular) (r2 : ExecutionReportRegularReplaced) :
     Message.decode (Message.tokens (.executionReportRegularReplaced header k0 r0 r1 r2)) = some (.executionReportRegularReplaced header k0 r0 r1 r2) := by
@@ -1533,9 +1533,9 @@ theorem Message.decode_executionReportRegularReplaced (header : Header) (k0 : {v
   have c5 := ExecutionReportRegularReplaced.decode_agrees r2 _ (agrees_slice (header.parts ++ r0.parts ++ [Part.required [49, 48, 48] k0.1] ++ r1.parts ++ [Part.required [49, 53, 48] ⟨[53], by decide⟩]) (r2.parts) ([]) (Header.tags ++ ExecutionReport.tags ++ [[[49, 48, 48]]] ++ ExecutionReportRegular.tags ++ [[[49, 53, 48]]]) (ExecutionReportRegularReplaced.tags) ([]) rfl rfl (by decide +kernel))
   have knows := known_parts (header.parts ++ r0.parts ++ [Part.required [49, 48, 48] k0.1] ++ r1.parts ++ [Part.required [49, 53, 48] ⟨[53], by decide⟩] ++ r2.parts) (Header.tags ++ ExecutionReport.tags ++ [[[49, 48, 48]]] ++ ExecutionReportRegular.tags ++ [[[49, 53, 48]]] ++ ExecutionReportRegularReplaced.tags) rfl
   have e0 := k0.2
-  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at e0
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at e0
   simp only [List.nil_append, List.append_nil, List.append_assoc] at c0 c1 c2 c3 c4 c5 knows
-  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, c4, c5, ite_true, ite_false, dite_true, dite_false, e0, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, c4, c5, ite_true, ite_false, dite_false, e0, some_bind] <;> rfl
 
 theorem Message.decode_executionReportRegularRejected (header : Header) (k0 : {v : Terminated 1 // v.val ∉ ([[67]] : List (List UInt8))}) (r0 : ExecutionReport) (r1 : ExecutionReportRegular) (r2 : ExecutionReportRegularRejected) :
     Message.decode (Message.tokens (.executionReportRegularRejected header k0 r0 r1 r2)) = some (.executionReportRegularRejected header k0 r0 r1 r2) := by
@@ -1547,9 +1547,9 @@ theorem Message.decode_executionReportRegularRejected (header : Header) (k0 : {v
   have c5 := ExecutionReportRegularRejected.decode_agrees r2 _ (agrees_slice (header.parts ++ r0.parts ++ [Part.required [49, 48, 48] k0.1] ++ r1.parts ++ [Part.required [49, 53, 48] ⟨[56], by decide⟩]) (r2.parts) ([]) (Header.tags ++ ExecutionReport.tags ++ [[[49, 48, 48]]] ++ ExecutionReportRegular.tags ++ [[[49, 53, 48]]]) (ExecutionReportRegularRejected.tags) ([]) rfl rfl (by decide +kernel))
   have knows := known_parts (header.parts ++ r0.parts ++ [Part.required [49, 48, 48] k0.1] ++ r1.parts ++ [Part.required [49, 53, 48] ⟨[56], by decide⟩] ++ r2.parts) (Header.tags ++ ExecutionReport.tags ++ [[[49, 48, 48]]] ++ ExecutionReportRegular.tags ++ [[[49, 53, 48]]] ++ ExecutionReportRegularRejected.tags) rfl
   have e0 := k0.2
-  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at e0
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at e0
   simp only [List.nil_append, List.append_nil, List.append_assoc] at c0 c1 c2 c3 c4 c5 knows
-  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, c4, c5, ite_true, ite_false, dite_true, dite_false, e0, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, c4, c5, ite_true, ite_false, dite_false, e0, some_bind] <;> rfl
 
 theorem Message.decode_executionReportRegularRestated (header : Header) (k0 : {v : Terminated 1 // v.val ∉ ([[67]] : List (List UInt8))}) (r0 : ExecutionReport) (r1 : ExecutionReportRegular) (r2 : ExecutionReportRegularRestated) :
     Message.decode (Message.tokens (.executionReportRegularRestated header k0 r0 r1 r2)) = some (.executionReportRegularRestated header k0 r0 r1 r2) := by
@@ -1561,9 +1561,9 @@ theorem Message.decode_executionReportRegularRestated (header : Header) (k0 : {v
   have c5 := ExecutionReportRegularRestated.decode_agrees r2 _ (agrees_slice (header.parts ++ r0.parts ++ [Part.required [49, 48, 48] k0.1] ++ r1.parts ++ [Part.required [49, 53, 48] ⟨[68], by decide⟩]) (r2.parts) ([]) (Header.tags ++ ExecutionReport.tags ++ [[[49, 48, 48]]] ++ ExecutionReportRegular.tags ++ [[[49, 53, 48]]]) (ExecutionReportRegularRestated.tags) ([]) rfl rfl (by decide +kernel))
   have knows := known_parts (header.parts ++ r0.parts ++ [Part.required [49, 48, 48] k0.1] ++ r1.parts ++ [Part.required [49, 53, 48] ⟨[68], by decide⟩] ++ r2.parts) (Header.tags ++ ExecutionReport.tags ++ [[[49, 48, 48]]] ++ ExecutionReportRegular.tags ++ [[[49, 53, 48]]] ++ ExecutionReportRegularRestated.tags) rfl
   have e0 := k0.2
-  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at e0
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at e0
   simp only [List.nil_append, List.append_nil, List.append_assoc] at c0 c1 c2 c3 c4 c5 knows
-  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, c4, c5, ite_true, ite_false, dite_true, dite_false, e0, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, c4, c5, ite_true, ite_false, dite_false, e0, some_bind] <;> rfl
 
 theorem Message.decode_cancelReject (header : Header) (r0 : CancelReject) :
     Message.decode (Message.tokens (.cancelReject header r0)) = some (.cancelReject header r0) := by
@@ -1571,7 +1571,7 @@ theorem Message.decode_cancelReject (header : Header) (r0 : CancelReject) :
   have c1 := CancelReject.decode_agrees r0 _ (agrees_slice (header.parts) (r0.parts) ([]) (Header.tags) (CancelReject.tags) ([]) rfl rfl (by decide +kernel))
   have knows := known_parts (header.parts ++ r0.parts) (Header.tags ++ CancelReject.tags) rfl
   simp only [List.nil_append, List.append_nil] at c0 c1 knows
-  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, dite_true, dite_false, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, some_bind] <;> rfl
 
 theorem Message.decode_tradeCancelCorrect (header : Header) (r0 : TradeCancelCorrect) :
     Message.decode (Message.tokens (.tradeCancelCorrect header r0)) = some (.tradeCancelCorrect header r0) := by
@@ -1579,7 +1579,7 @@ theorem Message.decode_tradeCancelCorrect (header : Header) (r0 : TradeCancelCor
   have c1 := TradeCancelCorrect.decode_agrees r0 _ (agrees_slice (header.parts) (r0.parts) ([]) (Header.tags) (TradeCancelCorrect.tags) ([]) rfl rfl (by decide +kernel))
   have knows := known_parts (header.parts ++ r0.parts) (Header.tags ++ TradeCancelCorrect.tags) rfl
   simp only [List.nil_append, List.append_nil] at c0 c1 knows
-  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, dite_true, dite_false, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, some_bind] <;> rfl
 
 theorem Message.decode_tokens (message : Message) : Message.decode message.tokens = some message := by
   cases message with

@@ -1416,7 +1416,7 @@ theorem Message.decode_heartbeat (header : Header) (r0 : Heartbeat) :
   have c1 := Heartbeat.decode_agrees r0 _ (agrees_slice (header.parts) (r0.parts) ([]) (Header.tags) (Heartbeat.tags) ([]) rfl rfl (by decide +kernel))
   have knows := known_parts (header.parts ++ r0.parts) (Header.tags ++ Heartbeat.tags) rfl
   simp only [List.nil_append, List.append_nil] at c0 c1 knows
-  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, dite_true, dite_false, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, some_bind] <;> rfl
 
 theorem Message.decode_logon (header : Header) (r0 : Logon) :
     Message.decode (Message.tokens (.logon header r0)) = some (.logon header r0) := by
@@ -1424,7 +1424,7 @@ theorem Message.decode_logon (header : Header) (r0 : Logon) :
   have c1 := Logon.decode_agrees r0 _ (agrees_slice (header.parts) (r0.parts) ([]) (Header.tags) (Logon.tags) ([]) rfl rfl (by decide +kernel))
   have knows := known_parts (header.parts ++ r0.parts) (Header.tags ++ Logon.tags) rfl
   simp only [List.nil_append, List.append_nil] at c0 c1 knows
-  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, dite_true, dite_false, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, some_bind] <;> rfl
 
 theorem Message.decode_logout (header : Header) (r0 : Logout) :
     Message.decode (Message.tokens (.logout header r0)) = some (.logout header r0) := by
@@ -1432,7 +1432,7 @@ theorem Message.decode_logout (header : Header) (r0 : Logout) :
   have c1 := Logout.decode_agrees r0 _ (agrees_slice (header.parts) (r0.parts) ([]) (Header.tags) (Logout.tags) ([]) rfl rfl (by decide +kernel))
   have knows := known_parts (header.parts ++ r0.parts) (Header.tags ++ Logout.tags) rfl
   simp only [List.nil_append, List.append_nil] at c0 c1 knows
-  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, dite_true, dite_false, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, some_bind] <;> rfl
 
 theorem Message.decode_marketParticipantCommand (header : Header) (r0 : MarketParticipantCommand) :
     Message.decode (Message.tokens (.marketParticipantCommand header r0)) = some (.marketParticipantCommand header r0) := by
@@ -1440,7 +1440,7 @@ theorem Message.decode_marketParticipantCommand (header : Header) (r0 : MarketPa
   have c1 := MarketParticipantCommand.decode_agrees r0 _ (agrees_slice (header.parts) (r0.parts) ([]) (Header.tags) (MarketParticipantCommand.tags) ([]) rfl rfl (by decide +kernel))
   have knows := known_parts (header.parts ++ r0.parts) (Header.tags ++ MarketParticipantCommand.tags) rfl
   simp only [List.nil_append, List.append_nil] at c0 c1 knows
-  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, dite_true, dite_false, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, some_bind] <;> rfl
 
 theorem Message.decode_newOrderSingleCross (header : Header) (r0 : NewOrderSingle) (r1 : NewOrderSingleCross) :
     Message.decode (Message.tokens (.newOrderSingleCross header r0 r1)) = some (.newOrderSingleCross header r0 r1) := by
@@ -1450,7 +1450,7 @@ theorem Message.decode_newOrderSingleCross (header : Header) (r0 : NewOrderSingl
   have c3 := NewOrderSingleCross.decode_agrees r1 _ (agrees_slice (header.parts ++ r0.parts ++ [Part.required [53, 52] ⟨[56], by decide⟩]) (r1.parts) ([]) (Header.tags ++ NewOrderSingle.tags ++ [[[53, 52]]]) (NewOrderSingleCross.tags) ([]) rfl rfl (by decide +kernel))
   have knows := known_parts (header.parts ++ r0.parts ++ [Part.required [53, 52] ⟨[56], by decide⟩] ++ r1.parts) (Header.tags ++ NewOrderSingle.tags ++ [[[53, 52]]] ++ NewOrderSingleCross.tags) rfl
   simp only [List.nil_append, List.append_nil, List.append_assoc] at c0 c1 c2 c3 knows
-  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, ite_true, ite_false, dite_true, dite_false, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, ite_true, ite_false, dite_true, some_bind] <;> rfl
 
 theorem Message.decode_newOrderSingleCrossShort (header : Header) (r0 : NewOrderSingle) (r1 : NewOrderSingleCrossShort) :
     Message.decode (Message.tokens (.newOrderSingleCrossShort header r0 r1)) = some (.newOrderSingleCrossShort header r0 r1) := by
@@ -1472,7 +1472,7 @@ theorem Message.decode_newOrderSingleOrder (header : Header) (k0 : {v : Terminat
   have e0 := k0.2
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at e0
   simp only [List.nil_append, List.append_nil, List.append_assoc] at c0 c1 c2 c3 knows
-  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, ite_true, ite_false, dite_true, dite_false, e0, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, List.append_assoc, knows, c0, c1, c2, c3, ite_true, ite_false, dite_false, e0, some_bind] <;> rfl
 
 theorem Message.decode_orderCancelReplaceRequest (header : Header) (r0 : OrderCancelReplaceRequest) :
     Message.decode (Message.tokens (.orderCancelReplaceRequest header r0)) = some (.orderCancelReplaceRequest header r0) := by
@@ -1480,7 +1480,7 @@ theorem Message.decode_orderCancelReplaceRequest (header : Header) (r0 : OrderCa
   have c1 := OrderCancelReplaceRequest.decode_agrees r0 _ (agrees_slice (header.parts) (r0.parts) ([]) (Header.tags) (OrderCancelReplaceRequest.tags) ([]) rfl rfl (by decide +kernel))
   have knows := known_parts (header.parts ++ r0.parts) (Header.tags ++ OrderCancelReplaceRequest.tags) rfl
   simp only [List.nil_append, List.append_nil] at c0 c1 knows
-  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, dite_true, dite_false, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, some_bind] <;> rfl
 
 theorem Message.decode_orderCancelRequest (header : Header) (r0 : OrderCancelRequest) :
     Message.decode (Message.tokens (.orderCancelRequest header r0)) = some (.orderCancelRequest header r0) := by
@@ -1488,7 +1488,7 @@ theorem Message.decode_orderCancelRequest (header : Header) (r0 : OrderCancelReq
   have c1 := OrderCancelRequest.decode_agrees r0 _ (agrees_slice (header.parts) (r0.parts) ([]) (Header.tags) (OrderCancelRequest.tags) ([]) rfl rfl (by decide +kernel))
   have knows := known_parts (header.parts ++ r0.parts) (Header.tags ++ OrderCancelRequest.tags) rfl
   simp only [List.nil_append, List.append_nil] at c0 c1 knows
-  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, dite_true, dite_false, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, some_bind] <;> rfl
 
 theorem Message.decode_reject (header : Header) (r0 : Reject) :
     Message.decode (Message.tokens (.reject header r0)) = some (.reject header r0) := by
@@ -1496,7 +1496,7 @@ theorem Message.decode_reject (header : Header) (r0 : Reject) :
   have c1 := Reject.decode_agrees r0 _ (agrees_slice (header.parts) (r0.parts) ([]) (Header.tags) (Reject.tags) ([]) rfl rfl (by decide +kernel))
   have knows := known_parts (header.parts ++ r0.parts) (Header.tags ++ Reject.tags) rfl
   simp only [List.nil_append, List.append_nil] at c0 c1 knows
-  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, dite_true, dite_false, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, some_bind] <;> rfl
 
 theorem Message.decode_resendRequest (header : Header) (r0 : ResendRequest) :
     Message.decode (Message.tokens (.resendRequest header r0)) = some (.resendRequest header r0) := by
@@ -1504,7 +1504,7 @@ theorem Message.decode_resendRequest (header : Header) (r0 : ResendRequest) :
   have c1 := ResendRequest.decode_agrees r0 _ (agrees_slice (header.parts) (r0.parts) ([]) (Header.tags) (ResendRequest.tags) ([]) rfl rfl (by decide +kernel))
   have knows := known_parts (header.parts ++ r0.parts) (Header.tags ++ ResendRequest.tags) rfl
   simp only [List.nil_append, List.append_nil] at c0 c1 knows
-  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, dite_true, dite_false, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, some_bind] <;> rfl
 
 theorem Message.decode_sequenceReset (header : Header) (r0 : SequenceReset) :
     Message.decode (Message.tokens (.sequenceReset header r0)) = some (.sequenceReset header r0) := by
@@ -1512,7 +1512,7 @@ theorem Message.decode_sequenceReset (header : Header) (r0 : SequenceReset) :
   have c1 := SequenceReset.decode_agrees r0 _ (agrees_slice (header.parts) (r0.parts) ([]) (Header.tags) (SequenceReset.tags) ([]) rfl rfl (by decide +kernel))
   have knows := known_parts (header.parts ++ r0.parts) (Header.tags ++ SequenceReset.tags) rfl
   simp only [List.nil_append, List.append_nil] at c0 c1 knows
-  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, dite_true, dite_false, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, some_bind] <;> rfl
 
 theorem Message.decode_testRequest (header : Header) (r0 : TestRequest) :
     Message.decode (Message.tokens (.testRequest header r0)) = some (.testRequest header r0) := by
@@ -1520,7 +1520,7 @@ theorem Message.decode_testRequest (header : Header) (r0 : TestRequest) :
   have c1 := TestRequest.decode_agrees r0 _ (agrees_slice (header.parts) (r0.parts) ([]) (Header.tags) (TestRequest.tags) ([]) rfl rfl (by decide +kernel))
   have knows := known_parts (header.parts ++ r0.parts) (Header.tags ++ TestRequest.tags) rfl
   simp only [List.nil_append, List.append_nil] at c0 c1 knows
-  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, dite_true, dite_false, some_bind] <;> rfl
+  simp +decide only [Message.tokens, Message.decode, knows, c0, c1, ite_true, ite_false, some_bind] <;> rfl
 
 theorem Message.decode_tokens (message : Message) : Message.decode message.tokens = some message := by
   cases message with

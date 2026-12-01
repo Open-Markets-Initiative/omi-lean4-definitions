@@ -463,7 +463,7 @@ structure BestQuoteExecutionReport where
   reservedSize : BitVec 32
   quoteEventType : BitVec 8
   quoteEventSide : BitVec 8
-  pad2v2 : Alpha 2
+  pad2v3 : Alpha 2
   deriving DecidableEq, Repr
 
 namespace BestQuoteExecutionReport
@@ -482,7 +482,7 @@ def encode (message : BestQuoteExecutionReport) : List UInt8 :=
     ++ (encodeUIntLE 4 message.reservedSize
     ++ (encodeUInt 1 message.quoteEventType
     ++ (encodeUInt 1 message.quoteEventSide
-    ++ (Alpha.encode message.pad2v2)))))))))))))
+    ++ (Alpha.encode message.pad2v3)))))))))))))
 
 def decode (bytes : List UInt8) : Option (BestQuoteExecutionReport × List UInt8) := do
   let (pad2, bytes) ← Alpha.decode 2 bytes
@@ -498,8 +498,8 @@ def decode (bytes : List UInt8) : Option (BestQuoteExecutionReport × List UInt8
   let (reservedSize, bytes) ← decodeUIntLE 4 bytes
   let (quoteEventType, bytes) ← decodeUInt 1 bytes
   let (quoteEventSide, bytes) ← decodeUInt 1 bytes
-  let (pad2v2, bytes) ← Alpha.decode 2 bytes
-  pure ({ pad2, rbcHeaderMeComp, execId, quoteMsgId, securityId, quoteEventPx, marketSegmentId, quoteEventMatchId, quoteEventExecId, quoteEventQty, reservedSize, quoteEventType, quoteEventSide, pad2v2 }, bytes)
+  let (pad2v3, bytes) ← Alpha.decode 2 bytes
+  pure ({ pad2, rbcHeaderMeComp, execId, quoteMsgId, securityId, quoteEventPx, marketSegmentId, quoteEventMatchId, quoteEventExecId, quoteEventQty, reservedSize, quoteEventType, quoteEventSide, pad2v3 }, bytes)
 
 @[simp] theorem encode_length (message : BestQuoteExecutionReport) : (encode message).length = 114 := by
   unfold encode
@@ -1093,7 +1093,7 @@ structure DeleteAllOrderQuoteEventBroadcast where
   marketSegmentId : BitVec 32
   massActionReason : BitVec 8
   execInst : BitVec 8
-  pad2v2 : Alpha 2
+  pad2v3 : Alpha 2
   deriving DecidableEq, Repr
 
 namespace DeleteAllOrderQuoteEventBroadcast
@@ -1106,7 +1106,7 @@ def encode (message : DeleteAllOrderQuoteEventBroadcast) : List UInt8 :=
     ++ (encodeUIntLE 4 message.marketSegmentId
     ++ (encodeUInt 1 message.massActionReason
     ++ (encodeUInt 1 message.execInst
-    ++ (Alpha.encode message.pad2v2)))))))
+    ++ (Alpha.encode message.pad2v3)))))))
 
 def decode (bytes : List UInt8) : Option (DeleteAllOrderQuoteEventBroadcast × List UInt8) := do
   let (pad2, bytes) ← Alpha.decode 2 bytes
@@ -1116,8 +1116,8 @@ def decode (bytes : List UInt8) : Option (DeleteAllOrderQuoteEventBroadcast × L
   let (marketSegmentId, bytes) ← decodeUIntLE 4 bytes
   let (massActionReason, bytes) ← decodeUInt 1 bytes
   let (execInst, bytes) ← decodeUInt 1 bytes
-  let (pad2v2, bytes) ← Alpha.decode 2 bytes
-  pure ({ pad2, rbcHeaderMeComp, massActionReportId, securityId, marketSegmentId, massActionReason, execInst, pad2v2 }, bytes)
+  let (pad2v3, bytes) ← Alpha.decode 2 bytes
+  pure ({ pad2, rbcHeaderMeComp, massActionReportId, securityId, marketSegmentId, massActionReason, execInst, pad2v3 }, bytes)
 
 @[simp] theorem encode_length (message : DeleteAllOrderQuoteEventBroadcast) : (encode message).length = 82 := by
   unfold encode
@@ -1533,7 +1533,7 @@ structure DeleteOrderBroadcast where
   execType : ExecType
   side : BitVec 8
   fixClOrdId : Alpha 20
-  pad2v2 : Alpha 2
+  pad2v3 : Alpha 2
   deriving DecidableEq, Repr
 
 namespace DeleteOrderBroadcast
@@ -1557,7 +1557,7 @@ def encode (message : DeleteOrderBroadcast) : List UInt8 :=
     ++ (ExecType.encode message.execType
     ++ (encodeUInt 1 message.side
     ++ (Alpha.encode message.fixClOrdId
-    ++ (Alpha.encode message.pad2v2))))))))))))))))))
+    ++ (Alpha.encode message.pad2v3))))))))))))))))))
 
 def decode (bytes : List UInt8) : Option (DeleteOrderBroadcast × List UInt8) := do
   let (pad2, bytes) ← Alpha.decode 2 bytes
@@ -1578,8 +1578,8 @@ def decode (bytes : List UInt8) : Option (DeleteOrderBroadcast × List UInt8) :=
   let (execType, bytes) ← ExecType.decode bytes
   let (side, bytes) ← decodeUInt 1 bytes
   let (fixClOrdId, bytes) ← Alpha.decode 20 bytes
-  let (pad2v2, bytes) ← Alpha.decode 2 bytes
-  pure ({ pad2, rbcHeaderMeComp, orderId, clOrdId, origClOrdId, securityId, execId, orderIdSfx, cumQty, cxlQty, marketSegmentId, partyIdEnteringTrader, execRestatementReason, partyIdEnteringFirm, ordStatus, execType, side, fixClOrdId, pad2v2 }, bytes)
+  let (pad2v3, bytes) ← Alpha.decode 2 bytes
+  pure ({ pad2, rbcHeaderMeComp, orderId, clOrdId, origClOrdId, securityId, execId, orderIdSfx, cumQty, cxlQty, marketSegmentId, partyIdEnteringTrader, execRestatementReason, partyIdEnteringFirm, ordStatus, execType, side, fixClOrdId, pad2v3 }, bytes)
 
 @[simp] theorem encode_length (message : DeleteOrderBroadcast) : (encode message).length = 146 := by
   unfold encode
@@ -2882,7 +2882,7 @@ structure LogonResponse where
   tradSesMode : BitVec 8
   defaultCstmApplVerId : Alpha 30
   defaultCstmApplVerSubId : Alpha 5
-  pad2v2 : Alpha 2
+  pad2v3 : Alpha 2
   deriving DecidableEq, Repr
 
 namespace LogonResponse
@@ -2899,7 +2899,7 @@ def encode (message : LogonResponse) : List UInt8 :=
     ++ (encodeUInt 1 message.tradSesMode
     ++ (Alpha.encode message.defaultCstmApplVerId
     ++ (Alpha.encode message.defaultCstmApplVerSubId
-    ++ (Alpha.encode message.pad2v2)))))))))))
+    ++ (Alpha.encode message.pad2v3)))))))))))
 
 def decode (bytes : List UInt8) : Option (LogonResponse × List UInt8) := do
   let (pad2, bytes) ← Alpha.decode 2 bytes
@@ -2913,8 +2913,8 @@ def decode (bytes : List UInt8) : Option (LogonResponse × List UInt8) := do
   let (tradSesMode, bytes) ← decodeUInt 1 bytes
   let (defaultCstmApplVerId, bytes) ← Alpha.decode 30 bytes
   let (defaultCstmApplVerSubId, bytes) ← Alpha.decode 5 bytes
-  let (pad2v2, bytes) ← Alpha.decode 2 bytes
-  pure ({ pad2, responseHeaderComp, throttleTimeInterval, throttleNoMsgs, throttleDisconnectLimit, heartBtInt, sessionInstanceId, marketId, tradSesMode, defaultCstmApplVerId, defaultCstmApplVerSubId, pad2v2 }, bytes)
+  let (pad2v3, bytes) ← Alpha.decode 2 bytes
+  pure ({ pad2, responseHeaderComp, throttleTimeInterval, throttleNoMsgs, throttleDisconnectLimit, heartBtInt, sessionInstanceId, marketId, tradSesMode, defaultCstmApplVerId, defaultCstmApplVerSubId, pad2v3 }, bytes)
 
 @[simp] theorem encode_length (message : LogonResponse) : (encode message).length = 90 := by
   unfold encode
@@ -4806,7 +4806,7 @@ structure RfqBroadcast where
   orderQty : BitVec 32
   side : BitVec 8
   partyExecutingFirm : Alpha 5
-  pad2v2 : Alpha 2
+  pad2v3 : Alpha 2
   deriving DecidableEq, Repr
 
 namespace RfqBroadcast
@@ -4820,7 +4820,7 @@ def encode (message : RfqBroadcast) : List UInt8 :=
     ++ (encodeUIntLE 4 message.orderQty
     ++ (encodeUInt 1 message.side
     ++ (Alpha.encode message.partyExecutingFirm
-    ++ (Alpha.encode message.pad2v2))))))))
+    ++ (Alpha.encode message.pad2v3))))))))
 
 def decode (bytes : List UInt8) : Option (RfqBroadcast × List UInt8) := do
   let (pad2, bytes) ← Alpha.decode 2 bytes
@@ -4831,8 +4831,8 @@ def decode (bytes : List UInt8) : Option (RfqBroadcast × List UInt8) := do
   let (orderQty, bytes) ← decodeUIntLE 4 bytes
   let (side, bytes) ← decodeUInt 1 bytes
   let (partyExecutingFirm, bytes) ← Alpha.decode 5 bytes
-  let (pad2v2, bytes) ← Alpha.decode 2 bytes
-  pure ({ pad2, rbcHeaderMeComp, securityId, execId, marketSegmentId, orderQty, side, partyExecutingFirm, pad2v2 }, bytes)
+  let (pad2v3, bytes) ← Alpha.decode 2 bytes
+  pure ({ pad2, rbcHeaderMeComp, securityId, execId, marketSegmentId, orderQty, side, partyExecutingFirm, pad2v3 }, bytes)
 
 @[simp] theorem encode_length (message : RfqBroadcast) : (encode message).length = 90 := by
   unfold encode

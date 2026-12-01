@@ -2005,7 +2005,7 @@ structure ModifyOrderRequest where
   fixClOrdId : Alpha 20
   executingTraderQualifier : BitVec 8
   partyIdInvestmentDecisionMakerQualifier : BitVec 8
-  pad2v2 : Alpha 2
+  pad2v3 : Alpha 2
   partyIdInvestmentDecisionMaker : BitVec 64
   orderAttributeLiquidityProvision : BitVec 8
   tradingCapacity : BitVec 8
@@ -2061,7 +2061,7 @@ def encode (message : ModifyOrderRequest) : List UInt8 :=
     ++ (Alpha.encode message.fixClOrdId
     ++ (encodeUInt 1 message.executingTraderQualifier
     ++ (encodeUInt 1 message.partyIdInvestmentDecisionMakerQualifier
-    ++ (Alpha.encode message.pad2v2
+    ++ (Alpha.encode message.pad2v3
     ++ (encodeUIntLE 8 message.partyIdInvestmentDecisionMaker
     ++ (encodeUInt 1 message.orderAttributeLiquidityProvision
     ++ (encodeUInt 1 message.tradingCapacity
@@ -2116,7 +2116,7 @@ def decode (bytes : List UInt8) : Option (ModifyOrderRequest × List UInt8) := d
   let (fixClOrdId, bytes) ← Alpha.decode 20 bytes
   let (executingTraderQualifier, bytes) ← decodeUInt 1 bytes
   let (partyIdInvestmentDecisionMakerQualifier, bytes) ← decodeUInt 1 bytes
-  let (pad2v2, bytes) ← Alpha.decode 2 bytes
+  let (pad2v3, bytes) ← Alpha.decode 2 bytes
   let (partyIdInvestmentDecisionMaker, bytes) ← decodeUIntLE 8 bytes
   let (orderAttributeLiquidityProvision, bytes) ← decodeUInt 1 bytes
   let (tradingCapacity, bytes) ← decodeUInt 1 bytes
@@ -2133,7 +2133,7 @@ def decode (bytes : List UInt8) : Option (ModifyOrderRequest × List UInt8) := d
   let (midPointType, bytes) ← decodeUInt 1 bytes
   let (checkSumCorrection, bytes) ← decodeUIntLE 2 bytes
   let (pad2v1, bytes) ← Alpha.decode 2 bytes
-  pure ({ networkMsgId, pad2, requestHeaderComp, orderId, displayQty, displayLowQty, displayHighQty, clOrdId, origClOrdId, stopPx, pegOffsetValueAbs, pegOffsetValuePct, partyIdClientId, executingTrader, matchInstCrossId, expireDate, targetPartyIdSessionId, tradingSessionSubId, stopPxIndicator, ownershipIndicator, partyExecutingFirm, partyExecutingTrader, applSeqIndicator, ordType, priceValidityCheckType, valueCheckTypeValue, valueCheckTypeQuantity, orderOrigination, freeText1, freeText2, freeText4, fixClOrdId, executingTraderQualifier, partyIdInvestmentDecisionMakerQualifier, pad2v2, partyIdInvestmentDecisionMaker, orderAttributeLiquidityProvision, tradingCapacity, crossMatchInstruction, pad1, marketSegmentId, securityId, minQty, orderQty, price, side, execInst, timeInForce, midPointType, checkSumCorrection, pad2v1 }, bytes)
+  pure ({ networkMsgId, pad2, requestHeaderComp, orderId, displayQty, displayLowQty, displayHighQty, clOrdId, origClOrdId, stopPx, pegOffsetValueAbs, pegOffsetValuePct, partyIdClientId, executingTrader, matchInstCrossId, expireDate, targetPartyIdSessionId, tradingSessionSubId, stopPxIndicator, ownershipIndicator, partyExecutingFirm, partyExecutingTrader, applSeqIndicator, ordType, priceValidityCheckType, valueCheckTypeValue, valueCheckTypeQuantity, orderOrigination, freeText1, freeText2, freeText4, fixClOrdId, executingTraderQualifier, partyIdInvestmentDecisionMakerQualifier, pad2v3, partyIdInvestmentDecisionMaker, orderAttributeLiquidityProvision, tradingCapacity, crossMatchInstruction, pad1, marketSegmentId, securityId, minQty, orderQty, price, side, execInst, timeInForce, midPointType, checkSumCorrection, pad2v1 }, bytes)
 
 @[simp] theorem encode_length (message : ModifyOrderRequest) : (encode message).length = 258 := by
   unfold encode
@@ -2285,7 +2285,7 @@ structure ModifyOrderShortRequest where
   timeInForce : BitVec 8
   midPointType : BitVec 8
   checkSumCorrection : BitVec 16
-  pad2v2 : Alpha 2
+  pad2v3 : Alpha 2
   deriving DecidableEq, Repr
 
 namespace ModifyOrderShortRequest
@@ -2322,7 +2322,7 @@ def encode (message : ModifyOrderShortRequest) : List UInt8 :=
     ++ (encodeUInt 1 message.timeInForce
     ++ (encodeUInt 1 message.midPointType
     ++ (encodeUIntLE 2 message.checkSumCorrection
-    ++ (Alpha.encode message.pad2v2)))))))))))))))))))))))))))))))
+    ++ (Alpha.encode message.pad2v3)))))))))))))))))))))))))))))))
 
 -- a long run of fields nests deeper than the elaborator's default limit
 set_option maxRecDepth 4096 in
@@ -2358,8 +2358,8 @@ def decode (bytes : List UInt8) : Option (ModifyOrderShortRequest × List UInt8)
   let (timeInForce, bytes) ← decodeUInt 1 bytes
   let (midPointType, bytes) ← decodeUInt 1 bytes
   let (checkSumCorrection, bytes) ← decodeUIntLE 2 bytes
-  let (pad2v2, bytes) ← Alpha.decode 2 bytes
-  pure ({ networkMsgId, pad2, requestHeaderComp, clOrdId, origClOrdId, partyIdClientId, executingTrader, matchInstCrossId, applSeqIndicator, priceValidityCheckType, valueCheckTypeValue, valueCheckTypeQuantity, tradingCapacity, orderOrigination, executingTraderQualifier, partyIdInvestmentDecisionMakerQualifier, pad4, partyIdInvestmentDecisionMaker, enrichmentRuleId, orderAttributeLiquidityProvision, crossMatchInstruction, pad4v1, securityId, minQty, orderQty, price, side, execInst, timeInForce, midPointType, checkSumCorrection, pad2v2 }, bytes)
+  let (pad2v3, bytes) ← Alpha.decode 2 bytes
+  pure ({ networkMsgId, pad2, requestHeaderComp, clOrdId, origClOrdId, partyIdClientId, executingTrader, matchInstCrossId, applSeqIndicator, priceValidityCheckType, valueCheckTypeValue, valueCheckTypeQuantity, tradingCapacity, orderOrigination, executingTraderQualifier, partyIdInvestmentDecisionMakerQualifier, pad4, partyIdInvestmentDecisionMaker, enrichmentRuleId, orderAttributeLiquidityProvision, crossMatchInstruction, pad4v1, securityId, minQty, orderQty, price, side, execInst, timeInForce, midPointType, checkSumCorrection, pad2v3 }, bytes)
 
 @[simp] theorem encode_length (message : ModifyOrderShortRequest) : (encode message).length = 122 := by
   unfold encode
@@ -3303,7 +3303,7 @@ structure NewOrderShortRequest where
   timeInForce : BitVec 8
   midPointType : BitVec 8
   checkSumCorrection : BitVec 16
-  pad2v2 : Alpha 2
+  pad2v3 : Alpha 2
   deriving DecidableEq, Repr
 
 namespace NewOrderShortRequest
@@ -3339,7 +3339,7 @@ def encode (message : NewOrderShortRequest) : List UInt8 :=
     ++ (encodeUInt 1 message.timeInForce
     ++ (encodeUInt 1 message.midPointType
     ++ (encodeUIntLE 2 message.checkSumCorrection
-    ++ (Alpha.encode message.pad2v2))))))))))))))))))))))))))))))
+    ++ (Alpha.encode message.pad2v3))))))))))))))))))))))))))))))
 
 -- a long run of fields nests deeper than the elaborator's default limit
 set_option maxRecDepth 4096 in
@@ -3374,8 +3374,8 @@ def decode (bytes : List UInt8) : Option (NewOrderShortRequest × List UInt8) :=
   let (timeInForce, bytes) ← decodeUInt 1 bytes
   let (midPointType, bytes) ← decodeUInt 1 bytes
   let (checkSumCorrection, bytes) ← decodeUIntLE 2 bytes
-  let (pad2v2, bytes) ← Alpha.decode 2 bytes
-  pure ({ networkMsgId, pad2, requestHeaderComp, clOrdId, partyIdClientId, executingTrader, matchInstCrossId, applSeqIndicator, priceValidityCheckType, valueCheckTypeValue, valueCheckTypeQuantity, tradingCapacity, orderOrigination, executingTraderQualifier, partyIdInvestmentDecisionMakerQualifier, pad4, partyIdInvestmentDecisionMaker, enrichmentRuleId, orderAttributeLiquidityProvision, crossMatchInstruction, pad4v1, securityId, minQty, orderQty, price, side, execInst, timeInForce, midPointType, checkSumCorrection, pad2v2 }, bytes)
+  let (pad2v3, bytes) ← Alpha.decode 2 bytes
+  pure ({ networkMsgId, pad2, requestHeaderComp, clOrdId, partyIdClientId, executingTrader, matchInstCrossId, applSeqIndicator, priceValidityCheckType, valueCheckTypeValue, valueCheckTypeQuantity, tradingCapacity, orderOrigination, executingTraderQualifier, partyIdInvestmentDecisionMakerQualifier, pad4, partyIdInvestmentDecisionMaker, enrichmentRuleId, orderAttributeLiquidityProvision, crossMatchInstruction, pad4v1, securityId, minQty, orderQty, price, side, execInst, timeInForce, midPointType, checkSumCorrection, pad2v3 }, bytes)
 
 @[simp] theorem encode_length (message : NewOrderShortRequest) : (encode message).length = 114 := by
   unfold encode
@@ -4171,7 +4171,7 @@ structure PreTradeRiskLimitsDefinitionRequest where
   partyDetailStatus : BitVec 8
   riskLimitGroup : Alpha 3
   partyDetailExecutingUnit : Alpha 5
-  pad2v2 : Alpha 2
+  pad2v3 : Alpha 2
   riskLimitAmountGrpComp : Bounded 1 RiskLimitAmountGrpComp
   deriving DecidableEq, Repr
 
@@ -4186,7 +4186,7 @@ def encode (message : PreTradeRiskLimitsDefinitionRequest) : List UInt8 :=
     ++ (encodeUInt 1 message.partyDetailStatus
     ++ (Alpha.encode message.riskLimitGroup
     ++ (Alpha.encode message.partyDetailExecutingUnit
-    ++ (Alpha.encode message.pad2v2
+    ++ (Alpha.encode message.pad2v3
     ++ (encodeMany RiskLimitAmountGrpComp.encode message.riskLimitAmountGrpComp.val)))))))))
 
 def decode (bytes : List UInt8) : Option (PreTradeRiskLimitsDefinitionRequest × List UInt8) := do
@@ -4198,10 +4198,10 @@ def decode (bytes : List UInt8) : Option (PreTradeRiskLimitsDefinitionRequest ×
   let (partyDetailStatus, bytes) ← decodeUInt 1 bytes
   let (riskLimitGroup, bytes) ← Alpha.decode 3 bytes
   let (partyDetailExecutingUnit, bytes) ← Alpha.decode 5 bytes
-  let (pad2v2, bytes) ← Alpha.decode 2 bytes
+  let (pad2v3, bytes) ← Alpha.decode 2 bytes
   let (riskLimitAmountGrpComp_, bytes) ← decodeMany RiskLimitAmountGrpComp.decode noRiskLimitAmount.toNat bytes
   if fits_riskLimitAmountGrpComp : riskLimitAmountGrpComp_.length < 256 ^ 1 then
-    pure ({ networkMsgId, pad2, requestHeaderComp, marketSegmentId, partyDetailStatus, riskLimitGroup, partyDetailExecutingUnit, pad2v2, riskLimitAmountGrpComp := ⟨riskLimitAmountGrpComp_, fits_riskLimitAmountGrpComp⟩ }, bytes)
+    pure ({ networkMsgId, pad2, requestHeaderComp, marketSegmentId, partyDetailStatus, riskLimitGroup, partyDetailExecutingUnit, pad2v3, riskLimitAmountGrpComp := ⟨riskLimitAmountGrpComp_, fits_riskLimitAmountGrpComp⟩ }, bytes)
   else none
 
 theorem encode_length_pos (message : PreTradeRiskLimitsDefinitionRequest) : (encode message).length > 0 := by
