@@ -13,6 +13,12 @@ Prices with implied decimals are proven as the integers on the wire.
 
 Note: Sequenced Data Packet is not framed: its length Sesm Packet Length is not an integer it reads
 
+Note: Slap Codes is a bit field set, proven as its 1 byte integer rather than bit by bit
+
+Note: Requested Slap Codes is a bit field set, proven as its 1 byte integer rather than bit by bit
+
+Note: Triggered Slap Codes is a bit field set, proven as its 1 byte integer rather than bit by bit
+
 Note: Unsequenced Data Packet is not framed: its length Sesm Packet Length is not an integer it
 reads
 
@@ -4828,7 +4834,7 @@ def encode (message : SingleSideQuote) : List UInt8 :=
     ++ (encodeUIntLE 4 message.price
     ++ (encodeUIntLE 4 message.size
     ++ (Side.encode message.side
-    ++ (encodeUInt 1 message.slapCodes
+    ++ (encodeUIntLE 1 message.slapCodes
     ++ (Alpha.encode message.reserved1)))))
 
 def decode (bytes : List UInt8) : Option (SingleSideQuote × List UInt8) := do
@@ -4836,13 +4842,13 @@ def decode (bytes : List UInt8) : Option (SingleSideQuote × List UInt8) := do
   let (price, bytes) ← decodeUIntLE 4 bytes
   let (size, bytes) ← decodeUIntLE 4 bytes
   let (side, bytes) ← Side.decode bytes
-  let (slapCodes, bytes) ← decodeUInt 1 bytes
+  let (slapCodes, bytes) ← decodeUIntLE 1 bytes
   let (reserved1, bytes) ← Alpha.decode 1 bytes
   pure ({ productId, price, size, side, slapCodes, reserved1 }, bytes)
 
 @[simp] theorem encode_length (message : SingleSideQuote) : (encode message).length = 15 := by
   unfold encode
-  simp only [List.length_append, encodeUIntLE_length, Side.encode_length, encodeUInt_length, Alpha.encode_length]
+  simp only [List.length_append, encodeUIntLE_length, Side.encode_length, Alpha.encode_length]
 
 theorem encode_length_pos (message : SingleSideQuote) : (encode message).length > 0 := by
   rw [encode_length]
@@ -4859,7 +4865,7 @@ theorem encode_length_pos (message : SingleSideQuote) : (encode message).length 
   dsimp only
   rw [List.append_assoc, Side.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
   rw [Alpha.decode_encode, some_bind]
   rfl
@@ -4968,7 +4974,7 @@ structure SimpleBulkQuoteResponse where
   clientMessageId : BitVec 32
   mpid : Alpha 4
   bulkQuoteStatus : BulkQuoteStatus
-  quoteCount : BitVec 8
+  invalidQuoteCount : BitVec 8
   quoteAckTime : BitVec 64
   singleSideQuoteResponse : Bounded 1 SingleSideQuoteResponse
   deriving DecidableEq, Repr
@@ -4979,8 +4985,8 @@ def encode (message : SimpleBulkQuoteResponse) : List UInt8 :=
   encodeUIntLE 4 message.clientMessageId
     ++ (Alpha.encode message.mpid
     ++ (BulkQuoteStatus.encode message.bulkQuoteStatus
-    ++ (encodeUInt 1 message.quoteCount
     ++ (encodeUInt 1 (BitVec.ofNat (8 * 1) message.singleSideQuoteResponse.val.length)
+    ++ (encodeUInt 1 message.invalidQuoteCount
     ++ (encodeUIntLE 8 message.quoteAckTime
     ++ (encodeMany SingleSideQuoteResponse.encode message.singleSideQuoteResponse.val))))))
 
@@ -4991,9 +4997,9 @@ def decode (bytes : List UInt8) : Option (SimpleBulkQuoteResponse × List UInt8)
   let (quoteCount, bytes) ← decodeUInt 1 bytes
   let (invalidQuoteCount, bytes) ← decodeUInt 1 bytes
   let (quoteAckTime, bytes) ← decodeUIntLE 8 bytes
-  let (singleSideQuoteResponse_, bytes) ← decodeMany SingleSideQuoteResponse.decode invalidQuoteCount.toNat bytes
+  let (singleSideQuoteResponse_, bytes) ← decodeMany SingleSideQuoteResponse.decode quoteCount.toNat bytes
   if fits_singleSideQuoteResponse : singleSideQuoteResponse_.length < 256 ^ 1 then
-    pure ({ clientMessageId, mpid, bulkQuoteStatus, quoteCount, quoteAckTime, singleSideQuoteResponse := ⟨singleSideQuoteResponse_, fits_singleSideQuoteResponse⟩ }, bytes)
+    pure ({ clientMessageId, mpid, bulkQuoteStatus, invalidQuoteCount, quoteAckTime, singleSideQuoteResponse := ⟨singleSideQuoteResponse_, fits_singleSideQuoteResponse⟩ }, bytes)
   else none
 
 theorem encode_length_pos (message : SimpleBulkQuoteResponse) : (encode message).length > 0 := by
@@ -5316,7 +5322,7 @@ def encode (message : MassLiquidityCancelRequestSimpleAndComplex) : List UInt8 :
     ++ (Alpha.encode message.underlyingSymbol
     ++ (SimpleMassCancel.encode message.simpleMassCancel
     ++ (ComplexMassCancel.encode message.complexMassCancel
-    ++ (encodeUInt 1 message.slapCodes
+    ++ (encodeUIntLE 1 message.slapCodes
     ++ (Alpha.encode message.reserved7)))))))
 
 def decode (bytes : List UInt8) : Option (MassLiquidityCancelRequestSimpleAndComplex × List UInt8) := do
@@ -5326,13 +5332,13 @@ def decode (bytes : List UInt8) : Option (MassLiquidityCancelRequestSimpleAndCom
   let (underlyingSymbol, bytes) ← Alpha.decode 11 bytes
   let (simpleMassCancel, bytes) ← SimpleMassCancel.decode bytes
   let (complexMassCancel, bytes) ← ComplexMassCancel.decode bytes
-  let (slapCodes, bytes) ← decodeUInt 1 bytes
+  let (slapCodes, bytes) ← decodeUIntLE 1 bytes
   let (reserved7, bytes) ← Alpha.decode 7 bytes
   pure ({ clientMessageId, mpid, clientSendTime, underlyingSymbol, simpleMassCancel, complexMassCancel, slapCodes, reserved7 }, bytes)
 
 @[simp] theorem encode_length (message : MassLiquidityCancelRequestSimpleAndComplex) : (encode message).length = 37 := by
   unfold encode
-  simp only [List.length_append, encodeUIntLE_length, Alpha.encode_length, SimpleMassCancel.encode_length, ComplexMassCancel.encode_length, encodeUInt_length]
+  simp only [List.length_append, encodeUIntLE_length, Alpha.encode_length, SimpleMassCancel.encode_length, ComplexMassCancel.encode_length]
 
 theorem encode_length_pos (message : MassLiquidityCancelRequestSimpleAndComplex) : (encode message).length > 0 := by
   rw [encode_length]
@@ -5353,7 +5359,7 @@ theorem encode_length_pos (message : MassLiquidityCancelRequestSimpleAndComplex)
   dsimp only
   rw [List.append_assoc, ComplexMassCancel.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
   rw [Alpha.decode_encode, some_bind]
   rfl
@@ -5504,7 +5510,7 @@ def encode (message : LiquidityProtectionResetRequest) : List UInt8 :=
     ++ (Alpha.encode message.underlyingSymbol
     ++ (SimpleLiquidityReset.encode message.simpleLiquidityReset
     ++ (ComplexLiquidityReset.encode message.complexLiquidityReset
-    ++ (encodeUInt 1 message.slapCodes
+    ++ (encodeUIntLE 1 message.slapCodes
     ++ (Alpha.encode message.reserved7))))))
 
 def decode (bytes : List UInt8) : Option (LiquidityProtectionResetRequest × List UInt8) := do
@@ -5513,13 +5519,13 @@ def decode (bytes : List UInt8) : Option (LiquidityProtectionResetRequest × Lis
   let (underlyingSymbol, bytes) ← Alpha.decode 11 bytes
   let (simpleLiquidityReset, bytes) ← SimpleLiquidityReset.decode bytes
   let (complexLiquidityReset, bytes) ← ComplexLiquidityReset.decode bytes
-  let (slapCodes, bytes) ← decodeUInt 1 bytes
+  let (slapCodes, bytes) ← decodeUIntLE 1 bytes
   let (reserved7, bytes) ← Alpha.decode 7 bytes
   pure ({ clientMessageId, mpid, underlyingSymbol, simpleLiquidityReset, complexLiquidityReset, slapCodes, reserved7 }, bytes)
 
 @[simp] theorem encode_length (message : LiquidityProtectionResetRequest) : (encode message).length = 29 := by
   unfold encode
-  simp only [List.length_append, encodeUIntLE_length, Alpha.encode_length, SimpleLiquidityReset.encode_length, ComplexLiquidityReset.encode_length, encodeUInt_length]
+  simp only [List.length_append, encodeUIntLE_length, Alpha.encode_length, SimpleLiquidityReset.encode_length, ComplexLiquidityReset.encode_length]
 
 theorem encode_length_pos (message : LiquidityProtectionResetRequest) : (encode message).length > 0 := by
   rw [encode_length]
@@ -5538,7 +5544,7 @@ theorem encode_length_pos (message : LiquidityProtectionResetRequest) : (encode 
   dsimp only
   rw [List.append_assoc, ComplexLiquidityReset.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
   rw [Alpha.decode_encode, some_bind]
   rfl
@@ -5796,22 +5802,22 @@ def encode (message : SlapProtectionTriggerNotification) : List UInt8 :=
   encodeUIntLE 8 message.notificationTime
     ++ (Alpha.encode message.mpid
     ++ (Alpha.encode message.underlyingSymbol
-    ++ (encodeUInt 1 message.requestedSlapCodes
-    ++ (encodeUInt 1 message.triggeredSlapCodes
+    ++ (encodeUIntLE 1 message.requestedSlapCodes
+    ++ (encodeUIntLE 1 message.triggeredSlapCodes
     ++ (Alpha.encode message.reserved10)))))
 
 def decode (bytes : List UInt8) : Option (SlapProtectionTriggerNotification × List UInt8) := do
   let (notificationTime, bytes) ← decodeUIntLE 8 bytes
   let (mpid, bytes) ← Alpha.decode 4 bytes
   let (underlyingSymbol, bytes) ← Alpha.decode 11 bytes
-  let (requestedSlapCodes, bytes) ← decodeUInt 1 bytes
-  let (triggeredSlapCodes, bytes) ← decodeUInt 1 bytes
+  let (requestedSlapCodes, bytes) ← decodeUIntLE 1 bytes
+  let (triggeredSlapCodes, bytes) ← decodeUIntLE 1 bytes
   let (reserved10, bytes) ← Alpha.decode 10 bytes
   pure ({ notificationTime, mpid, underlyingSymbol, requestedSlapCodes, triggeredSlapCodes, reserved10 }, bytes)
 
 @[simp] theorem encode_length (message : SlapProtectionTriggerNotification) : (encode message).length = 35 := by
   unfold encode
-  simp only [List.length_append, encodeUIntLE_length, Alpha.encode_length, encodeUInt_length]
+  simp only [List.length_append, encodeUIntLE_length, Alpha.encode_length]
 
 theorem encode_length_pos (message : SlapProtectionTriggerNotification) : (encode message).length > 0 := by
   rw [encode_length]
@@ -5826,9 +5832,9 @@ theorem encode_length_pos (message : SlapProtectionTriggerNotification) : (encod
   dsimp only
   rw [List.append_assoc, Alpha.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
-  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
   rw [Alpha.decode_encode, some_bind]
   rfl

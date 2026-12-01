@@ -4482,7 +4482,7 @@ structure SimpleBulkQuoteResponse where
   clientMessageId : BitVec 32
   mpid : Alpha 4
   bulkQuoteStatus : BulkQuoteStatus
-  quoteCount : BitVec 8
+  invalidQuoteCount : BitVec 8
   quoteAckTime : BitVec 64
   singleSideQuoteResponse : Bounded 1 SingleSideQuoteResponse
   deriving DecidableEq, Repr
@@ -4493,8 +4493,8 @@ def encode (message : SimpleBulkQuoteResponse) : List UInt8 :=
   encodeUIntLE 4 message.clientMessageId
     ++ (Alpha.encode message.mpid
     ++ (BulkQuoteStatus.encode message.bulkQuoteStatus
-    ++ (encodeUInt 1 message.quoteCount
     ++ (encodeUInt 1 (BitVec.ofNat (8 * 1) message.singleSideQuoteResponse.val.length)
+    ++ (encodeUInt 1 message.invalidQuoteCount
     ++ (encodeUIntLE 8 message.quoteAckTime
     ++ (encodeMany SingleSideQuoteResponse.encode message.singleSideQuoteResponse.val))))))
 
@@ -4505,9 +4505,9 @@ def decode (bytes : List UInt8) : Option (SimpleBulkQuoteResponse × List UInt8)
   let (quoteCount, bytes) ← decodeUInt 1 bytes
   let (invalidQuoteCount, bytes) ← decodeUInt 1 bytes
   let (quoteAckTime, bytes) ← decodeUIntLE 8 bytes
-  let (singleSideQuoteResponse_, bytes) ← decodeMany SingleSideQuoteResponse.decode invalidQuoteCount.toNat bytes
+  let (singleSideQuoteResponse_, bytes) ← decodeMany SingleSideQuoteResponse.decode quoteCount.toNat bytes
   if fits_singleSideQuoteResponse : singleSideQuoteResponse_.length < 256 ^ 1 then
-    pure ({ clientMessageId, mpid, bulkQuoteStatus, quoteCount, quoteAckTime, singleSideQuoteResponse := ⟨singleSideQuoteResponse_, fits_singleSideQuoteResponse⟩ }, bytes)
+    pure ({ clientMessageId, mpid, bulkQuoteStatus, invalidQuoteCount, quoteAckTime, singleSideQuoteResponse := ⟨singleSideQuoteResponse_, fits_singleSideQuoteResponse⟩ }, bytes)
   else none
 
 theorem encode_length_pos (message : SimpleBulkQuoteResponse) : (encode message).length > 0 := by

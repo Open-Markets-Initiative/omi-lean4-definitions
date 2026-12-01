@@ -34,6 +34,9 @@ Msg Length is not an integer it reads
 Note: Session Configuration Acknowledgement Message is not framed: its length Seq Msg Length is not
 an integer it reads
 
+Note: Bitfield Order Instructions is a bit field set, proven as its 16 byte integer rather than bit
+by bit
+
 Note: Bitfield Flow Indicator is a bit field set, proven as its 1 byte integer rather than bit by
 bit
 
@@ -1245,7 +1248,7 @@ structure OrderAndCancelReplaceAcknowledgementMessage where
   mpSubId : Alpha 4
   clOrdId : BitVec 64
   origClOrdId : BitVec 64
-  bitfieldOrderInstructions : Alpha 16
+  bitfieldOrderInstructions : BitVec 128
   price : BitVec 64
   orderQty : BitVec 32
   minQty : BitVec 32
@@ -1273,7 +1276,7 @@ def encode (message : OrderAndCancelReplaceAcknowledgementMessage) : List UInt8 
     ++ (Alpha.encode message.mpSubId
     ++ (encodeUIntLE 8 message.clOrdId
     ++ (encodeUIntLE 8 message.origClOrdId
-    ++ (Alpha.encode message.bitfieldOrderInstructions
+    ++ (encodeUIntLE 16 message.bitfieldOrderInstructions
     ++ (encodeUIntLE 8 message.price
     ++ (encodeUIntLE 4 message.orderQty
     ++ (encodeUIntLE 4 message.minQty
@@ -1298,7 +1301,7 @@ def decode (bytes : List UInt8) : Option OrderAndCancelReplaceAcknowledgementMes
   let (mpSubId, bytes) ← Alpha.decode 4 bytes
   let (clOrdId, bytes) ← decodeUIntLE 8 bytes
   let (origClOrdId, bytes) ← decodeUIntLE 8 bytes
-  let (bitfieldOrderInstructions, bytes) ← Alpha.decode 16 bytes
+  let (bitfieldOrderInstructions, bytes) ← decodeUIntLE 16 bytes
   let (price, bytes) ← decodeUIntLE 8 bytes
   let (orderQty, bytes) ← decodeUIntLE 4 bytes
   let (minQty, bytes) ← decodeUIntLE 4 bytes
@@ -1343,7 +1346,7 @@ theorem decode_encode (message : OrderAndCancelReplaceAcknowledgementMessage) : 
   dsimp only
   rw [decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
-  rw [Alpha.decode_encode, some_bind]
+  rw [decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
   rw [decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only

@@ -27,7 +27,7 @@ def EventCode.codes : List UInt8 :=
   [0x4F, 0x53, 0x51, 0x4D, 0x45, 0x43]
 
 inductive EventCode where
-  | startOfTransmissions -- Start Of Transmissions
+  | startOfTransmission -- Start Of Transmission
   | startOfSystemHours -- Start Of System Hours
   | startOfMarketHours -- Start Of Market Hours
   | endOfMarketHours -- End Of Market Hours
@@ -39,7 +39,7 @@ inductive EventCode where
 namespace EventCode
 
 def toByte : EventCode → UInt8
-  | .startOfTransmissions => 0x4F
+  | .startOfTransmission => 0x4F
   | .startOfSystemHours => 0x53
   | .startOfMarketHours => 0x51
   | .endOfMarketHours => 0x4D
@@ -49,7 +49,7 @@ def toByte : EventCode → UInt8
 
 /-- The constructor of a listed code -/
 def listed (byte : UInt8) : EventCode :=
-  if byte = 0x4F then .startOfTransmissions
+  if byte = 0x4F then .startOfTransmission
   else if byte = 0x53 then .startOfSystemHours
   else if byte = 0x51 then .startOfMarketHours
   else if byte = 0x4D then .endOfMarketHours
@@ -61,7 +61,7 @@ def ofByte (byte : UInt8) : EventCode :=
 
 theorem ofByte_toByte (value : EventCode) : ofByte value.toByte = value := by
   cases value with
-  | startOfTransmissions => decide
+  | startOfTransmission => decide
   | startOfSystemHours => decide
   | startOfMarketHours => decide
   | endOfMarketHours => decide
@@ -99,7 +99,7 @@ inductive MarketCategory where
   | nyseArca -- Nyse Arca
   | nasdaq -- Nasdaq
   | investorsExchangeLlc -- Investors Exchange Llc
-  | cboeBzx -- Cboe Bzx
+  | cboeBzxExchange -- Cboe Bzx Exchange
   | notAvailable -- Not Available
   | unlisted (byte : { byte : UInt8 // byte ∉ MarketCategory.codes }) -- any other code, kept as it is
   deriving DecidableEq, Repr
@@ -112,7 +112,7 @@ def toByte : MarketCategory → UInt8
   | .nyseArca => 0x50
   | .nasdaq => 0x51
   | .investorsExchangeLlc => 0x56
-  | .cboeBzx => 0x5A
+  | .cboeBzxExchange => 0x5A
   | .notAvailable => 0x20
   | .unlisted byte => byte.val
 
@@ -123,7 +123,7 @@ def listed (byte : UInt8) : MarketCategory :=
   else if byte = 0x50 then .nyseArca
   else if byte = 0x51 then .nasdaq
   else if byte = 0x56 then .investorsExchangeLlc
-  else if byte = 0x5A then .cboeBzx
+  else if byte = 0x5A then .cboeBzxExchange
   else .notAvailable
 
 def ofByte (byte : UInt8) : MarketCategory :=
@@ -136,7 +136,7 @@ theorem ofByte_toByte (value : MarketCategory) : ofByte value.toByte = value := 
   | nyseArca => decide
   | nasdaq => decide
   | investorsExchangeLlc => decide
-  | cboeBzx => decide
+  | cboeBzxExchange => decide
   | notAvailable => decide
   | unlisted byte => simp [ofByte, toByte, byte.property]
 
@@ -317,6 +317,57 @@ theorem encode_length_pos (value : RegShoAction) : (encode value).length > 0 := 
 
 end RegShoAction
 
+/-- Buy Sell Indicator: one byte code -/
+def BuySellIndicator.codes : List UInt8 :=
+  [0x42, 0x53]
+
+inductive BuySellIndicator where
+  | buy -- Buy
+  | sell -- Sell
+  | unlisted (byte : { byte : UInt8 // byte ∉ BuySellIndicator.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace BuySellIndicator
+
+def toByte : BuySellIndicator → UInt8
+  | .buy => 0x42
+  | .sell => 0x53
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : BuySellIndicator :=
+  if byte = 0x42 then .buy
+  else .sell
+
+def ofByte (byte : UInt8) : BuySellIndicator :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : BuySellIndicator) : ofByte value.toByte = value := by
+  cases value with
+  | buy => decide
+  | sell => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : BuySellIndicator) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (BuySellIndicator × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : BuySellIndicator) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : BuySellIndicator) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : BuySellIndicator) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end BuySellIndicator
+
 /-- System Event Message: 11 bytes -/
 structure SystemEventMessage where
   stockLocate : BitVec 16
@@ -357,8 +408,8 @@ theorem encode_length_pos (message : SystemEventMessage) : (encode message).leng
 
 end SystemEventMessage
 
-/-- Stock Directory: 24 bytes -/
-structure StockDirectory where
+/-- Stock Directory Message: 24 bytes -/
+structure StockDirectoryMessage where
   stockLocate : BitVec 16
   timestamp : BitVec 64
   stock : Alpha 8
@@ -367,9 +418,9 @@ structure StockDirectory where
   authenticity : Authenticity
   deriving DecidableEq, Repr
 
-namespace StockDirectory
+namespace StockDirectoryMessage
 
-def encode (message : StockDirectory) : List UInt8 :=
+def encode (message : StockDirectoryMessage) : List UInt8 :=
   encodeUInt 2 message.stockLocate
     ++ (encodeUInt 8 message.timestamp
     ++ (Alpha.encode message.stock
@@ -377,7 +428,7 @@ def encode (message : StockDirectory) : List UInt8 :=
     ++ (encodeUInt 4 message.roundLotSize
     ++ (Authenticity.encode message.authenticity)))))
 
-def decode (bytes : List UInt8) : Option (StockDirectory × List UInt8) := do
+def decode (bytes : List UInt8) : Option (StockDirectoryMessage × List UInt8) := do
   let (stockLocate, bytes) ← decodeUInt 2 bytes
   let (timestamp, bytes) ← decodeUInt 8 bytes
   let (stock, bytes) ← Alpha.decode 8 bytes
@@ -386,15 +437,15 @@ def decode (bytes : List UInt8) : Option (StockDirectory × List UInt8) := do
   let (authenticity, bytes) ← Authenticity.decode bytes
   pure ({ stockLocate, timestamp, stock, marketCategory, roundLotSize, authenticity }, bytes)
 
-@[simp] theorem encode_length (message : StockDirectory) : (encode message).length = 24 := by
+@[simp] theorem encode_length (message : StockDirectoryMessage) : (encode message).length = 24 := by
   unfold encode
   simp only [List.length_append, encodeUInt_length, Alpha.encode_length, MarketCategory.encode_length, Authenticity.encode_length]
 
-theorem encode_length_pos (message : StockDirectory) : (encode message).length > 0 := by
+theorem encode_length_pos (message : StockDirectoryMessage) : (encode message).length > 0 := by
   rw [encode_length]
   decide
 
-@[simp] theorem decode_encode (message : StockDirectory) (rest : List UInt8) :
+@[simp] theorem decode_encode (message : StockDirectoryMessage) (rest : List UInt8) :
     decode (encode message ++ rest) = some (message, rest) := by
   unfold decode encode
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
@@ -410,40 +461,40 @@ theorem encode_length_pos (message : StockDirectory) : (encode message).length >
   rw [Authenticity.decode_encode, some_bind]
   rfl
 
-end StockDirectory
+end StockDirectoryMessage
 
-/-- Stock Trading Action: 19 bytes -/
-structure StockTradingAction where
+/-- Stock Trading Action Message: 19 bytes -/
+structure StockTradingActionMessage where
   stockLocate : BitVec 16
   timestamp : BitVec 64
   stock : Alpha 8
   tradingState : TradingState
   deriving DecidableEq, Repr
 
-namespace StockTradingAction
+namespace StockTradingActionMessage
 
-def encode (message : StockTradingAction) : List UInt8 :=
+def encode (message : StockTradingActionMessage) : List UInt8 :=
   encodeUInt 2 message.stockLocate
     ++ (encodeUInt 8 message.timestamp
     ++ (Alpha.encode message.stock
     ++ (TradingState.encode message.tradingState)))
 
-def decode (bytes : List UInt8) : Option (StockTradingAction × List UInt8) := do
+def decode (bytes : List UInt8) : Option (StockTradingActionMessage × List UInt8) := do
   let (stockLocate, bytes) ← decodeUInt 2 bytes
   let (timestamp, bytes) ← decodeUInt 8 bytes
   let (stock, bytes) ← Alpha.decode 8 bytes
   let (tradingState, bytes) ← TradingState.decode bytes
   pure ({ stockLocate, timestamp, stock, tradingState }, bytes)
 
-@[simp] theorem encode_length (message : StockTradingAction) : (encode message).length = 19 := by
+@[simp] theorem encode_length (message : StockTradingActionMessage) : (encode message).length = 19 := by
   unfold encode
   simp only [List.length_append, encodeUInt_length, Alpha.encode_length, TradingState.encode_length]
 
-theorem encode_length_pos (message : StockTradingAction) : (encode message).length > 0 := by
+theorem encode_length_pos (message : StockTradingActionMessage) : (encode message).length > 0 := by
   rw [encode_length]
   decide
 
-@[simp] theorem decode_encode (message : StockTradingAction) (rest : List UInt8) :
+@[simp] theorem decode_encode (message : StockTradingActionMessage) (rest : List UInt8) :
     decode (encode message ++ rest) = some (message, rest) := by
   unfold decode encode
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
@@ -455,40 +506,40 @@ theorem encode_length_pos (message : StockTradingAction) : (encode message).leng
   rw [TradingState.decode_encode, some_bind]
   rfl
 
-end StockTradingAction
+end StockTradingActionMessage
 
-/-- Reg Sho Short Sale Price Test Restricted Indicator: 19 bytes -/
-structure RegShoShortSalePriceTestRestrictedIndicator where
+/-- Reg Sho Short Sale Price Test Restricted Indicator Message: 19 bytes -/
+structure RegShoShortSalePriceTestRestrictedIndicatorMessage where
   stockLocate : BitVec 16
   timestamp : BitVec 64
   stock : Alpha 8
   regShoAction : RegShoAction
   deriving DecidableEq, Repr
 
-namespace RegShoShortSalePriceTestRestrictedIndicator
+namespace RegShoShortSalePriceTestRestrictedIndicatorMessage
 
-def encode (message : RegShoShortSalePriceTestRestrictedIndicator) : List UInt8 :=
+def encode (message : RegShoShortSalePriceTestRestrictedIndicatorMessage) : List UInt8 :=
   encodeUInt 2 message.stockLocate
     ++ (encodeUInt 8 message.timestamp
     ++ (Alpha.encode message.stock
     ++ (RegShoAction.encode message.regShoAction)))
 
-def decode (bytes : List UInt8) : Option (RegShoShortSalePriceTestRestrictedIndicator × List UInt8) := do
+def decode (bytes : List UInt8) : Option (RegShoShortSalePriceTestRestrictedIndicatorMessage × List UInt8) := do
   let (stockLocate, bytes) ← decodeUInt 2 bytes
   let (timestamp, bytes) ← decodeUInt 8 bytes
   let (stock, bytes) ← Alpha.decode 8 bytes
   let (regShoAction, bytes) ← RegShoAction.decode bytes
   pure ({ stockLocate, timestamp, stock, regShoAction }, bytes)
 
-@[simp] theorem encode_length (message : RegShoShortSalePriceTestRestrictedIndicator) : (encode message).length = 19 := by
+@[simp] theorem encode_length (message : RegShoShortSalePriceTestRestrictedIndicatorMessage) : (encode message).length = 19 := by
   unfold encode
   simp only [List.length_append, encodeUInt_length, Alpha.encode_length, RegShoAction.encode_length]
 
-theorem encode_length_pos (message : RegShoShortSalePriceTestRestrictedIndicator) : (encode message).length > 0 := by
+theorem encode_length_pos (message : RegShoShortSalePriceTestRestrictedIndicatorMessage) : (encode message).length > 0 := by
   rw [encode_length]
   decide
 
-@[simp] theorem decode_encode (message : RegShoShortSalePriceTestRestrictedIndicator) (rest : List UInt8) :
+@[simp] theorem decode_encode (message : RegShoShortSalePriceTestRestrictedIndicatorMessage) (rest : List UInt8) :
     decode (encode message ++ rest) = some (message, rest) := by
   unfold decode encode
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
@@ -500,56 +551,106 @@ theorem encode_length_pos (message : RegShoShortSalePriceTestRestrictedIndicator
   rw [RegShoAction.decode_encode, some_bind]
   rfl
 
-end RegShoShortSalePriceTestRestrictedIndicator
+end RegShoShortSalePriceTestRestrictedIndicatorMessage
 
-/-- Quotation Message: 42 bytes -/
-structure QuotationMessage where
+/-- Add Order Message: 39 bytes -/
+structure AddOrderMessage where
   stockLocate : BitVec 16
   timestamp : BitVec 64
+  orderReferenceNumber : BitVec 64
+  buySellIndicator : BuySellIndicator
+  shares : BitVec 32
   stock : Alpha 8
-  bestBidPrice : BitVec 64
-  bestBidSize : BitVec 32
-  bestOfferPrice : BitVec 64
-  bestOfferSize : BitVec 32
+  price : BitVec 64
   deriving DecidableEq, Repr
 
-namespace QuotationMessage
+namespace AddOrderMessage
 
-def encode (message : QuotationMessage) : List UInt8 :=
+def encode (message : AddOrderMessage) : List UInt8 :=
   encodeUInt 2 message.stockLocate
     ++ (encodeUInt 8 message.timestamp
+    ++ (encodeUInt 8 message.orderReferenceNumber
+    ++ (BuySellIndicator.encode message.buySellIndicator
+    ++ (encodeUInt 4 message.shares
     ++ (Alpha.encode message.stock
-    ++ (encodeUInt 8 message.bestBidPrice
-    ++ (encodeUInt 4 message.bestBidSize
-    ++ (encodeUInt 8 message.bestOfferPrice
-    ++ (encodeUInt 4 message.bestOfferSize))))))
+    ++ (encodeUInt 8 message.price))))))
 
-def decode (bytes : List UInt8) : Option (QuotationMessage × List UInt8) := do
+def decode (bytes : List UInt8) : Option (AddOrderMessage × List UInt8) := do
   let (stockLocate, bytes) ← decodeUInt 2 bytes
   let (timestamp, bytes) ← decodeUInt 8 bytes
+  let (orderReferenceNumber, bytes) ← decodeUInt 8 bytes
+  let (buySellIndicator, bytes) ← BuySellIndicator.decode bytes
+  let (shares, bytes) ← decodeUInt 4 bytes
   let (stock, bytes) ← Alpha.decode 8 bytes
-  let (bestBidPrice, bytes) ← decodeUInt 8 bytes
-  let (bestBidSize, bytes) ← decodeUInt 4 bytes
-  let (bestOfferPrice, bytes) ← decodeUInt 8 bytes
-  let (bestOfferSize, bytes) ← decodeUInt 4 bytes
-  pure ({ stockLocate, timestamp, stock, bestBidPrice, bestBidSize, bestOfferPrice, bestOfferSize }, bytes)
+  let (price, bytes) ← decodeUInt 8 bytes
+  pure ({ stockLocate, timestamp, orderReferenceNumber, buySellIndicator, shares, stock, price }, bytes)
 
-@[simp] theorem encode_length (message : QuotationMessage) : (encode message).length = 42 := by
+@[simp] theorem encode_length (message : AddOrderMessage) : (encode message).length = 39 := by
   unfold encode
-  simp only [List.length_append, encodeUInt_length, Alpha.encode_length]
+  simp only [List.length_append, encodeUInt_length, BuySellIndicator.encode_length, Alpha.encode_length]
 
-theorem encode_length_pos (message : QuotationMessage) : (encode message).length > 0 := by
+theorem encode_length_pos (message : AddOrderMessage) : (encode message).length > 0 := by
   rw [encode_length]
   decide
 
-@[simp] theorem decode_encode (message : QuotationMessage) (rest : List UInt8) :
+@[simp] theorem decode_encode (message : AddOrderMessage) (rest : List UInt8) :
     decode (encode message ++ rest) = some (message, rest) := by
   unfold decode encode
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, BuySellIndicator.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
   rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [decodeUInt_encodeUInt, some_bind]
+  rfl
+
+end AddOrderMessage
+
+/-- Order Executed Message: 30 bytes -/
+structure OrderExecutedMessage where
+  stockLocate : BitVec 16
+  timestamp : BitVec 64
+  orderReferenceNumber : BitVec 64
+  executedShares : BitVec 32
+  matchNumber : BitVec 64
+  deriving DecidableEq, Repr
+
+namespace OrderExecutedMessage
+
+def encode (message : OrderExecutedMessage) : List UInt8 :=
+  encodeUInt 2 message.stockLocate
+    ++ (encodeUInt 8 message.timestamp
+    ++ (encodeUInt 8 message.orderReferenceNumber
+    ++ (encodeUInt 4 message.executedShares
+    ++ (encodeUInt 8 message.matchNumber))))
+
+def decode (bytes : List UInt8) : Option (OrderExecutedMessage × List UInt8) := do
+  let (stockLocate, bytes) ← decodeUInt 2 bytes
+  let (timestamp, bytes) ← decodeUInt 8 bytes
+  let (orderReferenceNumber, bytes) ← decodeUInt 8 bytes
+  let (executedShares, bytes) ← decodeUInt 4 bytes
+  let (matchNumber, bytes) ← decodeUInt 8 bytes
+  pure ({ stockLocate, timestamp, orderReferenceNumber, executedShares, matchNumber }, bytes)
+
+@[simp] theorem encode_length (message : OrderExecutedMessage) : (encode message).length = 30 := by
+  unfold encode
+  simp only [List.length_append, encodeUInt_length]
+
+theorem encode_length_pos (message : OrderExecutedMessage) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : OrderExecutedMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
@@ -560,15 +661,256 @@ theorem encode_length_pos (message : QuotationMessage) : (encode message).length
   rw [decodeUInt_encodeUInt, some_bind]
   rfl
 
-end QuotationMessage
+end OrderExecutedMessage
+
+/-- Order Cancel Message: 22 bytes -/
+structure OrderCancelMessage where
+  stockLocate : BitVec 16
+  timestamp : BitVec 64
+  orderReferenceNumber : BitVec 64
+  cancelledShares : BitVec 32
+  deriving DecidableEq, Repr
+
+namespace OrderCancelMessage
+
+def encode (message : OrderCancelMessage) : List UInt8 :=
+  encodeUInt 2 message.stockLocate
+    ++ (encodeUInt 8 message.timestamp
+    ++ (encodeUInt 8 message.orderReferenceNumber
+    ++ (encodeUInt 4 message.cancelledShares)))
+
+def decode (bytes : List UInt8) : Option (OrderCancelMessage × List UInt8) := do
+  let (stockLocate, bytes) ← decodeUInt 2 bytes
+  let (timestamp, bytes) ← decodeUInt 8 bytes
+  let (orderReferenceNumber, bytes) ← decodeUInt 8 bytes
+  let (cancelledShares, bytes) ← decodeUInt 4 bytes
+  pure ({ stockLocate, timestamp, orderReferenceNumber, cancelledShares }, bytes)
+
+@[simp] theorem encode_length (message : OrderCancelMessage) : (encode message).length = 22 := by
+  unfold encode
+  simp only [List.length_append, encodeUInt_length]
+
+theorem encode_length_pos (message : OrderCancelMessage) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : OrderCancelMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [decodeUInt_encodeUInt, some_bind]
+  rfl
+
+end OrderCancelMessage
+
+/-- Order Delete Message: 18 bytes -/
+structure OrderDeleteMessage where
+  stockLocate : BitVec 16
+  timestamp : BitVec 64
+  orderReferenceNumber : BitVec 64
+  deriving DecidableEq, Repr
+
+namespace OrderDeleteMessage
+
+def encode (message : OrderDeleteMessage) : List UInt8 :=
+  encodeUInt 2 message.stockLocate
+    ++ (encodeUInt 8 message.timestamp
+    ++ (encodeUInt 8 message.orderReferenceNumber))
+
+def decode (bytes : List UInt8) : Option (OrderDeleteMessage × List UInt8) := do
+  let (stockLocate, bytes) ← decodeUInt 2 bytes
+  let (timestamp, bytes) ← decodeUInt 8 bytes
+  let (orderReferenceNumber, bytes) ← decodeUInt 8 bytes
+  pure ({ stockLocate, timestamp, orderReferenceNumber }, bytes)
+
+@[simp] theorem encode_length (message : OrderDeleteMessage) : (encode message).length = 18 := by
+  unfold encode
+  simp only [List.length_append, encodeUInt_length]
+
+theorem encode_length_pos (message : OrderDeleteMessage) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : OrderDeleteMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [decodeUInt_encodeUInt, some_bind]
+  rfl
+
+end OrderDeleteMessage
+
+/-- Order Replace Message: 38 bytes -/
+structure OrderReplaceMessage where
+  stockLocate : BitVec 16
+  timestamp : BitVec 64
+  originalOrderReferenceNumber : BitVec 64
+  newOrderReferenceNumber : BitVec 64
+  shares : BitVec 32
+  price : BitVec 64
+  deriving DecidableEq, Repr
+
+namespace OrderReplaceMessage
+
+def encode (message : OrderReplaceMessage) : List UInt8 :=
+  encodeUInt 2 message.stockLocate
+    ++ (encodeUInt 8 message.timestamp
+    ++ (encodeUInt 8 message.originalOrderReferenceNumber
+    ++ (encodeUInt 8 message.newOrderReferenceNumber
+    ++ (encodeUInt 4 message.shares
+    ++ (encodeUInt 8 message.price)))))
+
+def decode (bytes : List UInt8) : Option (OrderReplaceMessage × List UInt8) := do
+  let (stockLocate, bytes) ← decodeUInt 2 bytes
+  let (timestamp, bytes) ← decodeUInt 8 bytes
+  let (originalOrderReferenceNumber, bytes) ← decodeUInt 8 bytes
+  let (newOrderReferenceNumber, bytes) ← decodeUInt 8 bytes
+  let (shares, bytes) ← decodeUInt 4 bytes
+  let (price, bytes) ← decodeUInt 8 bytes
+  pure ({ stockLocate, timestamp, originalOrderReferenceNumber, newOrderReferenceNumber, shares, price }, bytes)
+
+@[simp] theorem encode_length (message : OrderReplaceMessage) : (encode message).length = 38 := by
+  unfold encode
+  simp only [List.length_append, encodeUInt_length]
+
+theorem encode_length_pos (message : OrderReplaceMessage) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : OrderReplaceMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [decodeUInt_encodeUInt, some_bind]
+  rfl
+
+end OrderReplaceMessage
+
+/-- Trade Correction Message: 38 bytes -/
+structure TradeCorrectionMessage where
+  stockLocate : BitVec 16
+  timestamp : BitVec 64
+  matchNumber : BitVec 64
+  newMatchNumber : BitVec 64
+  shares : BitVec 32
+  price : BitVec 64
+  deriving DecidableEq, Repr
+
+namespace TradeCorrectionMessage
+
+def encode (message : TradeCorrectionMessage) : List UInt8 :=
+  encodeUInt 2 message.stockLocate
+    ++ (encodeUInt 8 message.timestamp
+    ++ (encodeUInt 8 message.matchNumber
+    ++ (encodeUInt 8 message.newMatchNumber
+    ++ (encodeUInt 4 message.shares
+    ++ (encodeUInt 8 message.price)))))
+
+def decode (bytes : List UInt8) : Option (TradeCorrectionMessage × List UInt8) := do
+  let (stockLocate, bytes) ← decodeUInt 2 bytes
+  let (timestamp, bytes) ← decodeUInt 8 bytes
+  let (matchNumber, bytes) ← decodeUInt 8 bytes
+  let (newMatchNumber, bytes) ← decodeUInt 8 bytes
+  let (shares, bytes) ← decodeUInt 4 bytes
+  let (price, bytes) ← decodeUInt 8 bytes
+  pure ({ stockLocate, timestamp, matchNumber, newMatchNumber, shares, price }, bytes)
+
+@[simp] theorem encode_length (message : TradeCorrectionMessage) : (encode message).length = 38 := by
+  unfold encode
+  simp only [List.length_append, encodeUInt_length]
+
+theorem encode_length_pos (message : TradeCorrectionMessage) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : TradeCorrectionMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [decodeUInt_encodeUInt, some_bind]
+  rfl
+
+end TradeCorrectionMessage
+
+/-- Trade Break Message: 18 bytes -/
+structure TradeBreakMessage where
+  stockLocate : BitVec 16
+  timestamp : BitVec 64
+  matchNumber : BitVec 64
+  deriving DecidableEq, Repr
+
+namespace TradeBreakMessage
+
+def encode (message : TradeBreakMessage) : List UInt8 :=
+  encodeUInt 2 message.stockLocate
+    ++ (encodeUInt 8 message.timestamp
+    ++ (encodeUInt 8 message.matchNumber))
+
+def decode (bytes : List UInt8) : Option (TradeBreakMessage × List UInt8) := do
+  let (stockLocate, bytes) ← decodeUInt 2 bytes
+  let (timestamp, bytes) ← decodeUInt 8 bytes
+  let (matchNumber, bytes) ← decodeUInt 8 bytes
+  pure ({ stockLocate, timestamp, matchNumber }, bytes)
+
+@[simp] theorem encode_length (message : TradeBreakMessage) : (encode message).length = 18 := by
+  unfold encode
+  simp only [List.length_append, encodeUInt_length]
+
+theorem encode_length_pos (message : TradeBreakMessage) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : TradeBreakMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [decodeUInt_encodeUInt, some_bind]
+  rfl
+
+end TradeBreakMessage
 
 /-- Any Payload, selected by Message Type -/
 inductive Payload where
   | systemEventMessage (message : SystemEventMessage) -- "S" 0x53
-  | stockDirectory (message : StockDirectory) -- "R" 0x52
-  | stockTradingAction (message : StockTradingAction) -- "H" 0x48
-  | regShoShortSalePriceTestRestrictedIndicator (message : RegShoShortSalePriceTestRestrictedIndicator) -- "Y" 0x59
-  | quotationMessage (message : QuotationMessage) -- "Q" 0x51
+  | stockDirectoryMessage (message : StockDirectoryMessage) -- "R" 0x52
+  | stockTradingActionMessage (message : StockTradingActionMessage) -- "H" 0x48
+  | regShoShortSalePriceTestRestrictedIndicatorMessage (message : RegShoShortSalePriceTestRestrictedIndicatorMessage) -- "Y" 0x59
+  | addOrderMessage (message : AddOrderMessage) -- "A" 0x41
+  | orderExecutedMessage (message : OrderExecutedMessage) -- "E" 0x45
+  | orderCancelMessage (message : OrderCancelMessage) -- "X" 0x58
+  | orderDeleteMessage (message : OrderDeleteMessage) -- "D" 0x44
+  | orderReplaceMessage (message : OrderReplaceMessage) -- "U" 0x55
+  | tradeCorrectionMessage (message : TradeCorrectionMessage) -- "C" 0x43
+  | tradeBreakMessage (message : TradeBreakMessage) -- "B" 0x42
   deriving DecidableEq, Repr
 
 namespace Payload
@@ -576,43 +918,79 @@ namespace Payload
 /-- The Message Type each message is sent under -/
 def tag : Payload → BitVec 8
   | .systemEventMessage _ => 83
-  | .stockDirectory _ => 82
-  | .stockTradingAction _ => 72
-  | .regShoShortSalePriceTestRestrictedIndicator _ => 89
-  | .quotationMessage _ => 81
+  | .stockDirectoryMessage _ => 82
+  | .stockTradingActionMessage _ => 72
+  | .regShoShortSalePriceTestRestrictedIndicatorMessage _ => 89
+  | .addOrderMessage _ => 65
+  | .orderExecutedMessage _ => 69
+  | .orderCancelMessage _ => 88
+  | .orderDeleteMessage _ => 68
+  | .orderReplaceMessage _ => 85
+  | .tradeCorrectionMessage _ => 67
+  | .tradeBreakMessage _ => 66
 
 def encode : Payload → List UInt8
   | .systemEventMessage message => SystemEventMessage.encode message
-  | .stockDirectory message => StockDirectory.encode message
-  | .stockTradingAction message => StockTradingAction.encode message
-  | .regShoShortSalePriceTestRestrictedIndicator message => RegShoShortSalePriceTestRestrictedIndicator.encode message
-  | .quotationMessage message => QuotationMessage.encode message
+  | .stockDirectoryMessage message => StockDirectoryMessage.encode message
+  | .stockTradingActionMessage message => StockTradingActionMessage.encode message
+  | .regShoShortSalePriceTestRestrictedIndicatorMessage message => RegShoShortSalePriceTestRestrictedIndicatorMessage.encode message
+  | .addOrderMessage message => AddOrderMessage.encode message
+  | .orderExecutedMessage message => OrderExecutedMessage.encode message
+  | .orderCancelMessage message => OrderCancelMessage.encode message
+  | .orderDeleteMessage message => OrderDeleteMessage.encode message
+  | .orderReplaceMessage message => OrderReplaceMessage.encode message
+  | .tradeCorrectionMessage message => TradeCorrectionMessage.encode message
+  | .tradeBreakMessage message => TradeBreakMessage.encode message
 
 /-- The most bytes any message's encoding can take -/
-theorem encode_length_le (message : Payload) : (encode message).length ≤ 42 := by
+theorem encode_length_le (message : Payload) : (encode message).length ≤ 39 := by
   cases message with
   | systemEventMessage inner =>
     simp only [encode, SystemEventMessage.encode_length]
     omega
-  | stockDirectory inner =>
-    simp only [encode, StockDirectory.encode_length]
+  | stockDirectoryMessage inner =>
+    simp only [encode, StockDirectoryMessage.encode_length]
     omega
-  | stockTradingAction inner =>
-    simp only [encode, StockTradingAction.encode_length]
+  | stockTradingActionMessage inner =>
+    simp only [encode, StockTradingActionMessage.encode_length]
     omega
-  | regShoShortSalePriceTestRestrictedIndicator inner =>
-    simp only [encode, RegShoShortSalePriceTestRestrictedIndicator.encode_length]
+  | regShoShortSalePriceTestRestrictedIndicatorMessage inner =>
+    simp only [encode, RegShoShortSalePriceTestRestrictedIndicatorMessage.encode_length]
     omega
-  | quotationMessage inner =>
-    simp only [encode, QuotationMessage.encode_length]
+  | addOrderMessage inner =>
+    simp only [encode, AddOrderMessage.encode_length]
+    omega
+  | orderExecutedMessage inner =>
+    simp only [encode, OrderExecutedMessage.encode_length]
+    omega
+  | orderCancelMessage inner =>
+    simp only [encode, OrderCancelMessage.encode_length]
+    omega
+  | orderDeleteMessage inner =>
+    simp only [encode, OrderDeleteMessage.encode_length]
+    omega
+  | orderReplaceMessage inner =>
+    simp only [encode, OrderReplaceMessage.encode_length]
+    omega
+  | tradeCorrectionMessage inner =>
+    simp only [encode, TradeCorrectionMessage.encode_length]
+    omega
+  | tradeBreakMessage inner =>
+    simp only [encode, TradeBreakMessage.encode_length]
     omega
 
 def decode (tag : BitVec 8) (bytes : List UInt8) : Option (Payload × List UInt8) :=
   if tag = 83 then (SystemEventMessage.decode bytes).map fun (message, rest) => (.systemEventMessage message, rest)
-  else if tag = 82 then (StockDirectory.decode bytes).map fun (message, rest) => (.stockDirectory message, rest)
-  else if tag = 72 then (StockTradingAction.decode bytes).map fun (message, rest) => (.stockTradingAction message, rest)
-  else if tag = 89 then (RegShoShortSalePriceTestRestrictedIndicator.decode bytes).map fun (message, rest) => (.regShoShortSalePriceTestRestrictedIndicator message, rest)
-  else if tag = 81 then (QuotationMessage.decode bytes).map fun (message, rest) => (.quotationMessage message, rest)
+  else if tag = 82 then (StockDirectoryMessage.decode bytes).map fun (message, rest) => (.stockDirectoryMessage message, rest)
+  else if tag = 72 then (StockTradingActionMessage.decode bytes).map fun (message, rest) => (.stockTradingActionMessage message, rest)
+  else if tag = 89 then (RegShoShortSalePriceTestRestrictedIndicatorMessage.decode bytes).map fun (message, rest) => (.regShoShortSalePriceTestRestrictedIndicatorMessage message, rest)
+  else if tag = 65 then (AddOrderMessage.decode bytes).map fun (message, rest) => (.addOrderMessage message, rest)
+  else if tag = 69 then (OrderExecutedMessage.decode bytes).map fun (message, rest) => (.orderExecutedMessage message, rest)
+  else if tag = 88 then (OrderCancelMessage.decode bytes).map fun (message, rest) => (.orderCancelMessage message, rest)
+  else if tag = 68 then (OrderDeleteMessage.decode bytes).map fun (message, rest) => (.orderDeleteMessage message, rest)
+  else if tag = 85 then (OrderReplaceMessage.decode bytes).map fun (message, rest) => (.orderReplaceMessage message, rest)
+  else if tag = 67 then (TradeCorrectionMessage.decode bytes).map fun (message, rest) => (.tradeCorrectionMessage message, rest)
+  else if tag = 66 then (TradeBreakMessage.decode bytes).map fun (message, rest) => (.tradeBreakMessage message, rest)
   else none
 
 @[simp] theorem decode_encode (message : Payload) (rest : List UInt8) :
@@ -652,17 +1030,35 @@ theorem encodeBody_length_lt (message : Message) : (encodeBody message).length +
   | systemEventMessage inner =>
     simp only [Payload.encode, List.length_append, encodeUInt_length, SystemEventMessage.encode_length]
     omega
-  | stockDirectory inner =>
-    simp only [Payload.encode, List.length_append, encodeUInt_length, StockDirectory.encode_length]
+  | stockDirectoryMessage inner =>
+    simp only [Payload.encode, List.length_append, encodeUInt_length, StockDirectoryMessage.encode_length]
     omega
-  | stockTradingAction inner =>
-    simp only [Payload.encode, List.length_append, encodeUInt_length, StockTradingAction.encode_length]
+  | stockTradingActionMessage inner =>
+    simp only [Payload.encode, List.length_append, encodeUInt_length, StockTradingActionMessage.encode_length]
     omega
-  | regShoShortSalePriceTestRestrictedIndicator inner =>
-    simp only [Payload.encode, List.length_append, encodeUInt_length, RegShoShortSalePriceTestRestrictedIndicator.encode_length]
+  | regShoShortSalePriceTestRestrictedIndicatorMessage inner =>
+    simp only [Payload.encode, List.length_append, encodeUInt_length, RegShoShortSalePriceTestRestrictedIndicatorMessage.encode_length]
     omega
-  | quotationMessage inner =>
-    simp only [Payload.encode, List.length_append, encodeUInt_length, QuotationMessage.encode_length]
+  | addOrderMessage inner =>
+    simp only [Payload.encode, List.length_append, encodeUInt_length, AddOrderMessage.encode_length]
+    omega
+  | orderExecutedMessage inner =>
+    simp only [Payload.encode, List.length_append, encodeUInt_length, OrderExecutedMessage.encode_length]
+    omega
+  | orderCancelMessage inner =>
+    simp only [Payload.encode, List.length_append, encodeUInt_length, OrderCancelMessage.encode_length]
+    omega
+  | orderDeleteMessage inner =>
+    simp only [Payload.encode, List.length_append, encodeUInt_length, OrderDeleteMessage.encode_length]
+    omega
+  | orderReplaceMessage inner =>
+    simp only [Payload.encode, List.length_append, encodeUInt_length, OrderReplaceMessage.encode_length]
+    omega
+  | tradeCorrectionMessage inner =>
+    simp only [Payload.encode, List.length_append, encodeUInt_length, TradeCorrectionMessage.encode_length]
+    omega
+  | tradeBreakMessage inner =>
+    simp only [Payload.encode, List.length_append, encodeUInt_length, TradeBreakMessage.encode_length]
     omega
 
 /-- Size rule: Message Length counts the bytes after it, so it is written from the body and checked on decode -/

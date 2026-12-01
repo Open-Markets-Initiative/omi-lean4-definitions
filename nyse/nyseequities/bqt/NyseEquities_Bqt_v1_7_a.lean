@@ -11,6 +11,8 @@ and a packet read to the end of its data decodes to the messages that were writt
 Text fields are kept byte for byte, padding included, so what is decoded encodes back unchanged.
 Prices with implied decimals are proven as the integers on the wire.
 
+Note: Trade Session is a bit field set, proven as its 1 byte integer rather than bit by bit
+
 Note: Current Refresh Pkt chooses the Full Refresh Header attached, or none: it is written from the
 choice, and a value it does not list is not decoded
 
@@ -1904,7 +1906,7 @@ def encode (message : ConsolidatedTradingSessionChangeMessage) : List UInt8 :=
     ++ (encodeUIntLE 4 message.sourceTimeNs
     ++ (encodeUIntLE 4 message.symbolIndex
     ++ (encodeUIntLE 4 message.symbolSeqNum
-    ++ (encodeUInt 1 message.tradeSession
+    ++ (encodeUIntLE 1 message.tradeSession
     ++ (encodeUIntLE 2 message.marketId)))))
 
 def decode (bytes : List UInt8) : Option (ConsolidatedTradingSessionChangeMessage × List UInt8) := do
@@ -1912,13 +1914,13 @@ def decode (bytes : List UInt8) : Option (ConsolidatedTradingSessionChangeMessag
   let (sourceTimeNs, bytes) ← decodeUIntLE 4 bytes
   let (symbolIndex, bytes) ← decodeUIntLE 4 bytes
   let (symbolSeqNum, bytes) ← decodeUIntLE 4 bytes
-  let (tradeSession, bytes) ← decodeUInt 1 bytes
+  let (tradeSession, bytes) ← decodeUIntLE 1 bytes
   let (marketId, bytes) ← decodeUIntLE 2 bytes
   pure ({ sourceTime, sourceTimeNs, symbolIndex, symbolSeqNum, tradeSession, marketId }, bytes)
 
 @[simp] theorem encode_length (message : ConsolidatedTradingSessionChangeMessage) : (encode message).length = 19 := by
   unfold encode
-  simp only [List.length_append, encodeUIntLE_length, encodeUInt_length]
+  simp only [List.length_append, encodeUIntLE_length]
 
 theorem encode_length_pos (message : ConsolidatedTradingSessionChangeMessage) : (encode message).length > 0 := by
   rw [encode_length]
@@ -1935,7 +1937,7 @@ theorem encode_length_pos (message : ConsolidatedTradingSessionChangeMessage) : 
   dsimp only
   rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
-  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
   rw [decodeUIntLE_encodeUIntLE, some_bind]
   rfl

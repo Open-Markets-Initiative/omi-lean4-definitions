@@ -1331,12 +1331,13 @@ theorem encode_length_pos (message : SystemStateMessage) : (encode message).leng
 
 end SystemStateMessage
 
-/-- Compact Complex Top Of Market Bid Message: 13 bytes -/
+/-- Compact Complex Top Of Market Bid Message: 15 bytes -/
 structure CompactComplexTopOfMarketBidMessage where
   nanoseconds : BitVec 32
   strategyId : BitVec 32
   compactPrice : BitVec 16
   compactSize : BitVec 16
+  reserved2 : Alpha 2
   topOfMarketQuoteCondition : TopOfMarketQuoteCondition
   deriving DecidableEq, Repr
 
@@ -1347,19 +1348,21 @@ def encode (message : CompactComplexTopOfMarketBidMessage) : List UInt8 :=
     ++ (encodeUIntLE 4 message.strategyId
     ++ (encodeUIntLE 2 message.compactPrice
     ++ (encodeUIntLE 2 message.compactSize
-    ++ (TopOfMarketQuoteCondition.encode message.topOfMarketQuoteCondition))))
+    ++ (Alpha.encode message.reserved2
+    ++ (TopOfMarketQuoteCondition.encode message.topOfMarketQuoteCondition)))))
 
 def decode (bytes : List UInt8) : Option (CompactComplexTopOfMarketBidMessage × List UInt8) := do
   let (nanoseconds, bytes) ← decodeUIntLE 4 bytes
   let (strategyId, bytes) ← decodeUIntLE 4 bytes
   let (compactPrice, bytes) ← decodeUIntLE 2 bytes
   let (compactSize, bytes) ← decodeUIntLE 2 bytes
+  let (reserved2, bytes) ← Alpha.decode 2 bytes
   let (topOfMarketQuoteCondition, bytes) ← TopOfMarketQuoteCondition.decode bytes
-  pure ({ nanoseconds, strategyId, compactPrice, compactSize, topOfMarketQuoteCondition }, bytes)
+  pure ({ nanoseconds, strategyId, compactPrice, compactSize, reserved2, topOfMarketQuoteCondition }, bytes)
 
-@[simp] theorem encode_length (message : CompactComplexTopOfMarketBidMessage) : (encode message).length = 13 := by
+@[simp] theorem encode_length (message : CompactComplexTopOfMarketBidMessage) : (encode message).length = 15 := by
   unfold encode
-  simp only [List.length_append, encodeUIntLE_length, TopOfMarketQuoteCondition.encode_length]
+  simp only [List.length_append, encodeUIntLE_length, Alpha.encode_length, TopOfMarketQuoteCondition.encode_length]
 
 theorem encode_length_pos (message : CompactComplexTopOfMarketBidMessage) : (encode message).length > 0 := by
   rw [encode_length]
@@ -1375,6 +1378,8 @@ theorem encode_length_pos (message : CompactComplexTopOfMarketBidMessage) : (enc
   rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
   rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
   dsimp only
   rw [TopOfMarketQuoteCondition.decode_encode, some_bind]
   rfl

@@ -1333,8 +1333,8 @@ theorem encode_length_pos (message : CanceledMessage) : (encode message).length 
 
 end CanceledMessage
 
-/-- Aiq Canceled Message: 36 bytes -/
-structure AiqCanceledMessage where
+/-- Aiq Cancelled Message: 37 bytes -/
+structure AiqCancelledMessage where
   timestamp : BitVec 64
   orderToken : Alpha 14
   decrementShares : BitVec 32
@@ -1342,20 +1342,22 @@ structure AiqCanceledMessage where
   quantityPreventedFromTrading : BitVec 32
   executionPrice : BitVec 32
   liquidityFlag : LiquidityFlag
+  aiqStrategy : Alpha 1
   deriving DecidableEq, Repr
 
-namespace AiqCanceledMessage
+namespace AiqCancelledMessage
 
-def encode (message : AiqCanceledMessage) : List UInt8 :=
+def encode (message : AiqCancelledMessage) : List UInt8 :=
   encodeUInt 8 message.timestamp
     ++ (Alpha.encode message.orderToken
     ++ (encodeUInt 4 message.decrementShares
     ++ (Alpha.encode message.aiqCanceledReason
     ++ (encodeUInt 4 message.quantityPreventedFromTrading
     ++ (encodeUInt 4 message.executionPrice
-    ++ (LiquidityFlag.encode message.liquidityFlag))))))
+    ++ (LiquidityFlag.encode message.liquidityFlag
+    ++ (Alpha.encode message.aiqStrategy)))))))
 
-def decode (bytes : List UInt8) : Option (AiqCanceledMessage × List UInt8) := do
+def decode (bytes : List UInt8) : Option (AiqCancelledMessage × List UInt8) := do
   let (timestamp, bytes) ← decodeUInt 8 bytes
   let (orderToken, bytes) ← Alpha.decode 14 bytes
   let (decrementShares, bytes) ← decodeUInt 4 bytes
@@ -1363,17 +1365,18 @@ def decode (bytes : List UInt8) : Option (AiqCanceledMessage × List UInt8) := d
   let (quantityPreventedFromTrading, bytes) ← decodeUInt 4 bytes
   let (executionPrice, bytes) ← decodeUInt 4 bytes
   let (liquidityFlag, bytes) ← LiquidityFlag.decode bytes
-  pure ({ timestamp, orderToken, decrementShares, aiqCanceledReason, quantityPreventedFromTrading, executionPrice, liquidityFlag }, bytes)
+  let (aiqStrategy, bytes) ← Alpha.decode 1 bytes
+  pure ({ timestamp, orderToken, decrementShares, aiqCanceledReason, quantityPreventedFromTrading, executionPrice, liquidityFlag, aiqStrategy }, bytes)
 
-@[simp] theorem encode_length (message : AiqCanceledMessage) : (encode message).length = 36 := by
+@[simp] theorem encode_length (message : AiqCancelledMessage) : (encode message).length = 37 := by
   unfold encode
   simp only [List.length_append, encodeUInt_length, Alpha.encode_length, LiquidityFlag.encode_length]
 
-theorem encode_length_pos (message : AiqCanceledMessage) : (encode message).length > 0 := by
+theorem encode_length_pos (message : AiqCancelledMessage) : (encode message).length > 0 := by
   rw [encode_length]
   decide
 
-@[simp] theorem decode_encode (message : AiqCanceledMessage) (rest : List UInt8) :
+@[simp] theorem decode_encode (message : AiqCancelledMessage) (rest : List UInt8) :
     decode (encode message ++ rest) = some (message, rest) := by
   unfold decode encode
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
@@ -1388,10 +1391,12 @@ theorem encode_length_pos (message : AiqCanceledMessage) : (encode message).leng
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [LiquidityFlag.decode_encode, some_bind]
+  rw [List.append_assoc, LiquidityFlag.decode_encode, some_bind]
+  dsimp only
+  rw [Alpha.decode_encode, some_bind]
   rfl
 
-end AiqCanceledMessage
+end AiqCancelledMessage
 
 /-- Executed Message: 39 bytes -/
 structure ExecutedMessage where
@@ -1704,7 +1709,7 @@ inductive SequencedMessage where
   | acceptedMessage (message : AcceptedMessage) -- "A" 0x41
   | replacedMessage (message : ReplacedMessage) -- "U" 0x55
   | canceledMessage (message : CanceledMessage) -- "C" 0x43
-  | aiqCanceledMessage (message : AiqCanceledMessage) -- "D" 0x44
+  | aiqCancelledMessage (message : AiqCancelledMessage) -- "D" 0x44
   | executedMessage (message : ExecutedMessage) -- "E" 0x45
   | brokenTradeMessage (message : BrokenTradeMessage) -- "B" 0x42
   | rejectedMessage (message : RejectedMessage) -- "J" 0x4A
@@ -1722,7 +1727,7 @@ def tag : SequencedMessage → BitVec 8
   | .acceptedMessage _ => 65
   | .replacedMessage _ => 85
   | .canceledMessage _ => 67
-  | .aiqCanceledMessage _ => 68
+  | .aiqCancelledMessage _ => 68
   | .executedMessage _ => 69
   | .brokenTradeMessage _ => 66
   | .rejectedMessage _ => 74
@@ -1736,7 +1741,7 @@ def encode : SequencedMessage → List UInt8
   | .acceptedMessage message => AcceptedMessage.encode message
   | .replacedMessage message => ReplacedMessage.encode message
   | .canceledMessage message => CanceledMessage.encode message
-  | .aiqCanceledMessage message => AiqCanceledMessage.encode message
+  | .aiqCancelledMessage message => AiqCancelledMessage.encode message
   | .executedMessage message => ExecutedMessage.encode message
   | .brokenTradeMessage message => BrokenTradeMessage.encode message
   | .rejectedMessage message => RejectedMessage.encode message
@@ -1760,8 +1765,8 @@ theorem encode_length_le (message : SequencedMessage) : (encode message).length 
   | canceledMessage inner =>
     simp only [encode, CanceledMessage.encode_length]
     omega
-  | aiqCanceledMessage inner =>
-    simp only [encode, AiqCanceledMessage.encode_length]
+  | aiqCancelledMessage inner =>
+    simp only [encode, AiqCancelledMessage.encode_length]
     omega
   | executedMessage inner =>
     simp only [encode, ExecutedMessage.encode_length]
@@ -1790,7 +1795,7 @@ def decode (tag : BitVec 8) (bytes : List UInt8) : Option (SequencedMessage × L
   else if tag = 65 then (AcceptedMessage.decode bytes).map fun (message, rest) => (.acceptedMessage message, rest)
   else if tag = 85 then (ReplacedMessage.decode bytes).map fun (message, rest) => (.replacedMessage message, rest)
   else if tag = 67 then (CanceledMessage.decode bytes).map fun (message, rest) => (.canceledMessage message, rest)
-  else if tag = 68 then (AiqCanceledMessage.decode bytes).map fun (message, rest) => (.aiqCanceledMessage message, rest)
+  else if tag = 68 then (AiqCancelledMessage.decode bytes).map fun (message, rest) => (.aiqCancelledMessage message, rest)
   else if tag = 69 then (ExecutedMessage.decode bytes).map fun (message, rest) => (.executedMessage message, rest)
   else if tag = 66 then (BrokenTradeMessage.decode bytes).map fun (message, rest) => (.brokenTradeMessage message, rest)
   else if tag = 74 then (RejectedMessage.decode bytes).map fun (message, rest) => (.rejectedMessage message, rest)
@@ -1843,8 +1848,8 @@ theorem encode_length_le (message : SequencedDataPacket) : (encode message).leng
   | canceledMessage inner =>
     simp only [SequencedMessage.encode, List.length_append, encodeUInt_length, CanceledMessage.encode_length]
     omega
-  | aiqCanceledMessage inner =>
-    simp only [SequencedMessage.encode, List.length_append, encodeUInt_length, AiqCanceledMessage.encode_length]
+  | aiqCancelledMessage inner =>
+    simp only [SequencedMessage.encode, List.length_append, encodeUInt_length, AiqCancelledMessage.encode_length]
     omega
   | executedMessage inner =>
     simp only [SequencedMessage.encode, List.length_append, encodeUInt_length, ExecutedMessage.encode_length]

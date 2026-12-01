@@ -11,6 +11,8 @@ and a packet read to the end of its data decodes to the messages that were writt
 Text fields are kept byte for byte, padding included, so what is decoded encodes back unchanged.
 Prices with implied decimals are proven as the integers on the wire.
 
+Note: Flags is a bit field set, proven as its 1 byte integer rather than bit by bit
+
 Note: Application Message is not framed: its length Mach Packet Length is not an integer it reads
 
 Note: a Mach Message that ends the session is the last of machMessage: the decoder turns away one
@@ -316,10 +318,6 @@ def decode (bytes : List UInt8) : Option (Heartbeat × List UInt8) :=
     decode (encode message ++ rest) = some (message, rest) := by
   simp [decode, encode]
 
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : Heartbeat) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
-
 end Heartbeat
 
 /-- Start Of Session: 0 bytes -/
@@ -341,10 +339,6 @@ def decode (bytes : List UInt8) : Option (StartOfSession × List UInt8) :=
     decode (encode message ++ rest) = some (message, rest) := by
   simp [decode, encode]
 
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : StartOfSession) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
-
 end StartOfSession
 
 /-- End Of Session: 0 bytes -/
@@ -365,10 +359,6 @@ def decode (bytes : List UInt8) : Option (EndOfSession × List UInt8) :=
 @[simp] theorem decode_encode (message : EndOfSession) (rest : List UInt8) :
     decode (encode message ++ rest) = some (message, rest) := by
   simp [decode, encode]
-
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : EndOfSession) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
 
 end EndOfSession
 
@@ -399,10 +389,6 @@ theorem encode_length_pos (message : SystemTimeMessage) : (encode message).lengt
   unfold decode encode
   rw [decodeUIntLE_encodeUIntLE, some_bind]
   rfl
-
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : SystemTimeMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
 
 end SystemTimeMessage
 
@@ -479,10 +465,6 @@ theorem encode_length_pos (message : SymbolUpdateMessage) : (encode message).len
   rw [PrimaryMarketCode.decode_encode, some_bind]
   rfl
 
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : SymbolUpdateMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
-
 end SymbolUpdateMessage
 
 /-- System State Message: 14 bytes -/
@@ -527,10 +509,6 @@ theorem encode_length_pos (message : SystemStateMessage) : (encode message).leng
   dsimp only
   rw [SystemStatus.decode_encode, some_bind]
   rfl
-
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : SystemStateMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
 
 end SystemStateMessage
 
@@ -581,10 +559,6 @@ theorem encode_length_pos (message : SecurityTradingStatusNotificationMessage) :
   dsimp only
   rw [ShortSaleRestriction.decode_encode, some_bind]
   rfl
-
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : SecurityTradingStatusNotificationMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
 
 end SecurityTradingStatusNotificationMessage
 
@@ -641,10 +615,6 @@ theorem encode_length_pos (message : CompactTopOfMarketBestBidAndOfferMessage) :
   rw [decodeUIntLE_encodeUIntLE, some_bind]
   rfl
 
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : CompactTopOfMarketBestBidAndOfferMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
-
 end CompactTopOfMarketBestBidAndOfferMessage
 
 /-- Wide Top Of Market Best Bid And Offer Message: 16 bytes -/
@@ -700,13 +670,9 @@ theorem encode_length_pos (message : WideTopOfMarketBestBidAndOfferMessage) : (e
   rw [decodeUIntLE_encodeUIntLE, some_bind]
   rfl
 
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : WideTopOfMarketBestBidAndOfferMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
-
 end WideTopOfMarketBestBidAndOfferMessage
 
-/-- Last Sale Message -/
+/-- Last Sale Message: 30 bytes -/
 structure LastSaleMessage where
   nanoseconds : BitVec 32
   symbolId : BitVec 32
@@ -714,7 +680,7 @@ structure LastSaleMessage where
   correctionNumber : BitVec 8
   price : BitVec 64
   size : BitVec 32
-  flags : Capped 65481
+  flags : BitVec 8
   deriving DecidableEq, Repr
 
 namespace LastSaleMessage
@@ -726,47 +692,42 @@ def encode (message : LastSaleMessage) : List UInt8 :=
     ++ (encodeUInt 1 message.correctionNumber
     ++ (encodeUIntLE 8 message.price
     ++ (encodeUIntLE 4 message.size
-    ++ (message.flags.val))))))
+    ++ (encodeUIntLE 1 message.flags))))))
 
-def decode (bytes : List UInt8) : Option LastSaleMessage := do
+def decode (bytes : List UInt8) : Option (LastSaleMessage × List UInt8) := do
   let (nanoseconds, bytes) ← decodeUIntLE 4 bytes
   let (symbolId, bytes) ← decodeUIntLE 4 bytes
   let (tradeId, bytes) ← decodeUIntLE 8 bytes
   let (correctionNumber, bytes) ← decodeUInt 1 bytes
   let (price, bytes) ← decodeUIntLE 8 bytes
   let (size, bytes) ← decodeUIntLE 4 bytes
-  let flags_ := bytes
-  if fits_flags : flags_.length ≤ 65481 then
-    pure { nanoseconds, symbolId, tradeId, correctionNumber, price, size, flags := ⟨flags_, fits_flags⟩ }
-  else none
+  let (flags, bytes) ← decodeUIntLE 1 bytes
+  pure ({ nanoseconds, symbolId, tradeId, correctionNumber, price, size, flags }, bytes)
+
+@[simp] theorem encode_length (message : LastSaleMessage) : (encode message).length = 30 := by
+  unfold encode
+  simp only [List.length_append, encodeUIntLE_length, encodeUInt_length]
 
 theorem encode_length_pos (message : LastSaleMessage) : (encode message).length > 0 := by
-  unfold encode
-  simp only [encodeUIntLE_length, List.length_append, ← Nat.add_assoc]
-  omega
+  rw [encode_length]
+  decide
 
-/-- The most bytes an encoding can take -/
-theorem encode_length_le (message : LastSaleMessage) : (encode message).length ≤ 65510 := by
-  have bound_flags := message.flags.length_le
-  unfold encode
-  simp only [List.length_append, ← Nat.add_assoc, encodeUIntLE_length, encodeUInt_length]
-  omega
-
-theorem decode_encode (message : LastSaleMessage) : decode (encode message) = some message := by
+@[simp] theorem decode_encode (message : LastSaleMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
   unfold decode encode
-  rw [decodeUIntLE_encodeUIntLE, some_bind]
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
   rw [decodeUIntLE_encodeUIntLE, some_bind]
-  dsimp only
-  rw [decodeUIntLE_encodeUIntLE, some_bind]
-  dsimp only
-  rw [decodeUInt_encodeUInt, some_bind]
-  dsimp only
-  rw [decodeUIntLE_encodeUIntLE, some_bind]
-  dsimp only
-  rw [decodeUIntLE_encodeUIntLE, some_bind]
-  dsimp only
-  rw [dite_eq_left message.flags.length_le]
   rfl
 
 end LastSaleMessage
@@ -824,10 +785,6 @@ theorem encode_length_pos (message : TradeCancelMessage) : (encode message).leng
   rw [decodeUIntLE_encodeUIntLE, some_bind]
   rfl
 
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : TradeCancelMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
-
 end TradeCancelMessage
 
 /-- Any Data, selected by Message Type -/
@@ -866,7 +823,7 @@ def encode : Data → List UInt8
   | .tradeCancelMessage message => TradeCancelMessage.encode message
 
 /-- The most bytes any message's encoding can take -/
-theorem encode_length_le (message : Data) : (encode message).length ≤ 65510 := by
+theorem encode_length_le (message : Data) : (encode message).length ≤ 41 := by
   cases message with
   | systemTimeMessage inner =>
     simp only [encode, SystemTimeMessage.encode_length]
@@ -887,36 +844,26 @@ theorem encode_length_le (message : Data) : (encode message).length ≤ 65510 :=
     simp only [encode, WideTopOfMarketBestBidAndOfferMessage.encode_length]
     omega
   | lastSaleMessage inner =>
-    have bound_inner := LastSaleMessage.encode_length_le inner
-    simp only [encode]
+    simp only [encode, LastSaleMessage.encode_length]
     omega
   | tradeCancelMessage inner =>
     simp only [encode, TradeCancelMessage.encode_length]
     omega
 
-/-- Decoded from the whole of the frame: a message that reads to its end takes it all, any other must leave nothing -/
-def decode (tag : BitVec 8) (bytes : List UInt8) : Option Data :=
-  if tag = 49 then (SystemTimeMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.systemTimeMessage message) else none
-  else if tag = 1 then (SymbolUpdateMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.symbolUpdateMessage message) else none
-  else if tag = 83 then (SystemStateMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.systemStateMessage message) else none
-  else if tag = 4 then (SecurityTradingStatusNotificationMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.securityTradingStatusNotificationMessage message) else none
-  else if tag = 2 then (CompactTopOfMarketBestBidAndOfferMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.compactTopOfMarketBestBidAndOfferMessage message) else none
-  else if tag = 3 then (WideTopOfMarketBestBidAndOfferMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.wideTopOfMarketBestBidAndOfferMessage message) else none
-  else if tag = 10 then (LastSaleMessage.decode bytes).map fun message => .lastSaleMessage message
-  else if tag = 11 then (TradeCancelMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.tradeCancelMessage message) else none
+def decode (tag : BitVec 8) (bytes : List UInt8) : Option (Data × List UInt8) :=
+  if tag = 49 then (SystemTimeMessage.decode bytes).map fun (message, rest) => (.systemTimeMessage message, rest)
+  else if tag = 1 then (SymbolUpdateMessage.decode bytes).map fun (message, rest) => (.symbolUpdateMessage message, rest)
+  else if tag = 83 then (SystemStateMessage.decode bytes).map fun (message, rest) => (.systemStateMessage message, rest)
+  else if tag = 4 then (SecurityTradingStatusNotificationMessage.decode bytes).map fun (message, rest) => (.securityTradingStatusNotificationMessage message, rest)
+  else if tag = 2 then (CompactTopOfMarketBestBidAndOfferMessage.decode bytes).map fun (message, rest) => (.compactTopOfMarketBestBidAndOfferMessage message, rest)
+  else if tag = 3 then (WideTopOfMarketBestBidAndOfferMessage.decode bytes).map fun (message, rest) => (.wideTopOfMarketBestBidAndOfferMessage message, rest)
+  else if tag = 10 then (LastSaleMessage.decode bytes).map fun (message, rest) => (.lastSaleMessage message, rest)
+  else if tag = 11 then (TradeCancelMessage.decode bytes).map fun (message, rest) => (.tradeCancelMessage message, rest)
   else none
 
-theorem decode_encode (message : Data) :
-    decode (tag message) (encode message) = some message := by
-  cases message with
-  | systemTimeMessage message => simp [decode, encode, tag, SystemTimeMessage.decode_encode_nil]
-  | symbolUpdateMessage message => simp [decode, encode, tag, SymbolUpdateMessage.decode_encode_nil]
-  | systemStateMessage message => simp [decode, encode, tag, SystemStateMessage.decode_encode_nil]
-  | securityTradingStatusNotificationMessage message => simp [decode, encode, tag, SecurityTradingStatusNotificationMessage.decode_encode_nil]
-  | compactTopOfMarketBestBidAndOfferMessage message => simp [decode, encode, tag, CompactTopOfMarketBestBidAndOfferMessage.decode_encode_nil]
-  | wideTopOfMarketBestBidAndOfferMessage message => simp [decode, encode, tag, WideTopOfMarketBestBidAndOfferMessage.decode_encode_nil]
-  | lastSaleMessage message => simp [decode, encode, tag, LastSaleMessage.decode_encode]
-  | tradeCancelMessage message => simp [decode, encode, tag, TradeCancelMessage.decode_encode_nil]
+@[simp] theorem decode_encode (message : Data) (rest : List UInt8) :
+    decode (tag message) (encode message ++ rest) = some (message, rest) := by
+  cases message <;> simp [decode, encode, tag]
 
 end Data
 
@@ -931,10 +878,10 @@ def encode (message : ApplicationMessage) : List UInt8 :=
   encodeUInt 1 (Data.tag message.data)
     ++ (Data.encode message.data)
 
-def decode (bytes : List UInt8) : Option ApplicationMessage := do
+def decode (bytes : List UInt8) : Option (ApplicationMessage × List UInt8) := do
   let (messageType, bytes) ← decodeUInt 1 bytes
-  let data ← Data.decode messageType bytes
-  pure { data }
+  let (data, bytes) ← Data.decode messageType bytes
+  pure ({ data }, bytes)
 
 theorem encode_length_pos (message : ApplicationMessage) : (encode message).length > 0 := by
   unfold encode
@@ -942,7 +889,7 @@ theorem encode_length_pos (message : ApplicationMessage) : (encode message).leng
   omega
 
 /-- The most bytes an encoding can take -/
-theorem encode_length_le (message : ApplicationMessage) : (encode message).length ≤ 65511 := by
+theorem encode_length_le (message : ApplicationMessage) : (encode message).length ≤ 42 := by
   unfold encode
   cases message.data with
   | systemTimeMessage inner =>
@@ -964,16 +911,16 @@ theorem encode_length_le (message : ApplicationMessage) : (encode message).lengt
     simp only [Data.encode, List.length_append, encodeUInt_length, WideTopOfMarketBestBidAndOfferMessage.encode_length]
     omega
   | lastSaleMessage inner =>
-    have bound_inner := LastSaleMessage.encode_length_le inner
-    simp only [Data.encode, List.length_append, encodeUInt_length]
+    simp only [Data.encode, List.length_append, encodeUInt_length, LastSaleMessage.encode_length]
     omega
   | tradeCancelMessage inner =>
     simp only [Data.encode, List.length_append, encodeUInt_length, TradeCancelMessage.encode_length]
     omega
 
-theorem decode_encode (message : ApplicationMessage) : decode (encode message) = some message := by
+@[simp] theorem decode_encode (message : ApplicationMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
   unfold decode encode
-  rw [decodeUInt_encodeUInt, some_bind]
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
   rw [Data.decode_encode, some_bind]
   rfl
@@ -1009,7 +956,7 @@ def endsSession : Payload → Bool
   | _ => false
 
 /-- The most bytes any message's encoding can take -/
-theorem encode_length_le (message : Payload) : (encode message).length ≤ 65511 := by
+theorem encode_length_le (message : Payload) : (encode message).length ≤ 42 := by
   cases message with
   | heartbeat inner =>
     simp only [encode, Heartbeat.encode_length]
@@ -1025,21 +972,16 @@ theorem encode_length_le (message : Payload) : (encode message).length ≤ 65511
     simp only [encode]
     omega
 
-/-- Decoded from the whole of the frame: a message that reads to its end takes it all, any other must leave nothing -/
-def decode (tag : BitVec 8) (bytes : List UInt8) : Option Payload :=
-  if tag = 0 then (Heartbeat.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.heartbeat message) else none
-  else if tag = 1 then (StartOfSession.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.startOfSession message) else none
-  else if tag = 2 then (EndOfSession.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.endOfSession message) else none
-  else if tag = 3 then (ApplicationMessage.decode bytes).map fun message => .applicationMessage message
+def decode (tag : BitVec 8) (bytes : List UInt8) : Option (Payload × List UInt8) :=
+  if tag = 0 then (Heartbeat.decode bytes).map fun (message, rest) => (.heartbeat message, rest)
+  else if tag = 1 then (StartOfSession.decode bytes).map fun (message, rest) => (.startOfSession message, rest)
+  else if tag = 2 then (EndOfSession.decode bytes).map fun (message, rest) => (.endOfSession message, rest)
+  else if tag = 3 then (ApplicationMessage.decode bytes).map fun (message, rest) => (.applicationMessage message, rest)
   else none
 
-theorem decode_encode (message : Payload) :
-    decode (tag message) (encode message) = some message := by
-  cases message with
-  | heartbeat message => simp [decode, encode, tag, Heartbeat.decode_encode_nil]
-  | startOfSession message => simp [decode, encode, tag, StartOfSession.decode_encode_nil]
-  | endOfSession message => simp [decode, encode, tag, EndOfSession.decode_encode_nil]
-  | applicationMessage message => simp [decode, encode, tag, ApplicationMessage.decode_encode]
+@[simp] theorem decode_encode (message : Payload) (rest : List UInt8) :
+    decode (tag message) (encode message ++ rest) = some (message, rest) := by
+  cases message <;> simp [decode, encode, tag]
 
 end Payload
 
@@ -1057,17 +999,18 @@ def encodeBody (message : MachMessage) : List UInt8 :=
     ++ (encodeUInt 1 message.sessionNumber
     ++ (Payload.encode message.payload))
 
-def decodeBody (sequenceNumber : BitVec 64) (bytes : List UInt8) : Option MachMessage := do
+def decodeBody (sequenceNumber : BitVec 64) (bytes : List UInt8) : Option (MachMessage × List UInt8) := do
   let (machPacketType, bytes) ← decodeUInt 1 bytes
   let (sessionNumber, bytes) ← decodeUInt 1 bytes
-  let payload ← Payload.decode machPacketType bytes
-  pure { sequenceNumber, sessionNumber, payload }
+  let (payload, bytes) ← Payload.decode machPacketType bytes
+  pure ({ sequenceNumber, sessionNumber, payload }, bytes)
 
-theorem decodeBody_encodeBody (message : MachMessage) : decodeBody message.sequenceNumber (encodeBody message) = some message := by
+theorem decodeBody_encodeBody (message : MachMessage) (rest : List UInt8) :
+    decodeBody message.sequenceNumber (encodeBody message ++ rest) = some (message, rest) := by
   unfold decodeBody encodeBody
-  rw [decodeUInt_encodeUInt, some_bind]
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [decodeUInt_encodeUInt, some_bind]
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
   rw [Payload.decode_encode, some_bind]
   rfl
@@ -1097,14 +1040,14 @@ def encode (message : MachMessage) : List UInt8 :=
 
 def decode (bytes : List UInt8) : Option (MachMessage × List UInt8) := do
   let (sequenceNumber, bytes) ← decodeUIntLE 8 bytes
-  decodeFramedAllLE 2 10 (decodeBody sequenceNumber) bytes
+  decodeFramedLE 2 10 (decodeBody sequenceNumber) bytes
 
 @[simp] theorem decode_encode (message : MachMessage) (rest : List UInt8) :
     decode (encode message ++ rest) = some (message, rest) := by
   unfold decode encode
   rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
-  exact decodeFramedAllLE_encodeFramedLE 2 10 encodeBody (decodeBody message.sequenceNumber) message (decodeBody_encodeBody message) (encodeBody_length_lt message) rest
+  exact decodeFramedLE_encodeFramedLE 2 10 encodeBody (decodeBody message.sequenceNumber) message (decodeBody_encodeBody message) (encodeBody_length_lt message) rest
 
 theorem encode_length_pos (message : MachMessage) : (encode message).length > 0 := by
   unfold encode

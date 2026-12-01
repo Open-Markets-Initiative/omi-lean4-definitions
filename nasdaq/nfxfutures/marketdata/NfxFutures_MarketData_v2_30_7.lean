@@ -73,6 +73,116 @@ theorem encode_length_pos (value : LegSide) : (encode value).length > 0 := by
 
 end LegSide
 
+/-- Event Code: one byte code -/
+def EventCode.codes : List UInt8 :=
+  [0x4F, 0x43]
+
+inductive EventCode where
+  | startOfMessages -- Start Of Messages
+  | endOfMessages -- End Of Messages
+  | unlisted (byte : { byte : UInt8 // byte ∉ EventCode.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace EventCode
+
+def toByte : EventCode → UInt8
+  | .startOfMessages => 0x4F
+  | .endOfMessages => 0x43
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : EventCode :=
+  if byte = 0x4F then .startOfMessages
+  else .endOfMessages
+
+def ofByte (byte : UInt8) : EventCode :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : EventCode) : ofByte value.toByte = value := by
+  cases value with
+  | startOfMessages => decide
+  | endOfMessages => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : EventCode) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (EventCode × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : EventCode) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : EventCode) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : EventCode) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end EventCode
+
+/-- Price Type: one byte code -/
+def PriceType.codes : List UInt8 :=
+  [0x50, 0x46, 0x49, 0x55]
+
+inductive PriceType where
+  | preliminarySettlementPrice -- Preliminary Settlement Price
+  | finalSettlementPrice -- Final Settlement Price
+  | indexPrice -- Index Price
+  | underlyingPrice -- Underlying Price
+  | unlisted (byte : { byte : UInt8 // byte ∉ PriceType.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace PriceType
+
+def toByte : PriceType → UInt8
+  | .preliminarySettlementPrice => 0x50
+  | .finalSettlementPrice => 0x46
+  | .indexPrice => 0x49
+  | .underlyingPrice => 0x55
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : PriceType :=
+  if byte = 0x50 then .preliminarySettlementPrice
+  else if byte = 0x46 then .finalSettlementPrice
+  else if byte = 0x49 then .indexPrice
+  else .underlyingPrice
+
+def ofByte (byte : UInt8) : PriceType :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : PriceType) : ofByte value.toByte = value := by
+  cases value with
+  | preliminarySettlementPrice => decide
+  | finalSettlementPrice => decide
+  | indexPrice => decide
+  | underlyingPrice => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : PriceType) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (PriceType × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : PriceType) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : PriceType) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : PriceType) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end PriceType
+
 /-- Seconds Message: 4 bytes -/
 structure SecondsMessage where
   second : BitVec 32
@@ -356,23 +466,23 @@ end TickSizeTableEntry
 /-- System Event Message: 5 bytes -/
 structure SystemEventMessage where
   timestampNanoseconds : BitVec 32
-  eventCode : Alpha 1
+  eventCode : EventCode
   deriving DecidableEq, Repr
 
 namespace SystemEventMessage
 
 def encode (message : SystemEventMessage) : List UInt8 :=
   encodeUInt 4 message.timestampNanoseconds
-    ++ (Alpha.encode message.eventCode)
+    ++ (EventCode.encode message.eventCode)
 
 def decode (bytes : List UInt8) : Option (SystemEventMessage × List UInt8) := do
   let (timestampNanoseconds, bytes) ← decodeUInt 4 bytes
-  let (eventCode, bytes) ← Alpha.decode 1 bytes
+  let (eventCode, bytes) ← EventCode.decode bytes
   pure ({ timestampNanoseconds, eventCode }, bytes)
 
 @[simp] theorem encode_length (message : SystemEventMessage) : (encode message).length = 5 := by
   unfold encode
-  simp only [List.length_append, encodeUInt_length, Alpha.encode_length]
+  simp only [List.length_append, encodeUInt_length, EventCode.encode_length]
 
 theorem encode_length_pos (message : SystemEventMessage) : (encode message).length > 0 := by
   rw [encode_length]
@@ -383,7 +493,7 @@ theorem encode_length_pos (message : SystemEventMessage) : (encode message).leng
   unfold decode encode
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [Alpha.decode_encode, some_bind]
+  rw [EventCode.decode_encode, some_bind]
   rfl
 
 end SystemEventMessage
@@ -591,7 +701,7 @@ end OpenInterestMessage
 /-- Price Message: 13 bytes -/
 structure PriceMessage where
   timestampNanoseconds : BitVec 32
-  priceType : Alpha 1
+  priceType : PriceType
   orderBookId : BitVec 32
   price : BitVec 32
   deriving DecidableEq, Repr
@@ -600,20 +710,20 @@ namespace PriceMessage
 
 def encode (message : PriceMessage) : List UInt8 :=
   encodeUInt 4 message.timestampNanoseconds
-    ++ (Alpha.encode message.priceType
+    ++ (PriceType.encode message.priceType
     ++ (encodeUInt 4 message.orderBookId
     ++ (encodeUInt 4 message.price)))
 
 def decode (bytes : List UInt8) : Option (PriceMessage × List UInt8) := do
   let (timestampNanoseconds, bytes) ← decodeUInt 4 bytes
-  let (priceType, bytes) ← Alpha.decode 1 bytes
+  let (priceType, bytes) ← PriceType.decode bytes
   let (orderBookId, bytes) ← decodeUInt 4 bytes
   let (price, bytes) ← decodeUInt 4 bytes
   pure ({ timestampNanoseconds, priceType, orderBookId, price }, bytes)
 
 @[simp] theorem encode_length (message : PriceMessage) : (encode message).length = 13 := by
   unfold encode
-  simp only [List.length_append, encodeUInt_length, Alpha.encode_length]
+  simp only [List.length_append, encodeUInt_length, PriceType.encode_length]
 
 theorem encode_length_pos (message : PriceMessage) : (encode message).length > 0 := by
   rw [encode_length]
@@ -624,7 +734,7 @@ theorem encode_length_pos (message : PriceMessage) : (encode message).length > 0
   unfold decode encode
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, PriceType.decode_encode, some_bind]
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only

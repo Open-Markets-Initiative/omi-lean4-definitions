@@ -3782,7 +3782,7 @@ end OrderResponse
 structure BulkLiquidityMessageResponse where
   clientMessageId : BitVec 32
   bulkOrderStatus : BulkOrderStatus
-  orderCount : BitVec 8
+  invalidOrderCount : BitVec 8
   orderAckTime : BitVec 64
   orderResponse : Bounded 1 OrderResponse
   deriving DecidableEq, Repr
@@ -3792,8 +3792,8 @@ namespace BulkLiquidityMessageResponse
 def encode (message : BulkLiquidityMessageResponse) : List UInt8 :=
   encodeUIntLE 4 message.clientMessageId
     ++ (BulkOrderStatus.encode message.bulkOrderStatus
-    ++ (encodeUInt 1 message.orderCount
     ++ (encodeUInt 1 (BitVec.ofNat (8 * 1) message.orderResponse.val.length)
+    ++ (encodeUInt 1 message.invalidOrderCount
     ++ (encodeUIntLE 8 message.orderAckTime
     ++ (encodeMany OrderResponse.encode message.orderResponse.val)))))
 
@@ -3803,9 +3803,9 @@ def decode (bytes : List UInt8) : Option (BulkLiquidityMessageResponse × List U
   let (orderCount, bytes) ← decodeUInt 1 bytes
   let (invalidOrderCount, bytes) ← decodeUInt 1 bytes
   let (orderAckTime, bytes) ← decodeUIntLE 8 bytes
-  let (orderResponse_, bytes) ← decodeMany OrderResponse.decode invalidOrderCount.toNat bytes
+  let (orderResponse_, bytes) ← decodeMany OrderResponse.decode orderCount.toNat bytes
   if fits_orderResponse : orderResponse_.length < 256 ^ 1 then
-    pure ({ clientMessageId, bulkOrderStatus, orderCount, orderAckTime, orderResponse := ⟨orderResponse_, fits_orderResponse⟩ }, bytes)
+    pure ({ clientMessageId, bulkOrderStatus, invalidOrderCount, orderAckTime, orderResponse := ⟨orderResponse_, fits_orderResponse⟩ }, bytes)
   else none
 
 theorem encode_length_pos (message : BulkLiquidityMessageResponse) : (encode message).length > 0 := by

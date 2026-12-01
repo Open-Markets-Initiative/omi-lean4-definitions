@@ -22,11 +22,346 @@ License: MIT No Attribution
 
 namespace Omi.NasdaqMrxoptionsSpreadtradefeedItchV21Udp
 
+/-- Event Code: one byte code -/
+def EventCode.codes : List UInt8 :=
+  [0x4F, 0x53, 0x51, 0x4E, 0x4C, 0x45, 0x43, 0x57]
+
+inductive EventCode where
+  | startOfMessages -- Start Of Messages
+  | startOfSystemHours -- Start Of System Hours
+  | startOfOpeningProcess -- Start Of Opening Process
+  | startOfNormalHoursClosingProcess -- Start Of Normal Hours Closing Process
+  | startOfLateHoursClosingProcess -- Start Of Late Hours Closing Process
+  | endOfSystemHours -- End Of System Hours
+  | endOfMessages -- End Of Messages
+  | endOfWcoEarlyClosing -- End Of Wco Early Closing
+  | unlisted (byte : { byte : UInt8 // byte ∉ EventCode.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace EventCode
+
+def toByte : EventCode → UInt8
+  | .startOfMessages => 0x4F
+  | .startOfSystemHours => 0x53
+  | .startOfOpeningProcess => 0x51
+  | .startOfNormalHoursClosingProcess => 0x4E
+  | .startOfLateHoursClosingProcess => 0x4C
+  | .endOfSystemHours => 0x45
+  | .endOfMessages => 0x43
+  | .endOfWcoEarlyClosing => 0x57
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : EventCode :=
+  if byte = 0x4F then .startOfMessages
+  else if byte = 0x53 then .startOfSystemHours
+  else if byte = 0x51 then .startOfOpeningProcess
+  else if byte = 0x4E then .startOfNormalHoursClosingProcess
+  else if byte = 0x4C then .startOfLateHoursClosingProcess
+  else if byte = 0x45 then .endOfSystemHours
+  else if byte = 0x43 then .endOfMessages
+  else .endOfWcoEarlyClosing
+
+def ofByte (byte : UInt8) : EventCode :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : EventCode) : ofByte value.toByte = value := by
+  cases value with
+  | startOfMessages => decide
+  | startOfSystemHours => decide
+  | startOfOpeningProcess => decide
+  | startOfNormalHoursClosingProcess => decide
+  | startOfLateHoursClosingProcess => decide
+  | endOfSystemHours => decide
+  | endOfMessages => decide
+  | endOfWcoEarlyClosing => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : EventCode) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (EventCode × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : EventCode) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : EventCode) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : EventCode) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end EventCode
+
+/-- Strategy Type: one byte code -/
+def StrategyType.codes : List UInt8 :=
+  [0x56, 0x54, 0x44, 0x53, 0x47, 0x43, 0x52, 0x41, 0x42, 0x46, 0x55]
+
+inductive StrategyType where
+  | verticalSpread -- Vertical Spread
+  | timeSpread -- Time Spread
+  | diagonalSpread -- Diagonal Spread
+  | straddle -- Straddle
+  | strangle -- Strangle
+  | combo -- Combo
+  | riskReversal -- Risk Reversal
+  | ratioSpread -- Ratio Spread
+  | boxSpread -- Box Spread
+  | butterflySpread -- Butterfly Spread
+  | custom -- Custom
+  | unlisted (byte : { byte : UInt8 // byte ∉ StrategyType.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace StrategyType
+
+def toByte : StrategyType → UInt8
+  | .verticalSpread => 0x56
+  | .timeSpread => 0x54
+  | .diagonalSpread => 0x44
+  | .straddle => 0x53
+  | .strangle => 0x47
+  | .combo => 0x43
+  | .riskReversal => 0x52
+  | .ratioSpread => 0x41
+  | .boxSpread => 0x42
+  | .butterflySpread => 0x46
+  | .custom => 0x55
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : StrategyType :=
+  if byte = 0x56 then .verticalSpread
+  else if byte = 0x54 then .timeSpread
+  else if byte = 0x44 then .diagonalSpread
+  else if byte = 0x53 then .straddle
+  else if byte = 0x47 then .strangle
+  else if byte = 0x43 then .combo
+  else if byte = 0x52 then .riskReversal
+  else if byte = 0x41 then .ratioSpread
+  else if byte = 0x42 then .boxSpread
+  else if byte = 0x46 then .butterflySpread
+  else .custom
+
+def ofByte (byte : UInt8) : StrategyType :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : StrategyType) : ofByte value.toByte = value := by
+  cases value with
+  | verticalSpread => decide
+  | timeSpread => decide
+  | diagonalSpread => decide
+  | straddle => decide
+  | strangle => decide
+  | combo => decide
+  | riskReversal => decide
+  | ratioSpread => decide
+  | boxSpread => decide
+  | butterflySpread => decide
+  | custom => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : StrategyType) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (StrategyType × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : StrategyType) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : StrategyType) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : StrategyType) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end StrategyType
+
+/-- Option Type: one byte code -/
+def OptionType.codes : List UInt8 :=
+  [0x43, 0x50, 0x20]
+
+inductive OptionType where
+  | callOption -- Call Option
+  | putOption -- Put Option
+  | stockLeg -- Stock Leg
+  | unlisted (byte : { byte : UInt8 // byte ∉ OptionType.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace OptionType
+
+def toByte : OptionType → UInt8
+  | .callOption => 0x43
+  | .putOption => 0x50
+  | .stockLeg => 0x20
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : OptionType :=
+  if byte = 0x43 then .callOption
+  else if byte = 0x50 then .putOption
+  else .stockLeg
+
+def ofByte (byte : UInt8) : OptionType :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : OptionType) : ofByte value.toByte = value := by
+  cases value with
+  | callOption => decide
+  | putOption => decide
+  | stockLeg => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : OptionType) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (OptionType × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : OptionType) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : OptionType) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : OptionType) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end OptionType
+
+/-- Side: one byte code -/
+def Side.codes : List UInt8 :=
+  [0x42, 0x53]
+
+inductive Side where
+  | buy -- Buy
+  | sell -- Sell
+  | unlisted (byte : { byte : UInt8 // byte ∉ Side.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace Side
+
+def toByte : Side → UInt8
+  | .buy => 0x42
+  | .sell => 0x53
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : Side :=
+  if byte = 0x42 then .buy
+  else .sell
+
+def ofByte (byte : UInt8) : Side :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : Side) : ofByte value.toByte = value := by
+  cases value with
+  | buy => decide
+  | sell => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : Side) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (Side × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : Side) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : Side) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : Side) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end Side
+
+/-- Current Trading State: one byte code -/
+def CurrentTradingState.codes : List UInt8 :=
+  [0x48, 0x54, 0x49, 0x4F, 0x52, 0x58]
+
+inductive CurrentTradingState where
+  | haltInEffect -- Halt In Effect
+  | continuousTrading -- Continuous Trading
+  | preOpen -- Pre Open
+  | openingAuction -- Opening Auction
+  | reOpening -- Re Opening
+  | closed -- Closed
+  | unlisted (byte : { byte : UInt8 // byte ∉ CurrentTradingState.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace CurrentTradingState
+
+def toByte : CurrentTradingState → UInt8
+  | .haltInEffect => 0x48
+  | .continuousTrading => 0x54
+  | .preOpen => 0x49
+  | .openingAuction => 0x4F
+  | .reOpening => 0x52
+  | .closed => 0x58
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : CurrentTradingState :=
+  if byte = 0x48 then .haltInEffect
+  else if byte = 0x54 then .continuousTrading
+  else if byte = 0x49 then .preOpen
+  else if byte = 0x4F then .openingAuction
+  else if byte = 0x52 then .reOpening
+  else .closed
+
+def ofByte (byte : UInt8) : CurrentTradingState :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : CurrentTradingState) : ofByte value.toByte = value := by
+  cases value with
+  | haltInEffect => decide
+  | continuousTrading => decide
+  | preOpen => decide
+  | openingAuction => decide
+  | reOpening => decide
+  | closed => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : CurrentTradingState) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (CurrentTradingState × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : CurrentTradingState) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : CurrentTradingState) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : CurrentTradingState) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end CurrentTradingState
+
 /-- System Event Message: 11 bytes -/
 structure SystemEventMessage where
   trackingNumber : BitVec 16
   timestamp : BitVec 64
-  eventCode : Alpha 1
+  eventCode : EventCode
   deriving DecidableEq, Repr
 
 namespace SystemEventMessage
@@ -34,17 +369,17 @@ namespace SystemEventMessage
 def encode (message : SystemEventMessage) : List UInt8 :=
   encodeUInt 2 message.trackingNumber
     ++ (encodeUInt 8 message.timestamp
-    ++ (Alpha.encode message.eventCode))
+    ++ (EventCode.encode message.eventCode))
 
 def decode (bytes : List UInt8) : Option (SystemEventMessage × List UInt8) := do
   let (trackingNumber, bytes) ← decodeUInt 2 bytes
   let (timestamp, bytes) ← decodeUInt 8 bytes
-  let (eventCode, bytes) ← Alpha.decode 1 bytes
+  let (eventCode, bytes) ← EventCode.decode bytes
   pure ({ trackingNumber, timestamp, eventCode }, bytes)
 
 @[simp] theorem encode_length (message : SystemEventMessage) : (encode message).length = 11 := by
   unfold encode
-  simp only [List.length_append, encodeUInt_length, Alpha.encode_length]
+  simp only [List.length_append, encodeUInt_length, EventCode.encode_length]
 
 theorem encode_length_pos (message : SystemEventMessage) : (encode message).length > 0 := by
   rw [encode_length]
@@ -57,7 +392,7 @@ theorem encode_length_pos (message : SystemEventMessage) : (encode message).leng
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [Alpha.decode_encode, some_bind]
+  rw [EventCode.decode_encode, some_bind]
   rfl
 
 end SystemEventMessage
@@ -70,8 +405,8 @@ structure LegInformation where
   expirationMonth : BitVec 8
   expirationDay : BitVec 8
   explicitStrikePrice : BitVec 32
-  optionType : Alpha 1
-  side : Alpha 1
+  optionType : OptionType
+  side : Side
   legRatio : BitVec 32
   deriving DecidableEq, Repr
 
@@ -84,8 +419,8 @@ def encode (message : LegInformation) : List UInt8 :=
     ++ (encodeUInt 1 message.expirationMonth
     ++ (encodeUInt 1 message.expirationDay
     ++ (encodeUInt 4 message.explicitStrikePrice
-    ++ (Alpha.encode message.optionType
-    ++ (Alpha.encode message.side
+    ++ (OptionType.encode message.optionType
+    ++ (Side.encode message.side
     ++ (encodeUInt 4 message.legRatio))))))))
 
 def decode (bytes : List UInt8) : Option (LegInformation × List UInt8) := do
@@ -95,14 +430,14 @@ def decode (bytes : List UInt8) : Option (LegInformation × List UInt8) := do
   let (expirationMonth, bytes) ← decodeUInt 1 bytes
   let (expirationDay, bytes) ← decodeUInt 1 bytes
   let (explicitStrikePrice, bytes) ← decodeUInt 4 bytes
-  let (optionType, bytes) ← Alpha.decode 1 bytes
-  let (side, bytes) ← Alpha.decode 1 bytes
+  let (optionType, bytes) ← OptionType.decode bytes
+  let (side, bytes) ← Side.decode bytes
   let (legRatio, bytes) ← decodeUInt 4 bytes
   pure ({ optionId, securitySymbol, expirationYear, expirationMonth, expirationDay, explicitStrikePrice, optionType, side, legRatio }, bytes)
 
 @[simp] theorem encode_length (message : LegInformation) : (encode message).length = 25 := by
   unfold encode
-  simp only [List.length_append, encodeUInt_length, Alpha.encode_length]
+  simp only [List.length_append, encodeUInt_length, Alpha.encode_length, OptionType.encode_length, Side.encode_length]
 
 theorem encode_length_pos (message : LegInformation) : (encode message).length > 0 := by
   rw [encode_length]
@@ -123,9 +458,9 @@ theorem encode_length_pos (message : LegInformation) : (encode message).length >
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, OptionType.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, Side.decode_encode, some_bind]
   dsimp only
   rw [decodeUInt_encodeUInt, some_bind]
   rfl
@@ -137,7 +472,7 @@ structure ComplexStrategyDirectoryMessage where
   trackingNumber : BitVec 16
   timestamp : BitVec 64
   strategyId : BitVec 32
-  strategyType : Alpha 1
+  strategyType : StrategyType
   underlyingSymbol : Alpha 13
   reserved16 : Alpha 16
   legInformation : Bounded 1 LegInformation
@@ -149,7 +484,7 @@ def encode (message : ComplexStrategyDirectoryMessage) : List UInt8 :=
   encodeUInt 2 message.trackingNumber
     ++ (encodeUInt 8 message.timestamp
     ++ (encodeUInt 4 message.strategyId
-    ++ (Alpha.encode message.strategyType
+    ++ (StrategyType.encode message.strategyType
     ++ (Alpha.encode message.underlyingSymbol
     ++ (Alpha.encode message.reserved16
     ++ (encodeUInt 1 (BitVec.ofNat (8 * 1) message.legInformation.val.length)
@@ -159,7 +494,7 @@ def decode (bytes : List UInt8) : Option (ComplexStrategyDirectoryMessage × Lis
   let (trackingNumber, bytes) ← decodeUInt 2 bytes
   let (timestamp, bytes) ← decodeUInt 8 bytes
   let (strategyId, bytes) ← decodeUInt 4 bytes
-  let (strategyType, bytes) ← Alpha.decode 1 bytes
+  let (strategyType, bytes) ← StrategyType.decode bytes
   let (underlyingSymbol, bytes) ← Alpha.decode 13 bytes
   let (reserved16, bytes) ← Alpha.decode 16 bytes
   let (numberOfLegs, bytes) ← decodeUInt 1 bytes
@@ -177,7 +512,7 @@ theorem encode_length_pos (message : ComplexStrategyDirectoryMessage) : (encode 
 theorem encode_length_le (message : ComplexStrategyDirectoryMessage) : (encode message).length ≤ 6420 := by
   have bound_legInformation := message.legInformation.length_lt
   unfold encode
-  simp only [List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, encodeMany_length_const LegInformation.encode 25 LegInformation.encode_length]
+  simp only [List.length_append, ← Nat.add_assoc, encodeUInt_length, StrategyType.encode_length, Alpha.encode_length, encodeMany_length_const LegInformation.encode 25 LegInformation.encode_length]
   omega
 
 @[simp] theorem decode_encode (message : ComplexStrategyDirectoryMessage) (rest : List UInt8) :
@@ -189,7 +524,7 @@ theorem encode_length_le (message : ComplexStrategyDirectoryMessage) : (encode m
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, StrategyType.decode_encode, some_bind]
   dsimp only
   rw [List.append_assoc, Alpha.decode_encode, some_bind]
   dsimp only
@@ -209,7 +544,7 @@ structure StrategyTradingActionMessage where
   trackingNumber : BitVec 16
   timestamp : BitVec 64
   strategyId : BitVec 32
-  currentTradingState : Alpha 1
+  currentTradingState : CurrentTradingState
   deriving DecidableEq, Repr
 
 namespace StrategyTradingActionMessage
@@ -218,18 +553,18 @@ def encode (message : StrategyTradingActionMessage) : List UInt8 :=
   encodeUInt 2 message.trackingNumber
     ++ (encodeUInt 8 message.timestamp
     ++ (encodeUInt 4 message.strategyId
-    ++ (Alpha.encode message.currentTradingState)))
+    ++ (CurrentTradingState.encode message.currentTradingState)))
 
 def decode (bytes : List UInt8) : Option (StrategyTradingActionMessage × List UInt8) := do
   let (trackingNumber, bytes) ← decodeUInt 2 bytes
   let (timestamp, bytes) ← decodeUInt 8 bytes
   let (strategyId, bytes) ← decodeUInt 4 bytes
-  let (currentTradingState, bytes) ← Alpha.decode 1 bytes
+  let (currentTradingState, bytes) ← CurrentTradingState.decode bytes
   pure ({ trackingNumber, timestamp, strategyId, currentTradingState }, bytes)
 
 @[simp] theorem encode_length (message : StrategyTradingActionMessage) : (encode message).length = 15 := by
   unfold encode
-  simp only [List.length_append, encodeUInt_length, Alpha.encode_length]
+  simp only [List.length_append, encodeUInt_length, CurrentTradingState.encode_length]
 
 theorem encode_length_pos (message : StrategyTradingActionMessage) : (encode message).length > 0 := by
   rw [encode_length]
@@ -244,7 +579,7 @@ theorem encode_length_pos (message : StrategyTradingActionMessage) : (encode mes
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [Alpha.decode_encode, some_bind]
+  rw [CurrentTradingState.decode_encode, some_bind]
   rfl
 
 end StrategyTradingActionMessage

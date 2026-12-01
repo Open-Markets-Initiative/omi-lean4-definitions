@@ -3648,7 +3648,7 @@ structure QuoteBlockReplyMessage where
   messageId : BitVec 64
   sentTimestamp : BitVec 64
   blockStatusCode : BlockStatusCode
-  quoteCount : BitVec 16
+  validQuoteCount : BitVec 16
   quoteResponses : Bounded 2 QuoteResponses
   deriving DecidableEq, Repr
 
@@ -3659,8 +3659,8 @@ def encode (message : QuoteBlockReplyMessage) : List UInt8 :=
     ++ (encodeUInt 8 message.messageId
     ++ (encodeUInt 8 message.sentTimestamp
     ++ (BlockStatusCode.encode message.blockStatusCode
-    ++ (encodeUInt 2 message.quoteCount
     ++ (encodeUInt 2 (BitVec.ofNat (8 * 2) message.quoteResponses.val.length)
+    ++ (encodeUInt 2 message.validQuoteCount
     ++ (encodeMany QuoteResponses.encode message.quoteResponses.val))))))
 
 def decode (bytes : List UInt8) : Option (QuoteBlockReplyMessage × List UInt8) := do
@@ -3670,9 +3670,9 @@ def decode (bytes : List UInt8) : Option (QuoteBlockReplyMessage × List UInt8) 
   let (blockStatusCode, bytes) ← BlockStatusCode.decode bytes
   let (quoteCount, bytes) ← decodeUInt 2 bytes
   let (validQuoteCount, bytes) ← decodeUInt 2 bytes
-  let (quoteResponses_, bytes) ← decodeMany QuoteResponses.decode validQuoteCount.toNat bytes
+  let (quoteResponses_, bytes) ← decodeMany QuoteResponses.decode quoteCount.toNat bytes
   if fits_quoteResponses : quoteResponses_.length < 256 ^ 2 then
-    pure ({ badge, messageId, sentTimestamp, blockStatusCode, quoteCount, quoteResponses := ⟨quoteResponses_, fits_quoteResponses⟩ }, bytes)
+    pure ({ badge, messageId, sentTimestamp, blockStatusCode, validQuoteCount, quoteResponses := ⟨quoteResponses_, fits_quoteResponses⟩ }, bytes)
   else none
 
 theorem encode_length_pos (message : QuoteBlockReplyMessage) : (encode message).length > 0 := by
@@ -3760,7 +3760,7 @@ structure DetailedQuoteBlockReplyMessage where
   messageId : BitVec 64
   sentTimestamp : BitVec 64
   blockStatusCode : BlockStatusCode
-  quoteCount : BitVec 16
+  validQuoteCount : BitVec 16
   detailedQuoteResponses : Bounded 2 DetailedQuoteResponses
   deriving DecidableEq, Repr
 
@@ -3771,8 +3771,8 @@ def encode (message : DetailedQuoteBlockReplyMessage) : List UInt8 :=
     ++ (encodeUInt 8 message.messageId
     ++ (encodeUInt 8 message.sentTimestamp
     ++ (BlockStatusCode.encode message.blockStatusCode
-    ++ (encodeUInt 2 message.quoteCount
     ++ (encodeUInt 2 (BitVec.ofNat (8 * 2) message.detailedQuoteResponses.val.length)
+    ++ (encodeUInt 2 message.validQuoteCount
     ++ (encodeMany DetailedQuoteResponses.encode message.detailedQuoteResponses.val))))))
 
 def decode (bytes : List UInt8) : Option (DetailedQuoteBlockReplyMessage × List UInt8) := do
@@ -3782,9 +3782,9 @@ def decode (bytes : List UInt8) : Option (DetailedQuoteBlockReplyMessage × List
   let (blockStatusCode, bytes) ← BlockStatusCode.decode bytes
   let (quoteCount, bytes) ← decodeUInt 2 bytes
   let (validQuoteCount, bytes) ← decodeUInt 2 bytes
-  let (detailedQuoteResponses_, bytes) ← decodeMany DetailedQuoteResponses.decode validQuoteCount.toNat bytes
+  let (detailedQuoteResponses_, bytes) ← decodeMany DetailedQuoteResponses.decode quoteCount.toNat bytes
   if fits_detailedQuoteResponses : detailedQuoteResponses_.length < 256 ^ 2 then
-    pure ({ badge, messageId, sentTimestamp, blockStatusCode, quoteCount, detailedQuoteResponses := ⟨detailedQuoteResponses_, fits_detailedQuoteResponses⟩ }, bytes)
+    pure ({ badge, messageId, sentTimestamp, blockStatusCode, validQuoteCount, detailedQuoteResponses := ⟨detailedQuoteResponses_, fits_detailedQuoteResponses⟩ }, bytes)
   else none
 
 theorem encode_length_pos (message : DetailedQuoteBlockReplyMessage) : (encode message).length > 0 := by

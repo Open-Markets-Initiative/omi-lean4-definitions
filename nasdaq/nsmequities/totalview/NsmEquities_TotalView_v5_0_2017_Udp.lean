@@ -2326,7 +2326,7 @@ structure OrderCancelMessage where
   trackingNumber : BitVec 16
   timestamp : BitVec 48
   orderReferenceNumber : BitVec 64
-  canceledShares : BitVec 32
+  cancelledShares : BitVec 32
   deriving DecidableEq, Repr
 
 namespace OrderCancelMessage
@@ -2336,15 +2336,15 @@ def encode (message : OrderCancelMessage) : List UInt8 :=
     ++ (encodeUInt 2 message.trackingNumber
     ++ (encodeUInt 6 message.timestamp
     ++ (encodeUInt 8 message.orderReferenceNumber
-    ++ (encodeUInt 4 message.canceledShares))))
+    ++ (encodeUInt 4 message.cancelledShares))))
 
 def decode (bytes : List UInt8) : Option (OrderCancelMessage × List UInt8) := do
   let (stockLocate, bytes) ← decodeUInt 2 bytes
   let (trackingNumber, bytes) ← decodeUInt 2 bytes
   let (timestamp, bytes) ← decodeUInt 6 bytes
   let (orderReferenceNumber, bytes) ← decodeUInt 8 bytes
-  let (canceledShares, bytes) ← decodeUInt 4 bytes
-  pure ({ stockLocate, trackingNumber, timestamp, orderReferenceNumber, canceledShares }, bytes)
+  let (cancelledShares, bytes) ← decodeUInt 4 bytes
+  pure ({ stockLocate, trackingNumber, timestamp, orderReferenceNumber, cancelledShares }, bytes)
 
 @[simp] theorem encode_length (message : OrderCancelMessage) : (encode message).length = 22 := by
   unfold encode

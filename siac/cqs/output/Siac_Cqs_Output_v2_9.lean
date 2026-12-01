@@ -2696,7 +2696,7 @@ theorem encode_length_le (message : MarketStatusMessage) : (encode message).leng
 
 end MarketStatusMessage
 
-/-- Auction Status Message: 63 bytes -/
+/-- Auction Status Message: 124 bytes -/
 structure AuctionStatusMessage where
   participantId : ParticipantId
   participantTimestamp : ParticipantTimestamp
@@ -2712,7 +2712,7 @@ structure AuctionStatusMessage where
   shortSaleRestrictionIndicator : ShortSaleRestrictionIndicator
   primaryListingMarketParticipantId : PrimaryListingMarketParticipantId
   financialStatusIndicator : FinancialStatusIndicator
-  future : Alpha 1
+  reserved62 : Alpha 62
   deriving DecidableEq, Repr
 
 namespace AuctionStatusMessage
@@ -2732,7 +2732,7 @@ def encode (message : AuctionStatusMessage) : List UInt8 :=
     ++ (ShortSaleRestrictionIndicator.encode message.shortSaleRestrictionIndicator
     ++ (PrimaryListingMarketParticipantId.encode message.primaryListingMarketParticipantId
     ++ (FinancialStatusIndicator.encode message.financialStatusIndicator
-    ++ (Alpha.encode message.future))))))))))))))
+    ++ (Alpha.encode message.reserved62))))))))))))))
 
 def decode (bytes : List UInt8) : Option (AuctionStatusMessage × List UInt8) := do
   let (participantId, bytes) ← ParticipantId.decode bytes
@@ -2749,10 +2749,10 @@ def decode (bytes : List UInt8) : Option (AuctionStatusMessage × List UInt8) :=
   let (shortSaleRestrictionIndicator, bytes) ← ShortSaleRestrictionIndicator.decode bytes
   let (primaryListingMarketParticipantId, bytes) ← PrimaryListingMarketParticipantId.decode bytes
   let (financialStatusIndicator, bytes) ← FinancialStatusIndicator.decode bytes
-  let (future, bytes) ← Alpha.decode 1 bytes
-  pure ({ participantId, participantTimestamp, messageId, transactionId, participantReferenceNumber, securitySymbolLong, instrumentType, auctionCollarReferencePrice, auctionCollarUpperThresholdPrice, auctionCollarLowerThresholdPrice, numberOfExtensions, shortSaleRestrictionIndicator, primaryListingMarketParticipantId, financialStatusIndicator, future }, bytes)
+  let (reserved62, bytes) ← Alpha.decode 62 bytes
+  pure ({ participantId, participantTimestamp, messageId, transactionId, participantReferenceNumber, securitySymbolLong, instrumentType, auctionCollarReferencePrice, auctionCollarUpperThresholdPrice, auctionCollarLowerThresholdPrice, numberOfExtensions, shortSaleRestrictionIndicator, primaryListingMarketParticipantId, financialStatusIndicator, reserved62 }, bytes)
 
-@[simp] theorem encode_length (message : AuctionStatusMessage) : (encode message).length = 63 := by
+@[simp] theorem encode_length (message : AuctionStatusMessage) : (encode message).length = 124 := by
   unfold encode
   simp only [List.length_append, ParticipantId.encode_length, ParticipantTimestamp.encode_length, encodeUInt_length, Alpha.encode_length, InstrumentType.encode_length, ShortSaleRestrictionIndicator.encode_length, PrimaryListingMarketParticipantId.encode_length, FinancialStatusIndicator.encode_length]
 

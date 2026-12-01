@@ -152,6 +152,57 @@ theorem encode_length_pos (value : TradingStatus) : (encode value).length > 0 :=
 
 end TradingStatus
 
+/-- Side: one byte code -/
+def Side.codes : List UInt8 :=
+  [0x42, 0x53]
+
+inductive Side where
+  | buyOrder -- Buy Order
+  | sellOrder -- Sell Order
+  | unlisted (byte : { byte : UInt8 // byte ∉ Side.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace Side
+
+def toByte : Side → UInt8
+  | .buyOrder => 0x42
+  | .sellOrder => 0x53
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : Side :=
+  if byte = 0x42 then .buyOrder
+  else .sellOrder
+
+def ofByte (byte : UInt8) : Side :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : Side) : ofByte value.toByte = value := by
+  cases value with
+  | buyOrder => decide
+  | sellOrder => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : Side) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (Side × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : Side) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : Side) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : Side) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end Side
+
 /-- Auction Type: one byte code -/
 def AuctionType.codes : List UInt8 :=
   [0x4C]
@@ -296,6 +347,61 @@ theorem encode_length_pos (value : AuctionInfo) : (encode value).length > 0 := b
   simp [decode, encode, ofByte_toByte]
 
 end AuctionInfo
+
+/-- Trade Summary Side: one byte code -/
+def TradeSummarySide.codes : List UInt8 :=
+  [0x20, 0x42, 0x53]
+
+inductive TradeSummarySide where
+  | noSideOnlyHiddenQuantityExecuted -- No Side Only Hidden Quantity Executed
+  | buySide -- Buy Side
+  | sellSide -- Sell Side
+  | unlisted (byte : { byte : UInt8 // byte ∉ TradeSummarySide.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace TradeSummarySide
+
+def toByte : TradeSummarySide → UInt8
+  | .noSideOnlyHiddenQuantityExecuted => 0x20
+  | .buySide => 0x42
+  | .sellSide => 0x53
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : TradeSummarySide :=
+  if byte = 0x20 then .noSideOnlyHiddenQuantityExecuted
+  else if byte = 0x42 then .buySide
+  else .sellSide
+
+def ofByte (byte : UInt8) : TradeSummarySide :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : TradeSummarySide) : ofByte value.toByte = value := by
+  cases value with
+  | noSideOnlyHiddenQuantityExecuted => decide
+  | buySide => decide
+  | sellSide => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : TradeSummarySide) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (TradeSummarySide × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : TradeSummarySide) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : TradeSummarySide) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : TradeSummarySide) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end TradeSummarySide
 
 /-- System Event Message: 11 bytes -/
 structure SystemEventMessage where
@@ -531,7 +637,7 @@ end InstrumentStatusMessage
 structure AddOrderIncrementalMessage where
   timestamp : BitVec 64
   orderId : BitVec 64
-  side : Alpha 1
+  side : Side
   size : BitVec 64
   instrument : BitVec 64
   price : BitVec 64
@@ -548,7 +654,7 @@ namespace AddOrderIncrementalMessage
 def encode (message : AddOrderIncrementalMessage) : List UInt8 :=
   encodeUIntLE 8 message.timestamp
     ++ (encodeUIntLE 8 message.orderId
-    ++ (Alpha.encode message.side
+    ++ (Side.encode message.side
     ++ (encodeUIntLE 8 message.size
     ++ (encodeUIntLE 8 message.instrument
     ++ (encodeUIntLE 8 message.price
@@ -562,7 +668,7 @@ def encode (message : AddOrderIncrementalMessage) : List UInt8 :=
 def decode (bytes : List UInt8) : Option (AddOrderIncrementalMessage × List UInt8) := do
   let (timestamp, bytes) ← decodeUIntLE 8 bytes
   let (orderId, bytes) ← decodeUIntLE 8 bytes
-  let (side, bytes) ← Alpha.decode 1 bytes
+  let (side, bytes) ← Side.decode bytes
   let (size, bytes) ← decodeUIntLE 8 bytes
   let (instrument, bytes) ← decodeUIntLE 8 bytes
   let (price, bytes) ← decodeUIntLE 8 bytes
@@ -576,7 +682,7 @@ def decode (bytes : List UInt8) : Option (AddOrderIncrementalMessage × List UIn
 
 @[simp] theorem encode_length (message : AddOrderIncrementalMessage) : (encode message).length = 74 := by
   unfold encode
-  simp only [List.length_append, encodeUIntLE_length, Alpha.encode_length, encodeUInt_length]
+  simp only [List.length_append, encodeUIntLE_length, Side.encode_length, encodeUInt_length, Alpha.encode_length]
 
 theorem encode_length_pos (message : AddOrderIncrementalMessage) : (encode message).length > 0 := by
   rw [encode_length]
@@ -589,7 +695,7 @@ theorem encode_length_pos (message : AddOrderIncrementalMessage) : (encode messa
   dsimp only
   rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, Side.decode_encode, some_bind]
   dsimp only
   rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
@@ -617,7 +723,7 @@ structure OrderModifyMessage where
   timestamp : BitVec 64
   orderId : BitVec 64
   instrument : BitVec 64
-  side : Alpha 1
+  side : Side
   orderModifyFlags : BitVec 8
   orderBookType : BitVec 8
   newQuantity : BitVec 64
@@ -635,7 +741,7 @@ def encode (message : OrderModifyMessage) : List UInt8 :=
   encodeUIntLE 8 message.timestamp
     ++ (encodeUIntLE 8 message.orderId
     ++ (encodeUIntLE 8 message.instrument
-    ++ (Alpha.encode message.side
+    ++ (Side.encode message.side
     ++ (encodeUIntLE 1 message.orderModifyFlags
     ++ (encodeUInt 1 message.orderBookType
     ++ (encodeUIntLE 8 message.newQuantity
@@ -650,7 +756,7 @@ def decode (bytes : List UInt8) : Option (OrderModifyMessage × List UInt8) := d
   let (timestamp, bytes) ← decodeUIntLE 8 bytes
   let (orderId, bytes) ← decodeUIntLE 8 bytes
   let (instrument, bytes) ← decodeUIntLE 8 bytes
-  let (side, bytes) ← Alpha.decode 1 bytes
+  let (side, bytes) ← Side.decode bytes
   let (orderModifyFlags, bytes) ← decodeUIntLE 1 bytes
   let (orderBookType, bytes) ← decodeUInt 1 bytes
   let (newQuantity, bytes) ← decodeUIntLE 8 bytes
@@ -664,7 +770,7 @@ def decode (bytes : List UInt8) : Option (OrderModifyMessage × List UInt8) := d
 
 @[simp] theorem encode_length (message : OrderModifyMessage) : (encode message).length = 77 := by
   unfold encode
-  simp only [List.length_append, encodeUIntLE_length, Alpha.encode_length, encodeUInt_length]
+  simp only [List.length_append, encodeUIntLE_length, Side.encode_length, encodeUInt_length, Alpha.encode_length]
 
 theorem encode_length_pos (message : OrderModifyMessage) : (encode message).length > 0 := by
   rw [encode_length]
@@ -679,7 +785,7 @@ theorem encode_length_pos (message : OrderModifyMessage) : (encode message).leng
   dsimp only
   rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, Side.decode_encode, some_bind]
   dsimp only
   rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
@@ -707,7 +813,7 @@ structure OrderDeleteMessage where
   timestamp : BitVec 64
   orderId : BitVec 64
   instrument : BitVec 64
-  side : Alpha 1
+  side : Side
   orderBookType : BitVec 8
   sourceVenue : BitVec 16
   previousPrice : BitVec 64
@@ -721,7 +827,7 @@ def encode (message : OrderDeleteMessage) : List UInt8 :=
   encodeUIntLE 8 message.timestamp
     ++ (encodeUIntLE 8 message.orderId
     ++ (encodeUIntLE 8 message.instrument
-    ++ (Alpha.encode message.side
+    ++ (Side.encode message.side
     ++ (encodeUInt 1 message.orderBookType
     ++ (encodeUIntLE 2 message.sourceVenue
     ++ (encodeUIntLE 8 message.previousPrice
@@ -732,7 +838,7 @@ def decode (bytes : List UInt8) : Option (OrderDeleteMessage × List UInt8) := d
   let (timestamp, bytes) ← decodeUIntLE 8 bytes
   let (orderId, bytes) ← decodeUIntLE 8 bytes
   let (instrument, bytes) ← decodeUIntLE 8 bytes
-  let (side, bytes) ← Alpha.decode 1 bytes
+  let (side, bytes) ← Side.decode bytes
   let (orderBookType, bytes) ← decodeUInt 1 bytes
   let (sourceVenue, bytes) ← decodeUIntLE 2 bytes
   let (previousPrice, bytes) ← decodeUIntLE 8 bytes
@@ -742,7 +848,7 @@ def decode (bytes : List UInt8) : Option (OrderDeleteMessage × List UInt8) := d
 
 @[simp] theorem encode_length (message : OrderDeleteMessage) : (encode message).length = 52 := by
   unfold encode
-  simp only [List.length_append, encodeUIntLE_length, Alpha.encode_length, encodeUInt_length]
+  simp only [List.length_append, encodeUIntLE_length, Side.encode_length, encodeUInt_length]
 
 theorem encode_length_pos (message : OrderDeleteMessage) : (encode message).length > 0 := by
   rw [encode_length]
@@ -757,7 +863,7 @@ theorem encode_length_pos (message : OrderDeleteMessage) : (encode message).leng
   dsimp only
   rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, Side.decode_encode, some_bind]
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
@@ -1152,7 +1258,7 @@ structure TradeSummaryMessage where
   totalExecutedQuantity : BitVec 64
   totalHiddenExecutedQuantity : BitVec 64
   deletedOrderQuantity : BitVec 64
-  side : Alpha 1
+  tradeSummarySide : TradeSummarySide
   bestBidSize : BitVec 64
   bestBidPrice : BitVec 64
   bestOfferSize : BitVec 64
@@ -1170,7 +1276,7 @@ def encode (message : TradeSummaryMessage) : List UInt8 :=
     ++ (encodeUIntLE 8 message.totalExecutedQuantity
     ++ (encodeUIntLE 8 message.totalHiddenExecutedQuantity
     ++ (encodeUIntLE 8 message.deletedOrderQuantity
-    ++ (Alpha.encode message.side
+    ++ (TradeSummarySide.encode message.tradeSummarySide
     ++ (encodeUIntLE 8 message.bestBidSize
     ++ (encodeUIntLE 8 message.bestBidPrice
     ++ (encodeUIntLE 8 message.bestOfferSize
@@ -1185,16 +1291,16 @@ def decode (bytes : List UInt8) : Option (TradeSummaryMessage × List UInt8) := 
   let (totalExecutedQuantity, bytes) ← decodeUIntLE 8 bytes
   let (totalHiddenExecutedQuantity, bytes) ← decodeUIntLE 8 bytes
   let (deletedOrderQuantity, bytes) ← decodeUIntLE 8 bytes
-  let (side, bytes) ← Alpha.decode 1 bytes
+  let (tradeSummarySide, bytes) ← TradeSummarySide.decode bytes
   let (bestBidSize, bytes) ← decodeUIntLE 8 bytes
   let (bestBidPrice, bytes) ← decodeUIntLE 8 bytes
   let (bestOfferSize, bytes) ← decodeUIntLE 8 bytes
   let (bestOfferPrice, bytes) ← decodeUIntLE 8 bytes
-  pure ({ timestamp, instrument, sourceVenue, transactionTime, farPrice, totalExecutedQuantity, totalHiddenExecutedQuantity, deletedOrderQuantity, side, bestBidSize, bestBidPrice, bestOfferSize, bestOfferPrice }, bytes)
+  pure ({ timestamp, instrument, sourceVenue, transactionTime, farPrice, totalExecutedQuantity, totalHiddenExecutedQuantity, deletedOrderQuantity, tradeSummarySide, bestBidSize, bestBidPrice, bestOfferSize, bestOfferPrice }, bytes)
 
 @[simp] theorem encode_length (message : TradeSummaryMessage) : (encode message).length = 91 := by
   unfold encode
-  simp only [List.length_append, encodeUIntLE_length, Alpha.encode_length]
+  simp only [List.length_append, encodeUIntLE_length, TradeSummarySide.encode_length]
 
 theorem encode_length_pos (message : TradeSummaryMessage) : (encode message).length > 0 := by
   rw [encode_length]
@@ -1219,7 +1325,7 @@ theorem encode_length_pos (message : TradeSummaryMessage) : (encode message).len
   dsimp only
   rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, TradeSummarySide.decode_encode, some_bind]
   dsimp only
   rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only

@@ -1013,6 +1013,105 @@ theorem encode_length_pos (value : CustIndicator) : (encode value).length > 0 :=
 
 end CustIndicator
 
+/-- Trade Cond 1: one byte code -/
+def TradeCond1.codes : List UInt8 :=
+  [0x61, 0x63, 0x65, 0x49, 0x53, 0x44, 0x66, 0x67, 0x68, 0x69, 0x6A, 0x6D, 0x70, 0x73]
+
+inductive TradeCond1 where
+  | outrightSeriesOrderquoteTradingElectronicallyWithAOutrightSeriesCubeExposedOrderOrOutrightSeriesCubeExposedOrderTradingElectronicallyWithOutrightSeries -- Outright Series Order/Quote Trading Electronically With A Outright Series CUBE Exposed Order Or Outright Series CUBE Exposed Order Trading Electronically With Outright Series
+  | tradingOfAOutrightSeriesQccOrder -- Trading Of A Outright Series QCC Order
+  | outrightSeriesFloorTrade -- Outright Series Floor Trade
+  | allOutrightSeriesElectronicTradesExcludingAwayMarketExecutionsThatWereNotPartOfCertainTransactions -- All Outright Series Electronic Trades Excluding Away Market Executions That Were Not Part Of Certain Transactions
+  | allOutrightSeriesTradesGeneratedAsPartOfAnIntermarketSweepOrder -- All Outright Series Trades Generated As Part Of An Intermarket Sweep Order
+  | anyOfTheAbovePublishedAfter90SecondsOfOccurring -- Any Of The Above Published After 90 Seconds Of Occurring
+  | complexOrderTradesThatWereNotPartOfCertainTransactions -- Complex Order Trades That Were Not Part Of Certain Transactions
+  | complexOrderTradingElectronicallyWithAComplexCubeExposedOrderOrComplexCubeExposedOrderTradingElectronicallyWithComplexCubeCoveredOrder -- Complex Order Trading Electronically With A Complex CUBE Exposed Order Or Complex CUBE Exposed Order Trading Electronically With Complex CUBE Covered Order
+  | tradingOfAComplexQccOrder -- Trading Of A Complex QCC Order
+  | complexOrderToComplexOrderFloorTrade -- Complex Order To Complex Order Floor Trade
+  | complexOrderTradingElectronicallyWithTheOutrightSeriesOrdersquotes -- Complex Order Trading Electronically With The Outright Series Orders/Quotes
+  | complexOrderToOutrightSeriesOrderFloorTrade -- Complex Order To Outright Series Order Floor Trade
+  | complexOrderWithStockToComplexOrderWithStockFloorTrade -- Complex Order With Stock To Complex Order With Stock Floor Trade
+  | complexOrderWithStockToOutrightSeriesOrderFloorTrade -- Complex Order With Stock To Outright Series Order Floor Trade
+  | unlisted (byte : { byte : UInt8 // byte ∉ TradeCond1.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace TradeCond1
+
+def toByte : TradeCond1 → UInt8
+  | .outrightSeriesOrderquoteTradingElectronicallyWithAOutrightSeriesCubeExposedOrderOrOutrightSeriesCubeExposedOrderTradingElectronicallyWithOutrightSeries => 0x61
+  | .tradingOfAOutrightSeriesQccOrder => 0x63
+  | .outrightSeriesFloorTrade => 0x65
+  | .allOutrightSeriesElectronicTradesExcludingAwayMarketExecutionsThatWereNotPartOfCertainTransactions => 0x49
+  | .allOutrightSeriesTradesGeneratedAsPartOfAnIntermarketSweepOrder => 0x53
+  | .anyOfTheAbovePublishedAfter90SecondsOfOccurring => 0x44
+  | .complexOrderTradesThatWereNotPartOfCertainTransactions => 0x66
+  | .complexOrderTradingElectronicallyWithAComplexCubeExposedOrderOrComplexCubeExposedOrderTradingElectronicallyWithComplexCubeCoveredOrder => 0x67
+  | .tradingOfAComplexQccOrder => 0x68
+  | .complexOrderToComplexOrderFloorTrade => 0x69
+  | .complexOrderTradingElectronicallyWithTheOutrightSeriesOrdersquotes => 0x6A
+  | .complexOrderToOutrightSeriesOrderFloorTrade => 0x6D
+  | .complexOrderWithStockToComplexOrderWithStockFloorTrade => 0x70
+  | .complexOrderWithStockToOutrightSeriesOrderFloorTrade => 0x73
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : TradeCond1 :=
+  if byte = 0x61 then .outrightSeriesOrderquoteTradingElectronicallyWithAOutrightSeriesCubeExposedOrderOrOutrightSeriesCubeExposedOrderTradingElectronicallyWithOutrightSeries
+  else if byte = 0x63 then .tradingOfAOutrightSeriesQccOrder
+  else if byte = 0x65 then .outrightSeriesFloorTrade
+  else if byte = 0x49 then .allOutrightSeriesElectronicTradesExcludingAwayMarketExecutionsThatWereNotPartOfCertainTransactions
+  else if byte = 0x53 then .allOutrightSeriesTradesGeneratedAsPartOfAnIntermarketSweepOrder
+  else if byte = 0x44 then .anyOfTheAbovePublishedAfter90SecondsOfOccurring
+  else if byte = 0x66 then .complexOrderTradesThatWereNotPartOfCertainTransactions
+  else if byte = 0x67 then .complexOrderTradingElectronicallyWithAComplexCubeExposedOrderOrComplexCubeExposedOrderTradingElectronicallyWithComplexCubeCoveredOrder
+  else if byte = 0x68 then .tradingOfAComplexQccOrder
+  else if byte = 0x69 then .complexOrderToComplexOrderFloorTrade
+  else if byte = 0x6A then .complexOrderTradingElectronicallyWithTheOutrightSeriesOrdersquotes
+  else if byte = 0x6D then .complexOrderToOutrightSeriesOrderFloorTrade
+  else if byte = 0x70 then .complexOrderWithStockToComplexOrderWithStockFloorTrade
+  else .complexOrderWithStockToOutrightSeriesOrderFloorTrade
+
+def ofByte (byte : UInt8) : TradeCond1 :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : TradeCond1) : ofByte value.toByte = value := by
+  cases value with
+  | outrightSeriesOrderquoteTradingElectronicallyWithAOutrightSeriesCubeExposedOrderOrOutrightSeriesCubeExposedOrderTradingElectronicallyWithOutrightSeries => decide
+  | tradingOfAOutrightSeriesQccOrder => decide
+  | outrightSeriesFloorTrade => decide
+  | allOutrightSeriesElectronicTradesExcludingAwayMarketExecutionsThatWereNotPartOfCertainTransactions => decide
+  | allOutrightSeriesTradesGeneratedAsPartOfAnIntermarketSweepOrder => decide
+  | anyOfTheAbovePublishedAfter90SecondsOfOccurring => decide
+  | complexOrderTradesThatWereNotPartOfCertainTransactions => decide
+  | complexOrderTradingElectronicallyWithAComplexCubeExposedOrderOrComplexCubeExposedOrderTradingElectronicallyWithComplexCubeCoveredOrder => decide
+  | tradingOfAComplexQccOrder => decide
+  | complexOrderToComplexOrderFloorTrade => decide
+  | complexOrderTradingElectronicallyWithTheOutrightSeriesOrdersquotes => decide
+  | complexOrderToOutrightSeriesOrderFloorTrade => decide
+  | complexOrderWithStockToComplexOrderWithStockFloorTrade => decide
+  | complexOrderWithStockToOutrightSeriesOrderFloorTrade => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : TradeCond1) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (TradeCond1 × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : TradeCond1) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : TradeCond1) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : TradeCond1) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end TradeCond1
+
 /-- Auction Type: one byte code -/
 def AuctionType.codes : List UInt8 :=
   [0x4D, 0x48]
@@ -1299,105 +1398,6 @@ theorem encode_length_pos (value : RfqStatus) : (encode value).length > 0 := by
   simp [decode, encode, ofByte_toByte]
 
 end RfqStatus
-
-/-- Trade Cond 1: one byte code -/
-def TradeCond1.codes : List UInt8 :=
-  [0x61, 0x63, 0x65, 0x49, 0x53, 0x44, 0x66, 0x67, 0x68, 0x69, 0x6A, 0x6D, 0x70, 0x73]
-
-inductive TradeCond1 where
-  | outrightSeriesOrderquoteTradingElectronicallyWithAOutrightSeriesCubeExposedOrderOrOutrightSeriesCubeExposedOrderTradingElectronicallyWithOutrightSeries -- Outright Series Order/Quote Trading Electronically With A Outright Series CUBE Exposed Order Or Outright Series CUBE Exposed Order Trading Electronically With Outright Series
-  | tradingOfAOutrightSeriesQccOrder -- Trading Of A Outright Series QCC Order
-  | outrightSeriesFloorTrade -- Outright Series Floor Trade
-  | allOutrightSeriesElectronicTradesExcludingAwayMarketExecutionsThatWereNotPartOfCertainTransactions -- All Outright Series Electronic Trades Excluding Away Market Executions That Were Not Part Of Certain Transactions
-  | allOutrightSeriesTradesGeneratedAsPartOfAnIntermarketSweepOrder -- All Outright Series Trades Generated As Part Of An Intermarket Sweep Order
-  | anyOfTheAbovePublishedAfter90SecondsOfOccurring -- Any Of The Above Published After 90 Seconds Of Occurring
-  | complexOrderTradesThatWereNotPartOfCertainTransactions -- Complex Order Trades That Were Not Part Of Certain Transactions
-  | complexOrderTradingElectronicallyWithAComplexCubeExposedOrderOrComplexCubeExposedOrderTradingElectronicallyWithComplexCubeCoveredOrder -- Complex Order Trading Electronically With A Complex CUBE Exposed Order Or Complex CUBE Exposed Order Trading Electronically With Complex CUBE Covered Order
-  | tradingOfAComplexQccOrder -- Trading Of A Complex QCC Order
-  | complexOrderToComplexOrderFloorTrade -- Complex Order To Complex Order Floor Trade
-  | complexOrderTradingElectronicallyWithTheOutrightSeriesOrdersquotes -- Complex Order Trading Electronically With The Outright Series Orders/Quotes
-  | complexOrderToOutrightSeriesOrderFloorTrade -- Complex Order To Outright Series Order Floor Trade
-  | complexOrderWithStockToComplexOrderWithStockFloorTrade -- Complex Order With Stock To Complex Order With Stock Floor Trade
-  | complexOrderWithStockToOutrightSeriesOrderFloorTrade -- Complex Order With Stock To Outright Series Order Floor Trade
-  | unlisted (byte : { byte : UInt8 // byte ∉ TradeCond1.codes }) -- any other code, kept as it is
-  deriving DecidableEq, Repr
-
-namespace TradeCond1
-
-def toByte : TradeCond1 → UInt8
-  | .outrightSeriesOrderquoteTradingElectronicallyWithAOutrightSeriesCubeExposedOrderOrOutrightSeriesCubeExposedOrderTradingElectronicallyWithOutrightSeries => 0x61
-  | .tradingOfAOutrightSeriesQccOrder => 0x63
-  | .outrightSeriesFloorTrade => 0x65
-  | .allOutrightSeriesElectronicTradesExcludingAwayMarketExecutionsThatWereNotPartOfCertainTransactions => 0x49
-  | .allOutrightSeriesTradesGeneratedAsPartOfAnIntermarketSweepOrder => 0x53
-  | .anyOfTheAbovePublishedAfter90SecondsOfOccurring => 0x44
-  | .complexOrderTradesThatWereNotPartOfCertainTransactions => 0x66
-  | .complexOrderTradingElectronicallyWithAComplexCubeExposedOrderOrComplexCubeExposedOrderTradingElectronicallyWithComplexCubeCoveredOrder => 0x67
-  | .tradingOfAComplexQccOrder => 0x68
-  | .complexOrderToComplexOrderFloorTrade => 0x69
-  | .complexOrderTradingElectronicallyWithTheOutrightSeriesOrdersquotes => 0x6A
-  | .complexOrderToOutrightSeriesOrderFloorTrade => 0x6D
-  | .complexOrderWithStockToComplexOrderWithStockFloorTrade => 0x70
-  | .complexOrderWithStockToOutrightSeriesOrderFloorTrade => 0x73
-  | .unlisted byte => byte.val
-
-/-- The constructor of a listed code -/
-def listed (byte : UInt8) : TradeCond1 :=
-  if byte = 0x61 then .outrightSeriesOrderquoteTradingElectronicallyWithAOutrightSeriesCubeExposedOrderOrOutrightSeriesCubeExposedOrderTradingElectronicallyWithOutrightSeries
-  else if byte = 0x63 then .tradingOfAOutrightSeriesQccOrder
-  else if byte = 0x65 then .outrightSeriesFloorTrade
-  else if byte = 0x49 then .allOutrightSeriesElectronicTradesExcludingAwayMarketExecutionsThatWereNotPartOfCertainTransactions
-  else if byte = 0x53 then .allOutrightSeriesTradesGeneratedAsPartOfAnIntermarketSweepOrder
-  else if byte = 0x44 then .anyOfTheAbovePublishedAfter90SecondsOfOccurring
-  else if byte = 0x66 then .complexOrderTradesThatWereNotPartOfCertainTransactions
-  else if byte = 0x67 then .complexOrderTradingElectronicallyWithAComplexCubeExposedOrderOrComplexCubeExposedOrderTradingElectronicallyWithComplexCubeCoveredOrder
-  else if byte = 0x68 then .tradingOfAComplexQccOrder
-  else if byte = 0x69 then .complexOrderToComplexOrderFloorTrade
-  else if byte = 0x6A then .complexOrderTradingElectronicallyWithTheOutrightSeriesOrdersquotes
-  else if byte = 0x6D then .complexOrderToOutrightSeriesOrderFloorTrade
-  else if byte = 0x70 then .complexOrderWithStockToComplexOrderWithStockFloorTrade
-  else .complexOrderWithStockToOutrightSeriesOrderFloorTrade
-
-def ofByte (byte : UInt8) : TradeCond1 :=
-  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
-
-theorem ofByte_toByte (value : TradeCond1) : ofByte value.toByte = value := by
-  cases value with
-  | outrightSeriesOrderquoteTradingElectronicallyWithAOutrightSeriesCubeExposedOrderOrOutrightSeriesCubeExposedOrderTradingElectronicallyWithOutrightSeries => decide
-  | tradingOfAOutrightSeriesQccOrder => decide
-  | outrightSeriesFloorTrade => decide
-  | allOutrightSeriesElectronicTradesExcludingAwayMarketExecutionsThatWereNotPartOfCertainTransactions => decide
-  | allOutrightSeriesTradesGeneratedAsPartOfAnIntermarketSweepOrder => decide
-  | anyOfTheAbovePublishedAfter90SecondsOfOccurring => decide
-  | complexOrderTradesThatWereNotPartOfCertainTransactions => decide
-  | complexOrderTradingElectronicallyWithAComplexCubeExposedOrderOrComplexCubeExposedOrderTradingElectronicallyWithComplexCubeCoveredOrder => decide
-  | tradingOfAComplexQccOrder => decide
-  | complexOrderToComplexOrderFloorTrade => decide
-  | complexOrderTradingElectronicallyWithTheOutrightSeriesOrdersquotes => decide
-  | complexOrderToOutrightSeriesOrderFloorTrade => decide
-  | complexOrderWithStockToComplexOrderWithStockFloorTrade => decide
-  | complexOrderWithStockToOutrightSeriesOrderFloorTrade => decide
-  | unlisted byte => simp [ofByte, toByte, byte.property]
-
-def encode (value : TradeCond1) : List UInt8 :=
-  [value.toByte]
-
-def decode : List UInt8 → Option (TradeCond1 × List UInt8)
-  | byte :: rest => some (ofByte byte, rest)
-  | [] => none
-
-@[simp] theorem encode_length (value : TradeCond1) : (encode value).length = 1 :=
-  rfl
-
-theorem encode_length_pos (value : TradeCond1) : (encode value).length > 0 := by
-  rw [encode_length]
-  decide
-
-@[simp] theorem decode_encode (value : TradeCond1) (rest : List UInt8) :
-    decode (encode value ++ rest) = some (value, rest) := by
-  simp [decode, encode, ofByte_toByte]
-
-end TradeCond1
 
 /-- Cross Type: one byte code -/
 def CrossType.codes : List UInt8 :=
@@ -2563,32 +2563,53 @@ theorem encode_length_pos (message : OptionsDeleteOrderMessage) : (encode messag
 
 end OptionsDeleteOrderMessage
 
-/-- Options Order Execution Message: 17 bytes -/
+/-- Options Order Execution Message: 38 bytes -/
 structure OptionsOrderExecutionMessage where
+  sourceTimeNs : BitVec 32
   seriesIndex : BitVec 32
   seriesSeqNum : BitVec 32
   orderId : BitVec 64
+  tradeId : BitVec 32
+  price : BitVec 32
+  volume : BitVec 32
+  printableFlag : BitVec 8
   reserved1 : Alpha 1
+  tradeCond1 : TradeCond1
+  reserved3 : Alpha 3
   deriving DecidableEq, Repr
 
 namespace OptionsOrderExecutionMessage
 
 def encode (message : OptionsOrderExecutionMessage) : List UInt8 :=
-  encodeUIntLE 4 message.seriesIndex
+  encodeUIntLE 4 message.sourceTimeNs
+    ++ (encodeUIntLE 4 message.seriesIndex
     ++ (encodeUIntLE 4 message.seriesSeqNum
     ++ (encodeUIntLE 8 message.orderId
-    ++ (Alpha.encode message.reserved1)))
+    ++ (encodeUIntLE 4 message.tradeId
+    ++ (encodeUIntLE 4 message.price
+    ++ (encodeUIntLE 4 message.volume
+    ++ (encodeUInt 1 message.printableFlag
+    ++ (Alpha.encode message.reserved1
+    ++ (TradeCond1.encode message.tradeCond1
+    ++ (Alpha.encode message.reserved3))))))))))
 
 def decode (bytes : List UInt8) : Option (OptionsOrderExecutionMessage × List UInt8) := do
+  let (sourceTimeNs, bytes) ← decodeUIntLE 4 bytes
   let (seriesIndex, bytes) ← decodeUIntLE 4 bytes
   let (seriesSeqNum, bytes) ← decodeUIntLE 4 bytes
   let (orderId, bytes) ← decodeUIntLE 8 bytes
+  let (tradeId, bytes) ← decodeUIntLE 4 bytes
+  let (price, bytes) ← decodeUIntLE 4 bytes
+  let (volume, bytes) ← decodeUIntLE 4 bytes
+  let (printableFlag, bytes) ← decodeUInt 1 bytes
   let (reserved1, bytes) ← Alpha.decode 1 bytes
-  pure ({ seriesIndex, seriesSeqNum, orderId, reserved1 }, bytes)
+  let (tradeCond1, bytes) ← TradeCond1.decode bytes
+  let (reserved3, bytes) ← Alpha.decode 3 bytes
+  pure ({ sourceTimeNs, seriesIndex, seriesSeqNum, orderId, tradeId, price, volume, printableFlag, reserved1, tradeCond1, reserved3 }, bytes)
 
-@[simp] theorem encode_length (message : OptionsOrderExecutionMessage) : (encode message).length = 17 := by
+@[simp] theorem encode_length (message : OptionsOrderExecutionMessage) : (encode message).length = 38 := by
   unfold encode
-  simp only [List.length_append, encodeUIntLE_length, Alpha.encode_length]
+  simp only [List.length_append, encodeUIntLE_length, encodeUInt_length, Alpha.encode_length, TradeCond1.encode_length]
 
 theorem encode_length_pos (message : OptionsOrderExecutionMessage) : (encode message).length > 0 := by
   rw [encode_length]
@@ -2602,6 +2623,20 @@ theorem encode_length_pos (message : OptionsOrderExecutionMessage) : (encode mes
   rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
   rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, TradeCond1.decode_encode, some_bind]
   dsimp only
   rw [Alpha.decode_encode, some_bind]
   rfl
@@ -2683,8 +2718,9 @@ theorem encode_length_pos (message : OptionsReplaceOrderMessage) : (encode messa
 
 end OptionsReplaceOrderMessage
 
-/-- Options Imbalance Message: 57 bytes -/
+/-- Options Imbalance Message: 61 bytes -/
 structure OptionsImbalanceMessage where
+  sourceTime : BitVec 32
   sourceTimeNs : BitVec 32
   seriesIndex : BitVec 32
   seriesSeqNum : BitVec 32
@@ -2707,7 +2743,8 @@ structure OptionsImbalanceMessage where
 namespace OptionsImbalanceMessage
 
 def encode (message : OptionsImbalanceMessage) : List UInt8 :=
-  encodeUIntLE 4 message.sourceTimeNs
+  encodeUIntLE 4 message.sourceTime
+    ++ (encodeUIntLE 4 message.sourceTimeNs
     ++ (encodeUIntLE 4 message.seriesIndex
     ++ (encodeUIntLE 4 message.seriesSeqNum
     ++ (Alpha.encode message.reserved4
@@ -2723,9 +2760,10 @@ def encode (message : OptionsImbalanceMessage) : List UInt8 :=
     ++ (encodeUIntLE 4 message.indicativeMatchPrice
     ++ (encodeUIntLE 4 message.upperCollar
     ++ (encodeUIntLE 4 message.lowerCollar
-    ++ (encodeUInt 1 message.auctionStatus))))))))))))))))
+    ++ (encodeUInt 1 message.auctionStatus)))))))))))))))))
 
 def decode (bytes : List UInt8) : Option (OptionsImbalanceMessage × List UInt8) := do
+  let (sourceTime, bytes) ← decodeUIntLE 4 bytes
   let (sourceTimeNs, bytes) ← decodeUIntLE 4 bytes
   let (seriesIndex, bytes) ← decodeUIntLE 4 bytes
   let (seriesSeqNum, bytes) ← decodeUIntLE 4 bytes
@@ -2743,9 +2781,9 @@ def decode (bytes : List UInt8) : Option (OptionsImbalanceMessage × List UInt8)
   let (upperCollar, bytes) ← decodeUIntLE 4 bytes
   let (lowerCollar, bytes) ← decodeUIntLE 4 bytes
   let (auctionStatus, bytes) ← decodeUInt 1 bytes
-  pure ({ sourceTimeNs, seriesIndex, seriesSeqNum, reserved4, pairedQty, totalImbalanceQty, marketImbalanceQty, reserved2, auctionType, imbalanceSide, continuousBookClearingPrice, auctionInterestClearingPrice, secondReserved4, indicativeMatchPrice, upperCollar, lowerCollar, auctionStatus }, bytes)
+  pure ({ sourceTime, sourceTimeNs, seriesIndex, seriesSeqNum, reserved4, pairedQty, totalImbalanceQty, marketImbalanceQty, reserved2, auctionType, imbalanceSide, continuousBookClearingPrice, auctionInterestClearingPrice, secondReserved4, indicativeMatchPrice, upperCollar, lowerCollar, auctionStatus }, bytes)
 
-@[simp] theorem encode_length (message : OptionsImbalanceMessage) : (encode message).length = 57 := by
+@[simp] theorem encode_length (message : OptionsImbalanceMessage) : (encode message).length = 61 := by
   unfold encode
   simp only [List.length_append, encodeUIntLE_length, Alpha.encode_length, AuctionType.encode_length, ImbalanceSide.encode_length, encodeUInt_length]
 
@@ -2756,6 +2794,8 @@ theorem encode_length_pos (message : OptionsImbalanceMessage) : (encode message)
 @[simp] theorem decode_encode (message : OptionsImbalanceMessage) (rest : List UInt8) :
     decode (encode message ++ rest) = some (message, rest) := by
   unfold decode encode
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
   rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
   rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
@@ -2793,8 +2833,9 @@ theorem encode_length_pos (message : OptionsImbalanceMessage) : (encode message)
 
 end OptionsImbalanceMessage
 
-/-- Options Add Order Refresh Message: 36 bytes -/
+/-- Options Add Order Refresh Message: 40 bytes -/
 structure OptionsAddOrderRefreshMessage where
+  sourceTime : BitVec 32
   sourceTimeNs : BitVec 32
   seriesIndex : BitVec 32
   seriesSeqNum : BitVec 32
@@ -2810,7 +2851,8 @@ structure OptionsAddOrderRefreshMessage where
 namespace OptionsAddOrderRefreshMessage
 
 def encode (message : OptionsAddOrderRefreshMessage) : List UInt8 :=
-  encodeUIntLE 4 message.sourceTimeNs
+  encodeUIntLE 4 message.sourceTime
+    ++ (encodeUIntLE 4 message.sourceTimeNs
     ++ (encodeUIntLE 4 message.seriesIndex
     ++ (encodeUIntLE 4 message.seriesSeqNum
     ++ (encodeUIntLE 8 message.orderId
@@ -2819,9 +2861,10 @@ def encode (message : OptionsAddOrderRefreshMessage) : List UInt8 :=
     ++ (Side.encode message.side
     ++ (Alpha.encode message.firmId
     ++ (Alpha.encode message.reserved1
-    ++ (CustIndicator.encode message.custIndicator)))))))))
+    ++ (CustIndicator.encode message.custIndicator))))))))))
 
 def decode (bytes : List UInt8) : Option (OptionsAddOrderRefreshMessage × List UInt8) := do
+  let (sourceTime, bytes) ← decodeUIntLE 4 bytes
   let (sourceTimeNs, bytes) ← decodeUIntLE 4 bytes
   let (seriesIndex, bytes) ← decodeUIntLE 4 bytes
   let (seriesSeqNum, bytes) ← decodeUIntLE 4 bytes
@@ -2832,9 +2875,9 @@ def decode (bytes : List UInt8) : Option (OptionsAddOrderRefreshMessage × List 
   let (firmId, bytes) ← Alpha.decode 5 bytes
   let (reserved1, bytes) ← Alpha.decode 1 bytes
   let (custIndicator, bytes) ← CustIndicator.decode bytes
-  pure ({ sourceTimeNs, seriesIndex, seriesSeqNum, orderId, price, volume, side, firmId, reserved1, custIndicator }, bytes)
+  pure ({ sourceTime, sourceTimeNs, seriesIndex, seriesSeqNum, orderId, price, volume, side, firmId, reserved1, custIndicator }, bytes)
 
-@[simp] theorem encode_length (message : OptionsAddOrderRefreshMessage) : (encode message).length = 36 := by
+@[simp] theorem encode_length (message : OptionsAddOrderRefreshMessage) : (encode message).length = 40 := by
   unfold encode
   simp only [List.length_append, encodeUIntLE_length, Side.encode_length, Alpha.encode_length, CustIndicator.encode_length]
 
@@ -2845,6 +2888,8 @@ theorem encode_length_pos (message : OptionsAddOrderRefreshMessage) : (encode me
 @[simp] theorem decode_encode (message : OptionsAddOrderRefreshMessage) (rest : List UInt8) :
     decode (encode message ++ rest) = some (message, rest) := by
   unfold decode encode
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
   rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
   rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
@@ -2868,8 +2913,9 @@ theorem encode_length_pos (message : OptionsAddOrderRefreshMessage) : (encode me
 
 end OptionsAddOrderRefreshMessage
 
-/-- Options Series Rfq Message: 36 bytes -/
+/-- Options Series Rfq Message: 40 bytes -/
 structure OptionsSeriesRfqMessage where
+  sourceTime : BitVec 32
   sourceTimeNs : BitVec 32
   seriesIndex : BitVec 32
   seriesSeqNum : BitVec 32
@@ -2886,7 +2932,8 @@ structure OptionsSeriesRfqMessage where
 namespace OptionsSeriesRfqMessage
 
 def encode (message : OptionsSeriesRfqMessage) : List UInt8 :=
-  encodeUIntLE 4 message.sourceTimeNs
+  encodeUIntLE 4 message.sourceTime
+    ++ (encodeUIntLE 4 message.sourceTimeNs
     ++ (encodeUIntLE 4 message.seriesIndex
     ++ (encodeUIntLE 4 message.seriesSeqNum
     ++ (Side.encode message.side
@@ -2896,9 +2943,10 @@ def encode (message : OptionsSeriesRfqMessage) : List UInt8 :=
     ++ (encodeUIntLE 4 message.workingPrice
     ++ (encodeUIntLE 4 message.participant
     ++ (encodeUIntLE 8 message.auctionId
-    ++ (RfqStatus.encode message.rfqStatus))))))))))
+    ++ (RfqStatus.encode message.rfqStatus)))))))))))
 
 def decode (bytes : List UInt8) : Option (OptionsSeriesRfqMessage × List UInt8) := do
+  let (sourceTime, bytes) ← decodeUIntLE 4 bytes
   let (sourceTimeNs, bytes) ← decodeUIntLE 4 bytes
   let (seriesIndex, bytes) ← decodeUIntLE 4 bytes
   let (seriesSeqNum, bytes) ← decodeUIntLE 4 bytes
@@ -2910,9 +2958,9 @@ def decode (bytes : List UInt8) : Option (OptionsSeriesRfqMessage × List UInt8)
   let (participant, bytes) ← decodeUIntLE 4 bytes
   let (auctionId, bytes) ← decodeUIntLE 8 bytes
   let (rfqStatus, bytes) ← RfqStatus.decode bytes
-  pure ({ sourceTimeNs, seriesIndex, seriesSeqNum, side, type, capacity, totalQuantity, workingPrice, participant, auctionId, rfqStatus }, bytes)
+  pure ({ sourceTime, sourceTimeNs, seriesIndex, seriesSeqNum, side, type, capacity, totalQuantity, workingPrice, participant, auctionId, rfqStatus }, bytes)
 
-@[simp] theorem encode_length (message : OptionsSeriesRfqMessage) : (encode message).length = 36 := by
+@[simp] theorem encode_length (message : OptionsSeriesRfqMessage) : (encode message).length = 40 := by
   unfold encode
   simp only [List.length_append, encodeUIntLE_length, Side.encode_length, Type_.encode_length, Capacity.encode_length, RfqStatus.encode_length]
 
@@ -2923,6 +2971,8 @@ theorem encode_length_pos (message : OptionsSeriesRfqMessage) : (encode message)
 @[simp] theorem decode_encode (message : OptionsSeriesRfqMessage) (rest : List UInt8) :
     decode (encode message ++ rest) = some (message, rest) := by
   unfold decode encode
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
   rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
   rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
@@ -3128,8 +3178,9 @@ theorem encode_length_pos (message : OptionsTradeCancelMessage) : (encode messag
 
 end OptionsTradeCancelMessage
 
-/-- Options Outright Series Summary Message: 28 bytes -/
+/-- Options Outright Series Summary Message: 32 bytes -/
 structure OptionsOutrightSeriesSummaryMessage where
+  sourceTime : BitVec 32
   sourceTimeNs : BitVec 32
   seriesIndex : BitVec 32
   highPrice : BitVec 32
@@ -3142,15 +3193,17 @@ structure OptionsOutrightSeriesSummaryMessage where
 namespace OptionsOutrightSeriesSummaryMessage
 
 def encode (message : OptionsOutrightSeriesSummaryMessage) : List UInt8 :=
-  encodeUIntLE 4 message.sourceTimeNs
+  encodeUIntLE 4 message.sourceTime
+    ++ (encodeUIntLE 4 message.sourceTimeNs
     ++ (encodeUIntLE 4 message.seriesIndex
     ++ (encodeUIntLE 4 message.highPrice
     ++ (encodeUIntLE 4 message.lowPrice
     ++ (encodeUIntLE 4 message.open_
     ++ (encodeUIntLE 4 message.close
-    ++ (encodeUIntLE 4 message.totalVolume))))))
+    ++ (encodeUIntLE 4 message.totalVolume)))))))
 
 def decode (bytes : List UInt8) : Option (OptionsOutrightSeriesSummaryMessage × List UInt8) := do
+  let (sourceTime, bytes) ← decodeUIntLE 4 bytes
   let (sourceTimeNs, bytes) ← decodeUIntLE 4 bytes
   let (seriesIndex, bytes) ← decodeUIntLE 4 bytes
   let (highPrice, bytes) ← decodeUIntLE 4 bytes
@@ -3158,9 +3211,9 @@ def decode (bytes : List UInt8) : Option (OptionsOutrightSeriesSummaryMessage ×
   let (open_, bytes) ← decodeUIntLE 4 bytes
   let (close, bytes) ← decodeUIntLE 4 bytes
   let (totalVolume, bytes) ← decodeUIntLE 4 bytes
-  pure ({ sourceTimeNs, seriesIndex, highPrice, lowPrice, open_, close, totalVolume }, bytes)
+  pure ({ sourceTime, sourceTimeNs, seriesIndex, highPrice, lowPrice, open_, close, totalVolume }, bytes)
 
-@[simp] theorem encode_length (message : OptionsOutrightSeriesSummaryMessage) : (encode message).length = 28 := by
+@[simp] theorem encode_length (message : OptionsOutrightSeriesSummaryMessage) : (encode message).length = 32 := by
   unfold encode
   simp only [List.length_append, encodeUIntLE_length]
 
@@ -3171,6 +3224,8 @@ theorem encode_length_pos (message : OptionsOutrightSeriesSummaryMessage) : (enc
 @[simp] theorem decode_encode (message : OptionsOutrightSeriesSummaryMessage) (rest : List UInt8) :
     decode (encode message ++ rest) = some (message, rest) := by
   unfold decode encode
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
   rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
   rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
@@ -3278,7 +3333,7 @@ def encode : Payload → List UInt8
   | .optionsOutrightSeriesSummaryMessage message => OptionsOutrightSeriesSummaryMessage.encode message
 
 /-- The most bytes any message's encoding can take -/
-theorem encode_length_le (message : Payload) : (encode message).length ≤ 57 := by
+theorem encode_length_le (message : Payload) : (encode message).length ≤ 61 := by
   cases message with
   | sequenceNumberResetMessage inner =>
     simp only [encode, SequenceNumberResetMessage.encode_length]

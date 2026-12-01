@@ -364,6 +364,164 @@ theorem encode_length_pos (value : FinancialStatusIndicator) : (encode value).le
 
 end FinancialStatusIndicator
 
+/-- Round Lots Only: one byte code -/
+def RoundLotsOnly.codes : List UInt8 :=
+  [0x59, 0x4E]
+
+inductive RoundLotsOnly where
+  | onlyRoundLotsAccepted -- Only Round Lots Accepted
+  | oddAndMixedLotsAllowed -- Odd And Mixed Lots Allowed
+  | unlisted (byte : { byte : UInt8 // byte ∉ RoundLotsOnly.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace RoundLotsOnly
+
+def toByte : RoundLotsOnly → UInt8
+  | .onlyRoundLotsAccepted => 0x59
+  | .oddAndMixedLotsAllowed => 0x4E
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : RoundLotsOnly :=
+  if byte = 0x59 then .onlyRoundLotsAccepted
+  else .oddAndMixedLotsAllowed
+
+def ofByte (byte : UInt8) : RoundLotsOnly :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : RoundLotsOnly) : ofByte value.toByte = value := by
+  cases value with
+  | onlyRoundLotsAccepted => decide
+  | oddAndMixedLotsAllowed => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : RoundLotsOnly) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (RoundLotsOnly × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : RoundLotsOnly) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : RoundLotsOnly) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : RoundLotsOnly) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end RoundLotsOnly
+
+/-- Issue Classification: one byte code -/
+def IssueClassification.codes : List UInt8 :=
+  [0x41, 0x42, 0x43, 0x46, 0x49, 0x4C, 0x4E, 0x4F, 0x50, 0x51, 0x52, 0x53, 0x54, 0x55, 0x56, 0x57]
+
+inductive IssueClassification where
+  | americanDepositaryShare -- American Depositary Share
+  | bond -- Bond
+  | commonStock -- Common Stock
+  | depositaryReceipt -- Depositary Receipt
+  | sec144A -- Sec 144 A
+  | limitedPartnership -- Limited Partnership
+  | notes -- Notes
+  | ordinaryShare -- Ordinary Share
+  | preferredStock -- Preferred Stock
+  | otherSecurities -- Other Securities
+  | right -- Right
+  | sharesOfBeneficialInterest -- Shares Of Beneficial Interest
+  | convertibleDebenture -- Convertible Debenture
+  | unit -- Unit
+  | unitsBenifInt -- Units Benif Int
+  | warrant -- Warrant
+  | unlisted (byte : { byte : UInt8 // byte ∉ IssueClassification.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace IssueClassification
+
+def toByte : IssueClassification → UInt8
+  | .americanDepositaryShare => 0x41
+  | .bond => 0x42
+  | .commonStock => 0x43
+  | .depositaryReceipt => 0x46
+  | .sec144A => 0x49
+  | .limitedPartnership => 0x4C
+  | .notes => 0x4E
+  | .ordinaryShare => 0x4F
+  | .preferredStock => 0x50
+  | .otherSecurities => 0x51
+  | .right => 0x52
+  | .sharesOfBeneficialInterest => 0x53
+  | .convertibleDebenture => 0x54
+  | .unit => 0x55
+  | .unitsBenifInt => 0x56
+  | .warrant => 0x57
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : IssueClassification :=
+  if byte = 0x41 then .americanDepositaryShare
+  else if byte = 0x42 then .bond
+  else if byte = 0x43 then .commonStock
+  else if byte = 0x46 then .depositaryReceipt
+  else if byte = 0x49 then .sec144A
+  else if byte = 0x4C then .limitedPartnership
+  else if byte = 0x4E then .notes
+  else if byte = 0x4F then .ordinaryShare
+  else if byte = 0x50 then .preferredStock
+  else if byte = 0x51 then .otherSecurities
+  else if byte = 0x52 then .right
+  else if byte = 0x53 then .sharesOfBeneficialInterest
+  else if byte = 0x54 then .convertibleDebenture
+  else if byte = 0x55 then .unit
+  else if byte = 0x56 then .unitsBenifInt
+  else .warrant
+
+def ofByte (byte : UInt8) : IssueClassification :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : IssueClassification) : ofByte value.toByte = value := by
+  cases value with
+  | americanDepositaryShare => decide
+  | bond => decide
+  | commonStock => decide
+  | depositaryReceipt => decide
+  | sec144A => decide
+  | limitedPartnership => decide
+  | notes => decide
+  | ordinaryShare => decide
+  | preferredStock => decide
+  | otherSecurities => decide
+  | right => decide
+  | sharesOfBeneficialInterest => decide
+  | convertibleDebenture => decide
+  | unit => decide
+  | unitsBenifInt => decide
+  | warrant => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : IssueClassification) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (IssueClassification × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : IssueClassification) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : IssueClassification) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : IssueClassification) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end IssueClassification
+
 /-- Authenticity: one byte code -/
 def Authenticity.codes : List UInt8 :=
   [0x50, 0x54]
@@ -414,6 +572,61 @@ theorem encode_length_pos (value : Authenticity) : (encode value).length > 0 := 
   simp [decode, encode, ofByte_toByte]
 
 end Authenticity
+
+/-- Short Sale Threshold Indicator: one byte code -/
+def ShortSaleThresholdIndicator.codes : List UInt8 :=
+  [0x59, 0x4E, 0x20]
+
+inductive ShortSaleThresholdIndicator where
+  | restricted -- Restricted
+  | notRestricted -- Not Restricted
+  | notAvailable -- Not Available
+  | unlisted (byte : { byte : UInt8 // byte ∉ ShortSaleThresholdIndicator.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace ShortSaleThresholdIndicator
+
+def toByte : ShortSaleThresholdIndicator → UInt8
+  | .restricted => 0x59
+  | .notRestricted => 0x4E
+  | .notAvailable => 0x20
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : ShortSaleThresholdIndicator :=
+  if byte = 0x59 then .restricted
+  else if byte = 0x4E then .notRestricted
+  else .notAvailable
+
+def ofByte (byte : UInt8) : ShortSaleThresholdIndicator :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : ShortSaleThresholdIndicator) : ofByte value.toByte = value := by
+  cases value with
+  | restricted => decide
+  | notRestricted => decide
+  | notAvailable => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : ShortSaleThresholdIndicator) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (ShortSaleThresholdIndicator × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : ShortSaleThresholdIndicator) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : ShortSaleThresholdIndicator) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : ShortSaleThresholdIndicator) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end ShortSaleThresholdIndicator
 
 /-- Ipo Flag: one byte code -/
 def IpoFlag.codes : List UInt8 :=
@@ -473,6 +686,167 @@ theorem encode_length_pos (value : IpoFlag) : (encode value).length > 0 := by
   simp [decode, encode, ofByte_toByte]
 
 end IpoFlag
+
+/-- Luld Reference Price Tier: one byte code -/
+def LuldReferencePriceTier.codes : List UInt8 :=
+  [0x31, 0x32, 0x20]
+
+inductive LuldReferencePriceTier where
+  | tier1NmsStocksAndSelectEtPs -- Tier 1 Nms Stocks And Select Et Ps
+  | tier2NmsStocks -- Tier 2 Nms Stocks
+  | notAvailable -- Not Available
+  | unlisted (byte : { byte : UInt8 // byte ∉ LuldReferencePriceTier.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace LuldReferencePriceTier
+
+def toByte : LuldReferencePriceTier → UInt8
+  | .tier1NmsStocksAndSelectEtPs => 0x31
+  | .tier2NmsStocks => 0x32
+  | .notAvailable => 0x20
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : LuldReferencePriceTier :=
+  if byte = 0x31 then .tier1NmsStocksAndSelectEtPs
+  else if byte = 0x32 then .tier2NmsStocks
+  else .notAvailable
+
+def ofByte (byte : UInt8) : LuldReferencePriceTier :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : LuldReferencePriceTier) : ofByte value.toByte = value := by
+  cases value with
+  | tier1NmsStocksAndSelectEtPs => decide
+  | tier2NmsStocks => decide
+  | notAvailable => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : LuldReferencePriceTier) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (LuldReferencePriceTier × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : LuldReferencePriceTier) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : LuldReferencePriceTier) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : LuldReferencePriceTier) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end LuldReferencePriceTier
+
+/-- Etp Flag: one byte code -/
+def EtpFlag.codes : List UInt8 :=
+  [0x59, 0x4E, 0x20]
+
+inductive EtpFlag where
+  | instrumentIsAnEtp -- Instrument Is An Etp
+  | instrumentIsNotAnEtp -- Instrument Is Not An Etp
+  | notAvailable -- Not Available
+  | unlisted (byte : { byte : UInt8 // byte ∉ EtpFlag.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace EtpFlag
+
+def toByte : EtpFlag → UInt8
+  | .instrumentIsAnEtp => 0x59
+  | .instrumentIsNotAnEtp => 0x4E
+  | .notAvailable => 0x20
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : EtpFlag :=
+  if byte = 0x59 then .instrumentIsAnEtp
+  else if byte = 0x4E then .instrumentIsNotAnEtp
+  else .notAvailable
+
+def ofByte (byte : UInt8) : EtpFlag :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : EtpFlag) : ofByte value.toByte = value := by
+  cases value with
+  | instrumentIsAnEtp => decide
+  | instrumentIsNotAnEtp => decide
+  | notAvailable => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : EtpFlag) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (EtpFlag × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : EtpFlag) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : EtpFlag) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : EtpFlag) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end EtpFlag
+
+/-- Inverse Indicator: one byte code -/
+def InverseIndicator.codes : List UInt8 :=
+  [0x59, 0x4E]
+
+inductive InverseIndicator where
+  | etpIsAnInverseEtp -- Etp Is An Inverse Etp
+  | etpIsNotAnInverseEtp -- Etp Is Not An Inverse Etp
+  | unlisted (byte : { byte : UInt8 // byte ∉ InverseIndicator.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace InverseIndicator
+
+def toByte : InverseIndicator → UInt8
+  | .etpIsAnInverseEtp => 0x59
+  | .etpIsNotAnInverseEtp => 0x4E
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : InverseIndicator :=
+  if byte = 0x59 then .etpIsAnInverseEtp
+  else .etpIsNotAnInverseEtp
+
+def ofByte (byte : UInt8) : InverseIndicator :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : InverseIndicator) : ofByte value.toByte = value := by
+  cases value with
+  | etpIsAnInverseEtp => decide
+  | etpIsNotAnInverseEtp => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : InverseIndicator) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (InverseIndicator × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : InverseIndicator) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : InverseIndicator) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : InverseIndicator) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end InverseIndicator
 
 /-- Trading State: one byte code -/
 def TradingState.codes : List UInt8 :=
@@ -1044,16 +1418,16 @@ structure StockDirectoryMessage where
   marketCategory : MarketCategory
   financialStatusIndicator : FinancialStatusIndicator
   roundLotSize : BitVec 32
-  roundLotsOnly : Alpha 1
-  issueClassification : Alpha 1
+  roundLotsOnly : RoundLotsOnly
+  issueClassification : IssueClassification
   issueSubType : Alpha 2
   authenticity : Authenticity
-  shortSaleThresholdIndicator : Alpha 1
+  shortSaleThresholdIndicator : ShortSaleThresholdIndicator
   ipoFlag : IpoFlag
-  luldReferencePriceTier : Alpha 1
-  etpFlag : Alpha 1
+  luldReferencePriceTier : LuldReferencePriceTier
+  etpFlag : EtpFlag
   etpLeverageFactor : BitVec 32
-  inverseIndicator : Alpha 1
+  inverseIndicator : InverseIndicator
   deriving DecidableEq, Repr
 
 namespace StockDirectoryMessage
@@ -1066,16 +1440,16 @@ def encode (message : StockDirectoryMessage) : List UInt8 :=
     ++ (MarketCategory.encode message.marketCategory
     ++ (FinancialStatusIndicator.encode message.financialStatusIndicator
     ++ (encodeUInt 4 message.roundLotSize
-    ++ (Alpha.encode message.roundLotsOnly
-    ++ (Alpha.encode message.issueClassification
+    ++ (RoundLotsOnly.encode message.roundLotsOnly
+    ++ (IssueClassification.encode message.issueClassification
     ++ (Alpha.encode message.issueSubType
     ++ (Authenticity.encode message.authenticity
-    ++ (Alpha.encode message.shortSaleThresholdIndicator
+    ++ (ShortSaleThresholdIndicator.encode message.shortSaleThresholdIndicator
     ++ (IpoFlag.encode message.ipoFlag
-    ++ (Alpha.encode message.luldReferencePriceTier
-    ++ (Alpha.encode message.etpFlag
+    ++ (LuldReferencePriceTier.encode message.luldReferencePriceTier
+    ++ (EtpFlag.encode message.etpFlag
     ++ (encodeUInt 4 message.etpLeverageFactor
-    ++ (Alpha.encode message.inverseIndicator))))))))))))))))
+    ++ (InverseIndicator.encode message.inverseIndicator))))))))))))))))
 
 def decode (bytes : List UInt8) : Option (StockDirectoryMessage × List UInt8) := do
   let (stockLocate, bytes) ← decodeUInt 2 bytes
@@ -1085,21 +1459,21 @@ def decode (bytes : List UInt8) : Option (StockDirectoryMessage × List UInt8) :
   let (marketCategory, bytes) ← MarketCategory.decode bytes
   let (financialStatusIndicator, bytes) ← FinancialStatusIndicator.decode bytes
   let (roundLotSize, bytes) ← decodeUInt 4 bytes
-  let (roundLotsOnly, bytes) ← Alpha.decode 1 bytes
-  let (issueClassification, bytes) ← Alpha.decode 1 bytes
+  let (roundLotsOnly, bytes) ← RoundLotsOnly.decode bytes
+  let (issueClassification, bytes) ← IssueClassification.decode bytes
   let (issueSubType, bytes) ← Alpha.decode 2 bytes
   let (authenticity, bytes) ← Authenticity.decode bytes
-  let (shortSaleThresholdIndicator, bytes) ← Alpha.decode 1 bytes
+  let (shortSaleThresholdIndicator, bytes) ← ShortSaleThresholdIndicator.decode bytes
   let (ipoFlag, bytes) ← IpoFlag.decode bytes
-  let (luldReferencePriceTier, bytes) ← Alpha.decode 1 bytes
-  let (etpFlag, bytes) ← Alpha.decode 1 bytes
+  let (luldReferencePriceTier, bytes) ← LuldReferencePriceTier.decode bytes
+  let (etpFlag, bytes) ← EtpFlag.decode bytes
   let (etpLeverageFactor, bytes) ← decodeUInt 4 bytes
-  let (inverseIndicator, bytes) ← Alpha.decode 1 bytes
+  let (inverseIndicator, bytes) ← InverseIndicator.decode bytes
   pure ({ stockLocate, trackingNumber, timestamp, stock, marketCategory, financialStatusIndicator, roundLotSize, roundLotsOnly, issueClassification, issueSubType, authenticity, shortSaleThresholdIndicator, ipoFlag, luldReferencePriceTier, etpFlag, etpLeverageFactor, inverseIndicator }, bytes)
 
 @[simp] theorem encode_length (message : StockDirectoryMessage) : (encode message).length = 38 := by
   unfold encode
-  simp only [List.length_append, encodeUInt_length, Alpha.encode_length, MarketCategory.encode_length, FinancialStatusIndicator.encode_length, Authenticity.encode_length, IpoFlag.encode_length]
+  simp only [List.length_append, encodeUInt_length, Alpha.encode_length, MarketCategory.encode_length, FinancialStatusIndicator.encode_length, RoundLotsOnly.encode_length, IssueClassification.encode_length, Authenticity.encode_length, ShortSaleThresholdIndicator.encode_length, IpoFlag.encode_length, LuldReferencePriceTier.encode_length, EtpFlag.encode_length, InverseIndicator.encode_length]
 
 theorem encode_length_pos (message : StockDirectoryMessage) : (encode message).length > 0 := by
   rw [encode_length]
@@ -1122,25 +1496,25 @@ theorem encode_length_pos (message : StockDirectoryMessage) : (encode message).l
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, RoundLotsOnly.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, IssueClassification.decode_encode, some_bind]
   dsimp only
   rw [List.append_assoc, Alpha.decode_encode, some_bind]
   dsimp only
   rw [List.append_assoc, Authenticity.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, ShortSaleThresholdIndicator.decode_encode, some_bind]
   dsimp only
   rw [List.append_assoc, IpoFlag.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, LuldReferencePriceTier.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, EtpFlag.decode_encode, some_bind]
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [Alpha.decode_encode, some_bind]
+  rw [InverseIndicator.decode_encode, some_bind]
   rfl
 
 end StockDirectoryMessage

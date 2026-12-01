@@ -21,6 +21,210 @@ License: MIT No Attribution
 
 namespace Omi.MiaxMiaxoptionsTopofmarketMachV19
 
+/-- Call Or Put: one byte code -/
+def CallOrPut.codes : List UInt8 :=
+  [0x43, 0x50]
+
+inductive CallOrPut where
+  | call -- Call
+  | put -- Put
+  | unlisted (byte : { byte : UInt8 // byte ∉ CallOrPut.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace CallOrPut
+
+def toByte : CallOrPut → UInt8
+  | .call => 0x43
+  | .put => 0x50
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : CallOrPut :=
+  if byte = 0x43 then .call
+  else .put
+
+def ofByte (byte : UInt8) : CallOrPut :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : CallOrPut) : ofByte value.toByte = value := by
+  cases value with
+  | call => decide
+  | put => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : CallOrPut) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (CallOrPut × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : CallOrPut) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : CallOrPut) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : CallOrPut) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end CallOrPut
+
+/-- Restricted Option: one byte code -/
+def RestrictedOption.codes : List UInt8 :=
+  [0x59, 0x4E]
+
+inductive RestrictedOption where
+  | acceptPositionClosing -- Accept Position Closing
+  | acceptOpenAndClose -- Accept Open And Close
+  | unlisted (byte : { byte : UInt8 // byte ∉ RestrictedOption.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace RestrictedOption
+
+def toByte : RestrictedOption → UInt8
+  | .acceptPositionClosing => 0x59
+  | .acceptOpenAndClose => 0x4E
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : RestrictedOption :=
+  if byte = 0x59 then .acceptPositionClosing
+  else .acceptOpenAndClose
+
+def ofByte (byte : UInt8) : RestrictedOption :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : RestrictedOption) : ofByte value.toByte = value := by
+  cases value with
+  | acceptPositionClosing => decide
+  | acceptOpenAndClose => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : RestrictedOption) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (RestrictedOption × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : RestrictedOption) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : RestrictedOption) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : RestrictedOption) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end RestrictedOption
+
+/-- Long Term Option: one byte code -/
+def LongTermOption.codes : List UInt8 :=
+  [0x59, 0x4E]
+
+inductive LongTermOption where
+  | farMonthExpiration -- Far Month Expiration
+  | nearMonthExpiration -- Near Month Expiration
+  | unlisted (byte : { byte : UInt8 // byte ∉ LongTermOption.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace LongTermOption
+
+def toByte : LongTermOption → UInt8
+  | .farMonthExpiration => 0x59
+  | .nearMonthExpiration => 0x4E
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : LongTermOption :=
+  if byte = 0x59 then .farMonthExpiration
+  else .nearMonthExpiration
+
+def ofByte (byte : UInt8) : LongTermOption :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : LongTermOption) : ofByte value.toByte = value := by
+  cases value with
+  | farMonthExpiration => decide
+  | nearMonthExpiration => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : LongTermOption) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (LongTermOption × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : LongTermOption) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : LongTermOption) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : LongTermOption) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end LongTermOption
+
+/-- Active On Miax: one byte code -/
+def ActiveOnMiax.codes : List UInt8 :=
+  [0x41, 0x49]
+
+inductive ActiveOnMiax where
+  | active -- Active
+  | inactive -- Inactive
+  | unlisted (byte : { byte : UInt8 // byte ∉ ActiveOnMiax.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace ActiveOnMiax
+
+def toByte : ActiveOnMiax → UInt8
+  | .active => 0x41
+  | .inactive => 0x49
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : ActiveOnMiax :=
+  if byte = 0x41 then .active
+  else .inactive
+
+def ofByte (byte : UInt8) : ActiveOnMiax :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : ActiveOnMiax) : ofByte value.toByte = value := by
+  cases value with
+  | active => decide
+  | inactive => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : ActiveOnMiax) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (ActiveOnMiax × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : ActiveOnMiax) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : ActiveOnMiax) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : ActiveOnMiax) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end ActiveOnMiax
+
 /-- Miax Bbo Posting Increment Indicator: one byte code -/
 def MiaxBboPostingIncrementIndicator.codes : List UInt8 :=
   [0x50, 0x4E, 0x44]
@@ -303,12 +507,13 @@ end SystemStatus
 
 /-- Mbbo Condition: one byte code -/
 def MbboCondition.codes : List UInt8 :=
-  [0x41, 0x42, 0x43, 0x54]
+  [0x41, 0x42, 0x43, 0x52, 0x54]
 
 inductive MbboCondition where
   | regular -- Regular
   | publicCustomerInterest -- Public Customer Interest
   | notFirm -- Not Firm
+  | reserved -- Reserved
   | tradingHalt -- Trading Halt
   | unlisted (byte : { byte : UInt8 // byte ∉ MbboCondition.codes }) -- any other code, kept as it is
   deriving DecidableEq, Repr
@@ -319,6 +524,7 @@ def toByte : MbboCondition → UInt8
   | .regular => 0x41
   | .publicCustomerInterest => 0x42
   | .notFirm => 0x43
+  | .reserved => 0x52
   | .tradingHalt => 0x54
   | .unlisted byte => byte.val
 
@@ -327,6 +533,7 @@ def listed (byte : UInt8) : MbboCondition :=
   if byte = 0x41 then .regular
   else if byte = 0x42 then .publicCustomerInterest
   else if byte = 0x43 then .notFirm
+  else if byte = 0x52 then .reserved
   else .tradingHalt
 
 def ofByte (byte : UInt8) : MbboCondition :=
@@ -337,6 +544,7 @@ theorem ofByte_toByte (value : MbboCondition) : ofByte value.toByte = value := b
   | regular => decide
   | publicCustomerInterest => decide
   | notFirm => decide
+  | reserved => decide
   | tradingHalt => decide
   | unlisted byte => simp [ofByte, toByte, byte.property]
 
@@ -362,12 +570,13 @@ end MbboCondition
 
 /-- Bid Condition: one byte code -/
 def BidCondition.codes : List UInt8 :=
-  [0x41, 0x42, 0x43, 0x54]
+  [0x41, 0x42, 0x43, 0x52, 0x54]
 
 inductive BidCondition where
   | regular -- Regular
   | publicCustomerInterest -- Public Customer Interest
   | notFirm -- Not Firm
+  | reserved -- Reserved
   | tradingHalt -- Trading Halt
   | unlisted (byte : { byte : UInt8 // byte ∉ BidCondition.codes }) -- any other code, kept as it is
   deriving DecidableEq, Repr
@@ -378,6 +587,7 @@ def toByte : BidCondition → UInt8
   | .regular => 0x41
   | .publicCustomerInterest => 0x42
   | .notFirm => 0x43
+  | .reserved => 0x52
   | .tradingHalt => 0x54
   | .unlisted byte => byte.val
 
@@ -386,6 +596,7 @@ def listed (byte : UInt8) : BidCondition :=
   if byte = 0x41 then .regular
   else if byte = 0x42 then .publicCustomerInterest
   else if byte = 0x43 then .notFirm
+  else if byte = 0x52 then .reserved
   else .tradingHalt
 
 def ofByte (byte : UInt8) : BidCondition :=
@@ -396,6 +607,7 @@ theorem ofByte_toByte (value : BidCondition) : ofByte value.toByte = value := by
   | regular => decide
   | publicCustomerInterest => decide
   | notFirm => decide
+  | reserved => decide
   | tradingHalt => decide
   | unlisted byte => simp [ofByte, toByte, byte.property]
 
@@ -421,12 +633,13 @@ end BidCondition
 
 /-- Offer Condition: one byte code -/
 def OfferCondition.codes : List UInt8 :=
-  [0x41, 0x42, 0x43, 0x54]
+  [0x41, 0x42, 0x43, 0x52, 0x54]
 
 inductive OfferCondition where
   | regular -- Regular
   | publicCustomerInterest -- Public Customer Interest
   | notFirm -- Not Firm
+  | reserved -- Reserved
   | tradingHalt -- Trading Halt
   | unlisted (byte : { byte : UInt8 // byte ∉ OfferCondition.codes }) -- any other code, kept as it is
   deriving DecidableEq, Repr
@@ -437,6 +650,7 @@ def toByte : OfferCondition → UInt8
   | .regular => 0x41
   | .publicCustomerInterest => 0x42
   | .notFirm => 0x43
+  | .reserved => 0x52
   | .tradingHalt => 0x54
   | .unlisted byte => byte.val
 
@@ -445,6 +659,7 @@ def listed (byte : UInt8) : OfferCondition :=
   if byte = 0x41 then .regular
   else if byte = 0x42 then .publicCustomerInterest
   else if byte = 0x43 then .notFirm
+  else if byte = 0x52 then .reserved
   else .tradingHalt
 
 def ofByte (byte : UInt8) : OfferCondition :=
@@ -455,6 +670,7 @@ theorem ofByte_toByte (value : OfferCondition) : ofByte value.toByte = value := 
   | regular => decide
   | publicCustomerInterest => decide
   | notFirm => decide
+  | reserved => decide
   | tradingHalt => decide
   | unlisted byte => simp [ofByte, toByte, byte.property]
 
@@ -480,29 +696,113 @@ end OfferCondition
 
 /-- Trade Condition: one byte code -/
 def TradeCondition.codes : List UInt8 :=
-  [0x41]
+  [0x20, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4A, 0x4B, 0x4C, 0x4D, 0x4E, 0x4F, 0x50, 0x51, 0x52, 0x53, 0x54, 0x58]
 
 inductive TradeCondition where
+  | regular -- Regular
   | cancelOfTrade -- Cancel Of Trade
+  | lateAndIsOutOfSequence -- Late And Is Out Of Sequence
+  | cancelOfTheLastReportedTrade -- Cancel Of The Last Reported Trade
+  | lateAndIsInCorrectSequence -- Late And Is In Correct Sequence
+  | cancelOfTheFirstReportedTrade -- Cancel Of The First Reported Trade
+  | lateReportOfTheOpeningTradeAndIsOutOfSequence -- Late Report Of The Opening Trade And Is Out Of Sequence
+  | cancelOfTheOnlyReportedTrade -- Cancel Of The Only Reported Trade
+  | lateReportOfTheOpeningTradeAndIsInCorrectSequence -- Late Report Of The Opening Trade And Is In Correct Sequence
+  | reservedI -- Reserved I
+  | reopeningOfAnOption -- Reopening Of An Option
+  | reservedK -- Reserved K
+  | reservedL -- Reserved L
+  | reservedM -- Reserved M
+  | reservedN -- Reserved N
+  | reservedO -- Reserved O
+  | reservedP -- Reserved P
+  | reservedQ -- Reserved Q
+  | executionOfAnOrderWhichWasStoppedAtAPriceThatDidNotConstituteATradeThroughOnAnotherMarketAtTheTimeOfTheStop -- Execution Of An Order Which Was Stopped At A Price That Did Not Constitute A Trade Through On Another Market At The Time Of The Stop
+  | executionOfAnIsoOrder -- Execution Of An Iso Order
+  | reservedT -- Reserved T
+  | tradeThroughExempt -- Trade Through Exempt
   | unlisted (byte : { byte : UInt8 // byte ∉ TradeCondition.codes }) -- any other code, kept as it is
   deriving DecidableEq, Repr
 
 namespace TradeCondition
 
 def toByte : TradeCondition → UInt8
+  | .regular => 0x20
   | .cancelOfTrade => 0x41
+  | .lateAndIsOutOfSequence => 0x42
+  | .cancelOfTheLastReportedTrade => 0x43
+  | .lateAndIsInCorrectSequence => 0x44
+  | .cancelOfTheFirstReportedTrade => 0x45
+  | .lateReportOfTheOpeningTradeAndIsOutOfSequence => 0x46
+  | .cancelOfTheOnlyReportedTrade => 0x47
+  | .lateReportOfTheOpeningTradeAndIsInCorrectSequence => 0x48
+  | .reservedI => 0x49
+  | .reopeningOfAnOption => 0x4A
+  | .reservedK => 0x4B
+  | .reservedL => 0x4C
+  | .reservedM => 0x4D
+  | .reservedN => 0x4E
+  | .reservedO => 0x4F
+  | .reservedP => 0x50
+  | .reservedQ => 0x51
+  | .executionOfAnOrderWhichWasStoppedAtAPriceThatDidNotConstituteATradeThroughOnAnotherMarketAtTheTimeOfTheStop => 0x52
+  | .executionOfAnIsoOrder => 0x53
+  | .reservedT => 0x54
+  | .tradeThroughExempt => 0x58
   | .unlisted byte => byte.val
 
 /-- The constructor of a listed code -/
-def listed (_ : UInt8) : TradeCondition :=
-  .cancelOfTrade
+def listed (byte : UInt8) : TradeCondition :=
+  if byte = 0x20 then .regular
+  else if byte = 0x41 then .cancelOfTrade
+  else if byte = 0x42 then .lateAndIsOutOfSequence
+  else if byte = 0x43 then .cancelOfTheLastReportedTrade
+  else if byte = 0x44 then .lateAndIsInCorrectSequence
+  else if byte = 0x45 then .cancelOfTheFirstReportedTrade
+  else if byte = 0x46 then .lateReportOfTheOpeningTradeAndIsOutOfSequence
+  else if byte = 0x47 then .cancelOfTheOnlyReportedTrade
+  else if byte = 0x48 then .lateReportOfTheOpeningTradeAndIsInCorrectSequence
+  else if byte = 0x49 then .reservedI
+  else if byte = 0x4A then .reopeningOfAnOption
+  else if byte = 0x4B then .reservedK
+  else if byte = 0x4C then .reservedL
+  else if byte = 0x4D then .reservedM
+  else if byte = 0x4E then .reservedN
+  else if byte = 0x4F then .reservedO
+  else if byte = 0x50 then .reservedP
+  else if byte = 0x51 then .reservedQ
+  else if byte = 0x52 then .executionOfAnOrderWhichWasStoppedAtAPriceThatDidNotConstituteATradeThroughOnAnotherMarketAtTheTimeOfTheStop
+  else if byte = 0x53 then .executionOfAnIsoOrder
+  else if byte = 0x54 then .reservedT
+  else .tradeThroughExempt
 
 def ofByte (byte : UInt8) : TradeCondition :=
   if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
 
 theorem ofByte_toByte (value : TradeCondition) : ofByte value.toByte = value := by
   cases value with
+  | regular => decide
   | cancelOfTrade => decide
+  | lateAndIsOutOfSequence => decide
+  | cancelOfTheLastReportedTrade => decide
+  | lateAndIsInCorrectSequence => decide
+  | cancelOfTheFirstReportedTrade => decide
+  | lateReportOfTheOpeningTradeAndIsOutOfSequence => decide
+  | cancelOfTheOnlyReportedTrade => decide
+  | lateReportOfTheOpeningTradeAndIsInCorrectSequence => decide
+  | reservedI => decide
+  | reopeningOfAnOption => decide
+  | reservedK => decide
+  | reservedL => decide
+  | reservedM => decide
+  | reservedN => decide
+  | reservedO => decide
+  | reservedP => decide
+  | reservedQ => decide
+  | executionOfAnOrderWhichWasStoppedAtAPriceThatDidNotConstituteATradeThroughOnAnotherMarketAtTheTimeOfTheStop => decide
+  | executionOfAnIsoOrder => decide
+  | reservedT => decide
+  | tradeThroughExempt => decide
   | unlisted byte => simp [ofByte, toByte, byte.property]
 
 def encode (value : TradeCondition) : List UInt8 :=
@@ -732,12 +1032,12 @@ structure SeriesUpdate where
   securitySymbol : Alpha 6
   expirationDate : Alpha 8
   strikePrice : BitVec 32
-  callOrPut : Alpha 1
+  callOrPut : CallOrPut
   openingTime : Alpha 8
   closingTime : Alpha 8
-  restrictedOption : Alpha 1
-  longTermOption : Alpha 1
-  activeOnMiax : Alpha 1
+  restrictedOption : RestrictedOption
+  longTermOption : LongTermOption
+  activeOnMiax : ActiveOnMiax
   miaxBboPostingIncrementIndicator : MiaxBboPostingIncrementIndicator
   liquidityAcceptanceIncrementIndicator : LiquidityAcceptanceIncrementIndicator
   openingUnderlyingMarketCode : OpeningUnderlyingMarketCode
@@ -754,12 +1054,12 @@ def encode (message : SeriesUpdate) : List UInt8 :=
     ++ (Alpha.encode message.securitySymbol
     ++ (Alpha.encode message.expirationDate
     ++ (encodeUIntLE 4 message.strikePrice
-    ++ (Alpha.encode message.callOrPut
+    ++ (CallOrPut.encode message.callOrPut
     ++ (Alpha.encode message.openingTime
     ++ (Alpha.encode message.closingTime
-    ++ (Alpha.encode message.restrictedOption
-    ++ (Alpha.encode message.longTermOption
-    ++ (Alpha.encode message.activeOnMiax
+    ++ (RestrictedOption.encode message.restrictedOption
+    ++ (LongTermOption.encode message.longTermOption
+    ++ (ActiveOnMiax.encode message.activeOnMiax
     ++ (MiaxBboPostingIncrementIndicator.encode message.miaxBboPostingIncrementIndicator
     ++ (LiquidityAcceptanceIncrementIndicator.encode message.liquidityAcceptanceIncrementIndicator
     ++ (OpeningUnderlyingMarketCode.encode message.openingUnderlyingMarketCode
@@ -773,12 +1073,12 @@ def decode (bytes : List UInt8) : Option (SeriesUpdate × List UInt8) := do
   let (securitySymbol, bytes) ← Alpha.decode 6 bytes
   let (expirationDate, bytes) ← Alpha.decode 8 bytes
   let (strikePrice, bytes) ← decodeUIntLE 4 bytes
-  let (callOrPut, bytes) ← Alpha.decode 1 bytes
+  let (callOrPut, bytes) ← CallOrPut.decode bytes
   let (openingTime, bytes) ← Alpha.decode 8 bytes
   let (closingTime, bytes) ← Alpha.decode 8 bytes
-  let (restrictedOption, bytes) ← Alpha.decode 1 bytes
-  let (longTermOption, bytes) ← Alpha.decode 1 bytes
-  let (activeOnMiax, bytes) ← Alpha.decode 1 bytes
+  let (restrictedOption, bytes) ← RestrictedOption.decode bytes
+  let (longTermOption, bytes) ← LongTermOption.decode bytes
+  let (activeOnMiax, bytes) ← ActiveOnMiax.decode bytes
   let (miaxBboPostingIncrementIndicator, bytes) ← MiaxBboPostingIncrementIndicator.decode bytes
   let (liquidityAcceptanceIncrementIndicator, bytes) ← LiquidityAcceptanceIncrementIndicator.decode bytes
   let (openingUnderlyingMarketCode, bytes) ← OpeningUnderlyingMarketCode.decode bytes
@@ -788,7 +1088,7 @@ def decode (bytes : List UInt8) : Option (SeriesUpdate × List UInt8) := do
 
 @[simp] theorem encode_length (message : SeriesUpdate) : (encode message).length = 72 := by
   unfold encode
-  simp only [List.length_append, encodeUIntLE_length, Alpha.encode_length, MiaxBboPostingIncrementIndicator.encode_length, LiquidityAcceptanceIncrementIndicator.encode_length, OpeningUnderlyingMarketCode.encode_length]
+  simp only [List.length_append, encodeUIntLE_length, Alpha.encode_length, CallOrPut.encode_length, RestrictedOption.encode_length, LongTermOption.encode_length, ActiveOnMiax.encode_length, MiaxBboPostingIncrementIndicator.encode_length, LiquidityAcceptanceIncrementIndicator.encode_length, OpeningUnderlyingMarketCode.encode_length]
 
 theorem encode_length_pos (message : SeriesUpdate) : (encode message).length > 0 := by
   rw [encode_length]
@@ -809,17 +1109,17 @@ theorem encode_length_pos (message : SeriesUpdate) : (encode message).length > 0
   dsimp only
   rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, CallOrPut.decode_encode, some_bind]
   dsimp only
   rw [List.append_assoc, Alpha.decode_encode, some_bind]
   dsimp only
   rw [List.append_assoc, Alpha.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, RestrictedOption.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, LongTermOption.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, ActiveOnMiax.decode_encode, some_bind]
   dsimp only
   rw [List.append_assoc, MiaxBboPostingIncrementIndicator.decode_encode, some_bind]
   dsimp only

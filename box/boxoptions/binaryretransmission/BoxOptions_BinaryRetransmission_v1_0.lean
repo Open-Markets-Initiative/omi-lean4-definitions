@@ -238,6 +238,69 @@ theorem encode_length_pos (message : LoginMessage) : (encode message).length > 0
 
 end LoginMessage
 
+/-- Login Acknowledgement Message: 0 bytes -/
+structure LoginAcknowledgementMessage where
+  deriving DecidableEq, Repr
+
+namespace LoginAcknowledgementMessage
+
+def encode (_ : LoginAcknowledgementMessage) : List UInt8 :=
+  []
+
+def decode (bytes : List UInt8) : Option (LoginAcknowledgementMessage × List UInt8) :=
+  some (⟨⟩, bytes)
+
+@[simp] theorem encode_length (message : LoginAcknowledgementMessage) : (encode message).length = 0 := by
+  simp [encode]
+
+@[simp] theorem decode_encode (message : LoginAcknowledgementMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  simp [decode, encode]
+
+end LoginAcknowledgementMessage
+
+/-- Logout Message: 0 bytes -/
+structure LogoutMessage where
+  deriving DecidableEq, Repr
+
+namespace LogoutMessage
+
+def encode (_ : LogoutMessage) : List UInt8 :=
+  []
+
+def decode (bytes : List UInt8) : Option (LogoutMessage × List UInt8) :=
+  some (⟨⟩, bytes)
+
+@[simp] theorem encode_length (message : LogoutMessage) : (encode message).length = 0 := by
+  simp [encode]
+
+@[simp] theorem decode_encode (message : LogoutMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  simp [decode, encode]
+
+end LogoutMessage
+
+/-- Logout Acknowledgement Message: 0 bytes -/
+structure LogoutAcknowledgementMessage where
+  deriving DecidableEq, Repr
+
+namespace LogoutAcknowledgementMessage
+
+def encode (_ : LogoutAcknowledgementMessage) : List UInt8 :=
+  []
+
+def decode (bytes : List UInt8) : Option (LogoutAcknowledgementMessage × List UInt8) :=
+  some (⟨⟩, bytes)
+
+@[simp] theorem encode_length (message : LogoutAcknowledgementMessage) : (encode message).length = 0 := by
+  simp [encode]
+
+@[simp] theorem decode_encode (message : LogoutAcknowledgementMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  simp [decode, encode]
+
+end LogoutAcknowledgementMessage
+
 /-- Retransmission Request Message: 24 bytes -/
 structure RetransmissionRequestMessage where
   lineName : LineName
@@ -282,6 +345,48 @@ theorem encode_length_pos (message : RetransmissionRequestMessage) : (encode mes
   rfl
 
 end RetransmissionRequestMessage
+
+/-- Retransmission Begin Message: 0 bytes -/
+structure RetransmissionBeginMessage where
+  deriving DecidableEq, Repr
+
+namespace RetransmissionBeginMessage
+
+def encode (_ : RetransmissionBeginMessage) : List UInt8 :=
+  []
+
+def decode (bytes : List UInt8) : Option (RetransmissionBeginMessage × List UInt8) :=
+  some (⟨⟩, bytes)
+
+@[simp] theorem encode_length (message : RetransmissionBeginMessage) : (encode message).length = 0 := by
+  simp [encode]
+
+@[simp] theorem decode_encode (message : RetransmissionBeginMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  simp [decode, encode]
+
+end RetransmissionBeginMessage
+
+/-- Retransmission End Message: 0 bytes -/
+structure RetransmissionEndMessage where
+  deriving DecidableEq, Repr
+
+namespace RetransmissionEndMessage
+
+def encode (_ : RetransmissionEndMessage) : List UInt8 :=
+  []
+
+def decode (bytes : List UInt8) : Option (RetransmissionEndMessage × List UInt8) :=
+  some (⟨⟩, bytes)
+
+@[simp] theorem encode_length (message : RetransmissionEndMessage) : (encode message).length = 0 := by
+  simp [encode]
+
+@[simp] theorem decode_encode (message : RetransmissionEndMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  simp [decode, encode]
+
+end RetransmissionEndMessage
 
 /-- Line: 16 bytes -/
 structure Line where
@@ -399,6 +504,27 @@ theorem encode_length_pos (message : HeartbeatMessage) : (encode message).length
   rfl
 
 end HeartbeatMessage
+
+/-- End Of Transmission Message: 0 bytes -/
+structure EndOfTransmissionMessage where
+  deriving DecidableEq, Repr
+
+namespace EndOfTransmissionMessage
+
+def encode (_ : EndOfTransmissionMessage) : List UInt8 :=
+  []
+
+def decode (bytes : List UInt8) : Option (EndOfTransmissionMessage × List UInt8) :=
+  some (⟨⟩, bytes)
+
+@[simp] theorem encode_length (message : EndOfTransmissionMessage) : (encode message).length = 0 := by
+  simp [encode]
+
+@[simp] theorem decode_encode (message : EndOfTransmissionMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  simp [decode, encode]
+
+end EndOfTransmissionMessage
 
 /-- Error Message: 88 bytes -/
 structure ErrorMessage where
@@ -2503,9 +2629,15 @@ end TradingStatusMessage
 /-- Any Payload, selected by Message Type -/
 inductive Payload where
   | loginMessage (message : LoginMessage) -- 1
+  | loginAcknowledgementMessage (message : LoginAcknowledgementMessage) -- 2
+  | logoutMessage (message : LogoutMessage) -- 3
+  | logoutAcknowledgementMessage (message : LogoutAcknowledgementMessage) -- 4
   | retransmissionRequestMessage (message : RetransmissionRequestMessage) -- 5
+  | retransmissionBeginMessage (message : RetransmissionBeginMessage) -- 6
+  | retransmissionEndMessage (message : RetransmissionEndMessage) -- 7
   | retransmissionLineStatusMessage (message : RetransmissionLineStatusMessage) -- 8
   | heartbeatMessage (message : HeartbeatMessage) -- 9
+  | endOfTransmissionMessage (message : EndOfTransmissionMessage) -- 11
   | errorMessage (message : ErrorMessage) -- 12
   | nonFlexOptionInstrumentMessage (message : NonFlexOptionInstrumentMessage) -- 20
   | flexOptionInstrumentMessage (message : FlexOptionInstrumentMessage) -- 21
@@ -2538,9 +2670,15 @@ namespace Payload
 /-- The Message Type each message is sent under -/
 def tag : Payload → BitVec 8
   | .loginMessage _ => 1
+  | .loginAcknowledgementMessage _ => 2
+  | .logoutMessage _ => 3
+  | .logoutAcknowledgementMessage _ => 4
   | .retransmissionRequestMessage _ => 5
+  | .retransmissionBeginMessage _ => 6
+  | .retransmissionEndMessage _ => 7
   | .retransmissionLineStatusMessage _ => 8
   | .heartbeatMessage _ => 9
+  | .endOfTransmissionMessage _ => 11
   | .errorMessage _ => 12
   | .nonFlexOptionInstrumentMessage _ => 20
   | .flexOptionInstrumentMessage _ => 21
@@ -2569,9 +2707,15 @@ def tag : Payload → BitVec 8
 
 def encode : Payload → List UInt8
   | .loginMessage message => LoginMessage.encode message
+  | .loginAcknowledgementMessage message => LoginAcknowledgementMessage.encode message
+  | .logoutMessage message => LogoutMessage.encode message
+  | .logoutAcknowledgementMessage message => LogoutAcknowledgementMessage.encode message
   | .retransmissionRequestMessage message => RetransmissionRequestMessage.encode message
+  | .retransmissionBeginMessage message => RetransmissionBeginMessage.encode message
+  | .retransmissionEndMessage message => RetransmissionEndMessage.encode message
   | .retransmissionLineStatusMessage message => RetransmissionLineStatusMessage.encode message
   | .heartbeatMessage message => HeartbeatMessage.encode message
+  | .endOfTransmissionMessage message => EndOfTransmissionMessage.encode message
   | .errorMessage message => ErrorMessage.encode message
   | .nonFlexOptionInstrumentMessage message => NonFlexOptionInstrumentMessage.encode message
   | .flexOptionInstrumentMessage message => FlexOptionInstrumentMessage.encode message
@@ -2604,8 +2748,23 @@ theorem encode_length_le (message : Payload) : (encode message).length ≤ 10208
   | loginMessage inner =>
     simp only [encode, LoginMessage.encode_length]
     omega
+  | loginAcknowledgementMessage inner =>
+    simp only [encode, LoginAcknowledgementMessage.encode_length]
+    omega
+  | logoutMessage inner =>
+    simp only [encode, LogoutMessage.encode_length]
+    omega
+  | logoutAcknowledgementMessage inner =>
+    simp only [encode, LogoutAcknowledgementMessage.encode_length]
+    omega
   | retransmissionRequestMessage inner =>
     simp only [encode, RetransmissionRequestMessage.encode_length]
+    omega
+  | retransmissionBeginMessage inner =>
+    simp only [encode, RetransmissionBeginMessage.encode_length]
+    omega
+  | retransmissionEndMessage inner =>
+    simp only [encode, RetransmissionEndMessage.encode_length]
     omega
   | retransmissionLineStatusMessage inner =>
     have bound_inner := RetransmissionLineStatusMessage.encode_length_le inner
@@ -2613,6 +2772,9 @@ theorem encode_length_le (message : Payload) : (encode message).length ≤ 10208
     omega
   | heartbeatMessage inner =>
     simp only [encode, HeartbeatMessage.encode_length]
+    omega
+  | endOfTransmissionMessage inner =>
+    simp only [encode, EndOfTransmissionMessage.encode_length]
     omega
   | errorMessage inner =>
     simp only [encode, ErrorMessage.encode_length]
@@ -2697,9 +2859,15 @@ theorem encode_length_le (message : Payload) : (encode message).length ≤ 10208
 
 def decode (tag : BitVec 8) (bytes : List UInt8) : Option (Payload × List UInt8) :=
   if tag = 1 then (LoginMessage.decode bytes).map fun (message, rest) => (.loginMessage message, rest)
+  else if tag = 2 then (LoginAcknowledgementMessage.decode bytes).map fun (message, rest) => (.loginAcknowledgementMessage message, rest)
+  else if tag = 3 then (LogoutMessage.decode bytes).map fun (message, rest) => (.logoutMessage message, rest)
+  else if tag = 4 then (LogoutAcknowledgementMessage.decode bytes).map fun (message, rest) => (.logoutAcknowledgementMessage message, rest)
   else if tag = 5 then (RetransmissionRequestMessage.decode bytes).map fun (message, rest) => (.retransmissionRequestMessage message, rest)
+  else if tag = 6 then (RetransmissionBeginMessage.decode bytes).map fun (message, rest) => (.retransmissionBeginMessage message, rest)
+  else if tag = 7 then (RetransmissionEndMessage.decode bytes).map fun (message, rest) => (.retransmissionEndMessage message, rest)
   else if tag = 8 then (RetransmissionLineStatusMessage.decode bytes).map fun (message, rest) => (.retransmissionLineStatusMessage message, rest)
   else if tag = 9 then (HeartbeatMessage.decode bytes).map fun (message, rest) => (.heartbeatMessage message, rest)
+  else if tag = 11 then (EndOfTransmissionMessage.decode bytes).map fun (message, rest) => (.endOfTransmissionMessage message, rest)
   else if tag = 12 then (ErrorMessage.decode bytes).map fun (message, rest) => (.errorMessage message, rest)
   else if tag = 20 then (NonFlexOptionInstrumentMessage.decode bytes).map fun (message, rest) => (.nonFlexOptionInstrumentMessage message, rest)
   else if tag = 21 then (FlexOptionInstrumentMessage.decode bytes).map fun (message, rest) => (.flexOptionInstrumentMessage message, rest)
@@ -2774,8 +2942,23 @@ theorem encodeBody_length_lt (message : Message) : (encodeBody message).length +
   | loginMessage inner =>
     simp only [Payload.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, encodeUIntLE_length, LoginMessage.encode_length]
     omega
+  | loginAcknowledgementMessage inner =>
+    simp only [Payload.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, encodeUIntLE_length, LoginAcknowledgementMessage.encode_length]
+    omega
+  | logoutMessage inner =>
+    simp only [Payload.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, encodeUIntLE_length, LogoutMessage.encode_length]
+    omega
+  | logoutAcknowledgementMessage inner =>
+    simp only [Payload.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, encodeUIntLE_length, LogoutAcknowledgementMessage.encode_length]
+    omega
   | retransmissionRequestMessage inner =>
     simp only [Payload.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, encodeUIntLE_length, RetransmissionRequestMessage.encode_length]
+    omega
+  | retransmissionBeginMessage inner =>
+    simp only [Payload.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, encodeUIntLE_length, RetransmissionBeginMessage.encode_length]
+    omega
+  | retransmissionEndMessage inner =>
+    simp only [Payload.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, encodeUIntLE_length, RetransmissionEndMessage.encode_length]
     omega
   | retransmissionLineStatusMessage inner =>
     have bound_inner := RetransmissionLineStatusMessage.encode_length_le inner
@@ -2783,6 +2966,9 @@ theorem encodeBody_length_lt (message : Message) : (encodeBody message).length +
     omega
   | heartbeatMessage inner =>
     simp only [Payload.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, encodeUIntLE_length, HeartbeatMessage.encode_length]
+    omega
+  | endOfTransmissionMessage inner =>
+    simp only [Payload.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, encodeUIntLE_length, EndOfTransmissionMessage.encode_length]
     omega
   | errorMessage inner =>
     simp only [Payload.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, Alpha.encode_length, encodeUIntLE_length, ErrorMessage.encode_length]

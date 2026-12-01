@@ -1301,6 +1301,27 @@ theorem encode_length_pos (message : BusinessDateMessage) : (encode message).len
 
 end BusinessDateMessage
 
+/-- End Of Recovery Message: 0 bytes -/
+structure EndOfRecoveryMessage where
+  deriving DecidableEq, Repr
+
+namespace EndOfRecoveryMessage
+
+def encode (_ : EndOfRecoveryMessage) : List UInt8 :=
+  []
+
+def decode (bytes : List UInt8) : Option (EndOfRecoveryMessage × List UInt8) :=
+  some (⟨⟩, bytes)
+
+@[simp] theorem encode_length (message : EndOfRecoveryMessage) : (encode message).length = 0 := by
+  simp [encode]
+
+@[simp] theorem decode_encode (message : EndOfRecoveryMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  simp [decode, encode]
+
+end EndOfRecoveryMessage
+
 /-- Instrument Status Message: 65 bytes -/
 structure InstrumentStatusMessage where
   timestampNanoseconds : BitVec 32
@@ -2163,6 +2184,7 @@ inductive Payload where
   | systemEventMessage (message : SystemEventMessage) -- "S" 0x53
   | orderBookStateMessage (message : OrderBookStateMessage) -- "O" 0x4F
   | businessDateMessage (message : BusinessDateMessage) -- "B" 0x42
+  | endOfRecoveryMessage (message : EndOfRecoveryMessage) -- "g" 0x67
   | instrumentStatusMessage (message : InstrumentStatusMessage) -- "t" 0x74
   | equilibriumPriceMessage (message : EquilibriumPriceMessage) -- "Z" 0x5A
   | marketByPriceMessage (message : MarketByPriceMessage) -- "b" 0x62
@@ -2191,6 +2213,7 @@ def tag : Payload → BitVec 8
   | .systemEventMessage _ => 83
   | .orderBookStateMessage _ => 79
   | .businessDateMessage _ => 66
+  | .endOfRecoveryMessage _ => 103
   | .instrumentStatusMessage _ => 116
   | .equilibriumPriceMessage _ => 90
   | .marketByPriceMessage _ => 98
@@ -2215,6 +2238,7 @@ def encode : Payload → List UInt8
   | .systemEventMessage message => SystemEventMessage.encode message
   | .orderBookStateMessage message => OrderBookStateMessage.encode message
   | .businessDateMessage message => BusinessDateMessage.encode message
+  | .endOfRecoveryMessage message => EndOfRecoveryMessage.encode message
   | .instrumentStatusMessage message => InstrumentStatusMessage.encode message
   | .equilibriumPriceMessage message => EquilibriumPriceMessage.encode message
   | .marketByPriceMessage message => MarketByPriceMessage.encode message
@@ -2262,6 +2286,9 @@ theorem encode_length_le (message : Payload) : (encode message).length ≤ 20840
     omega
   | businessDateMessage inner =>
     simp only [encode, BusinessDateMessage.encode_length]
+    omega
+  | endOfRecoveryMessage inner =>
+    simp only [encode, EndOfRecoveryMessage.encode_length]
     omega
   | instrumentStatusMessage inner =>
     simp only [encode, InstrumentStatusMessage.encode_length]
@@ -2311,6 +2338,7 @@ def decode (tag : BitVec 8) (bytes : List UInt8) : Option (Payload × List UInt8
   else if tag = 83 then (SystemEventMessage.decode bytes).map fun (message, rest) => (.systemEventMessage message, rest)
   else if tag = 79 then (OrderBookStateMessage.decode bytes).map fun (message, rest) => (.orderBookStateMessage message, rest)
   else if tag = 66 then (BusinessDateMessage.decode bytes).map fun (message, rest) => (.businessDateMessage message, rest)
+  else if tag = 103 then (EndOfRecoveryMessage.decode bytes).map fun (message, rest) => (.endOfRecoveryMessage message, rest)
   else if tag = 116 then (InstrumentStatusMessage.decode bytes).map fun (message, rest) => (.instrumentStatusMessage message, rest)
   else if tag = 90 then (EquilibriumPriceMessage.decode bytes).map fun (message, rest) => (.equilibriumPriceMessage message, rest)
   else if tag = 98 then (MarketByPriceMessage.decode bytes).map fun (message, rest) => (.marketByPriceMessage message, rest)
@@ -2390,6 +2418,9 @@ theorem encodeBody_length_lt (message : Message) : (encodeBody message).length +
     omega
   | businessDateMessage inner =>
     simp only [Payload.encode, List.length_append, encodeUInt_length, BusinessDateMessage.encode_length]
+    omega
+  | endOfRecoveryMessage inner =>
+    simp only [Payload.encode, List.length_append, encodeUInt_length, EndOfRecoveryMessage.encode_length]
     omega
   | instrumentStatusMessage inner =>
     simp only [Payload.encode, List.length_append, encodeUInt_length, InstrumentStatusMessage.encode_length]

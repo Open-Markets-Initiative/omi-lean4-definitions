@@ -521,6 +521,546 @@ theorem encode_length_pos (value : ModificationIndicator) : (encode value).lengt
 
 end ModificationIndicator
 
+/-- Reference Price Indicator: one byte code -/
+def ReferencePriceIndicator.codes : List UInt8 :=
+  [0x42, 0x53, 0x4F, 0x4E, 0x4D, 0x59, 0x43, 0x50, 0x31, 0x32, 0x2D]
+
+inductive ReferencePriceIndicator where
+  | benchmarkTradeBenc -- Benchmark Trade Benc
+  | referencePriceTradeRfpt -- Reference Price Trade Rfpt
+  | benchmarkTradeBencPortfolioTransactionPortContingentTransactionCont -- Benchmark Trade Benc Portfolio Transaction Port Contingent Transaction Cont
+  | portfolioTransactionPortContingentTransactionCont -- Portfolio Transaction Port Contingent Transaction Cont
+  | benchmarkTradeBencContingentTransactionCont -- Benchmark Trade Benc Contingent Transaction Cont
+  | benchmarkTradeBencPortfolioTransactionPort -- Benchmark Trade Benc Portfolio Transaction Port
+  | contingentTransactionCont -- Contingent Transaction Cont
+  | portfolioTransactionPort -- Portfolio Transaction Port
+  | marketClosingPriceClse -- Market Closing Price Clse
+  | marketClosingPriceClsePortfolioTransactionPort -- Market Closing Price Clse Portfolio Transaction Port
+  | notAReferencePriceTrade -- Not A Reference Price Trade
+  | unlisted (byte : { byte : UInt8 // byte ∉ ReferencePriceIndicator.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace ReferencePriceIndicator
+
+def toByte : ReferencePriceIndicator → UInt8
+  | .benchmarkTradeBenc => 0x42
+  | .referencePriceTradeRfpt => 0x53
+  | .benchmarkTradeBencPortfolioTransactionPortContingentTransactionCont => 0x4F
+  | .portfolioTransactionPortContingentTransactionCont => 0x4E
+  | .benchmarkTradeBencContingentTransactionCont => 0x4D
+  | .benchmarkTradeBencPortfolioTransactionPort => 0x59
+  | .contingentTransactionCont => 0x43
+  | .portfolioTransactionPort => 0x50
+  | .marketClosingPriceClse => 0x31
+  | .marketClosingPriceClsePortfolioTransactionPort => 0x32
+  | .notAReferencePriceTrade => 0x2D
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : ReferencePriceIndicator :=
+  if byte = 0x42 then .benchmarkTradeBenc
+  else if byte = 0x53 then .referencePriceTradeRfpt
+  else if byte = 0x4F then .benchmarkTradeBencPortfolioTransactionPortContingentTransactionCont
+  else if byte = 0x4E then .portfolioTransactionPortContingentTransactionCont
+  else if byte = 0x4D then .benchmarkTradeBencContingentTransactionCont
+  else if byte = 0x59 then .benchmarkTradeBencPortfolioTransactionPort
+  else if byte = 0x43 then .contingentTransactionCont
+  else if byte = 0x50 then .portfolioTransactionPort
+  else if byte = 0x31 then .marketClosingPriceClse
+  else if byte = 0x32 then .marketClosingPriceClsePortfolioTransactionPort
+  else .notAReferencePriceTrade
+
+def ofByte (byte : UInt8) : ReferencePriceIndicator :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : ReferencePriceIndicator) : ofByte value.toByte = value := by
+  cases value with
+  | benchmarkTradeBenc => decide
+  | referencePriceTradeRfpt => decide
+  | benchmarkTradeBencPortfolioTransactionPortContingentTransactionCont => decide
+  | portfolioTransactionPortContingentTransactionCont => decide
+  | benchmarkTradeBencContingentTransactionCont => decide
+  | benchmarkTradeBencPortfolioTransactionPort => decide
+  | contingentTransactionCont => decide
+  | portfolioTransactionPort => decide
+  | marketClosingPriceClse => decide
+  | marketClosingPriceClsePortfolioTransactionPort => decide
+  | notAReferencePriceTrade => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : ReferencePriceIndicator) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (ReferencePriceIndicator × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : ReferencePriceIndicator) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : ReferencePriceIndicator) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : ReferencePriceIndicator) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end ReferencePriceIndicator
+
+/-- Special Dividend Indicator: one byte code -/
+def SpecialDividendIndicator.codes : List UInt8 :=
+  [0x45, 0x2D]
+
+inductive SpecialDividendIndicator where
+  | specialDividendTradeSdiv -- Special Dividend Trade Sdiv
+  | noSpecialDividendTrade -- No Special Dividend Trade
+  | unlisted (byte : { byte : UInt8 // byte ∉ SpecialDividendIndicator.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace SpecialDividendIndicator
+
+def toByte : SpecialDividendIndicator → UInt8
+  | .specialDividendTradeSdiv => 0x45
+  | .noSpecialDividendTrade => 0x2D
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : SpecialDividendIndicator :=
+  if byte = 0x45 then .specialDividendTradeSdiv
+  else .noSpecialDividendTrade
+
+def ofByte (byte : UInt8) : SpecialDividendIndicator :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : SpecialDividendIndicator) : ofByte value.toByte = value := by
+  cases value with
+  | specialDividendTradeSdiv => decide
+  | noSpecialDividendTrade => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : SpecialDividendIndicator) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (SpecialDividendIndicator × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : SpecialDividendIndicator) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : SpecialDividendIndicator) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : SpecialDividendIndicator) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end SpecialDividendIndicator
+
+/-- Off Book Automated Indicator: one byte code -/
+def OffBookAutomatedIndicator.codes : List UInt8 :=
+  [0x4D, 0x51, 0x2D]
+
+inductive OffBookAutomatedIndicator where
+  | offBookNonAutomated -- Off Book Non Automated
+  | offBookAutomated -- Off Book Automated
+  | unspecifiedOrDoesNotApply -- Unspecified Or Does Not Apply
+  | unlisted (byte : { byte : UInt8 // byte ∉ OffBookAutomatedIndicator.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace OffBookAutomatedIndicator
+
+def toByte : OffBookAutomatedIndicator → UInt8
+  | .offBookNonAutomated => 0x4D
+  | .offBookAutomated => 0x51
+  | .unspecifiedOrDoesNotApply => 0x2D
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : OffBookAutomatedIndicator :=
+  if byte = 0x4D then .offBookNonAutomated
+  else if byte = 0x51 then .offBookAutomated
+  else .unspecifiedOrDoesNotApply
+
+def ofByte (byte : UInt8) : OffBookAutomatedIndicator :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : OffBookAutomatedIndicator) : ofByte value.toByte = value := by
+  cases value with
+  | offBookNonAutomated => decide
+  | offBookAutomated => decide
+  | unspecifiedOrDoesNotApply => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : OffBookAutomatedIndicator) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (OffBookAutomatedIndicator × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : OffBookAutomatedIndicator) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : OffBookAutomatedIndicator) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : OffBookAutomatedIndicator) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end OffBookAutomatedIndicator
+
+/-- Price Formation Indicator: one byte code -/
+def PriceFormationIndicator.codes : List UInt8 :=
+  [0x50, 0x54, 0x4A, 0x4E, 0x5A]
+
+inductive PriceFormationIndicator where
+  | plainVanillaTrade -- Plain Vanilla Trade
+  | nonPriceFormingTradeNpft -- Non Price Forming Trade Npft
+  | tradeNotContributingToPriceDiscoveryTncp -- Trade Not Contributing To Price Discovery Tncp
+  | pendingPricePndg -- Pending Price Pndg
+  | priceIsNotApplicableNoapEsmaOnly -- Price Is Not Applicable Noap Esma Only
+  | unlisted (byte : { byte : UInt8 // byte ∉ PriceFormationIndicator.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace PriceFormationIndicator
+
+def toByte : PriceFormationIndicator → UInt8
+  | .plainVanillaTrade => 0x50
+  | .nonPriceFormingTradeNpft => 0x54
+  | .tradeNotContributingToPriceDiscoveryTncp => 0x4A
+  | .pendingPricePndg => 0x4E
+  | .priceIsNotApplicableNoapEsmaOnly => 0x5A
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : PriceFormationIndicator :=
+  if byte = 0x50 then .plainVanillaTrade
+  else if byte = 0x54 then .nonPriceFormingTradeNpft
+  else if byte = 0x4A then .tradeNotContributingToPriceDiscoveryTncp
+  else if byte = 0x4E then .pendingPricePndg
+  else .priceIsNotApplicableNoapEsmaOnly
+
+def ofByte (byte : UInt8) : PriceFormationIndicator :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : PriceFormationIndicator) : ofByte value.toByte = value := by
+  cases value with
+  | plainVanillaTrade => decide
+  | nonPriceFormingTradeNpft => decide
+  | tradeNotContributingToPriceDiscoveryTncp => decide
+  | pendingPricePndg => decide
+  | priceIsNotApplicableNoapEsmaOnly => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : PriceFormationIndicator) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (PriceFormationIndicator × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : PriceFormationIndicator) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : PriceFormationIndicator) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : PriceFormationIndicator) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end PriceFormationIndicator
+
+/-- Algorithmic Indicator: one byte code -/
+def AlgorithmicIndicator.codes : List UInt8 :=
+  [0x48, 0x2D]
+
+inductive AlgorithmicIndicator where
+  | algorithmicTradeAlgo -- Algorithmic Trade Algo
+  | notAnAlgorithmicTrade -- Not An Algorithmic Trade
+  | unlisted (byte : { byte : UInt8 // byte ∉ AlgorithmicIndicator.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace AlgorithmicIndicator
+
+def toByte : AlgorithmicIndicator → UInt8
+  | .algorithmicTradeAlgo => 0x48
+  | .notAnAlgorithmicTrade => 0x2D
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : AlgorithmicIndicator :=
+  if byte = 0x48 then .algorithmicTradeAlgo
+  else .notAnAlgorithmicTrade
+
+def ofByte (byte : UInt8) : AlgorithmicIndicator :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : AlgorithmicIndicator) : ofByte value.toByte = value := by
+  cases value with
+  | algorithmicTradeAlgo => decide
+  | notAnAlgorithmicTrade => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : AlgorithmicIndicator) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (AlgorithmicIndicator × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : AlgorithmicIndicator) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : AlgorithmicIndicator) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : AlgorithmicIndicator) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end AlgorithmicIndicator
+
+/-- Post Trade Deferral Reason: one byte code -/
+def PostTradeDeferralReason.codes : List UInt8 :=
+  [0x32, 0x33, 0x34, 0x35, 0x36, 0x2D]
+
+inductive PostTradeDeferralReason where
+  | nonImmediatePublicationDeferralForLargeInScaleLrgs -- Non Immediate Publication Deferral For Large In Scale Lrgs
+  | nonImmediatePublicationDeferralForIlliquidInstrumentIlqd -- Non Immediate Publication Deferral For Illiquid Instrument Ilqd
+  | nonImmediatePublicationDeferralForSizeSpecificSize -- Non Immediate Publication Deferral For Size Specific Size
+  | nonImmediatePublicationDeferralsOfIlqdAndSize -- Non Immediate Publication Deferrals Of Ilqd And Size
+  | nonImmediatePublicationDeferralsOfIlqdAndLrgs -- Non Immediate Publication Deferrals Of Ilqd And Lrgs
+  | immediatePublication -- Immediate Publication
+  | unlisted (byte : { byte : UInt8 // byte ∉ PostTradeDeferralReason.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace PostTradeDeferralReason
+
+def toByte : PostTradeDeferralReason → UInt8
+  | .nonImmediatePublicationDeferralForLargeInScaleLrgs => 0x32
+  | .nonImmediatePublicationDeferralForIlliquidInstrumentIlqd => 0x33
+  | .nonImmediatePublicationDeferralForSizeSpecificSize => 0x34
+  | .nonImmediatePublicationDeferralsOfIlqdAndSize => 0x35
+  | .nonImmediatePublicationDeferralsOfIlqdAndLrgs => 0x36
+  | .immediatePublication => 0x2D
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : PostTradeDeferralReason :=
+  if byte = 0x32 then .nonImmediatePublicationDeferralForLargeInScaleLrgs
+  else if byte = 0x33 then .nonImmediatePublicationDeferralForIlliquidInstrumentIlqd
+  else if byte = 0x34 then .nonImmediatePublicationDeferralForSizeSpecificSize
+  else if byte = 0x35 then .nonImmediatePublicationDeferralsOfIlqdAndSize
+  else if byte = 0x36 then .nonImmediatePublicationDeferralsOfIlqdAndLrgs
+  else .immediatePublication
+
+def ofByte (byte : UInt8) : PostTradeDeferralReason :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : PostTradeDeferralReason) : ofByte value.toByte = value := by
+  cases value with
+  | nonImmediatePublicationDeferralForLargeInScaleLrgs => decide
+  | nonImmediatePublicationDeferralForIlliquidInstrumentIlqd => decide
+  | nonImmediatePublicationDeferralForSizeSpecificSize => decide
+  | nonImmediatePublicationDeferralsOfIlqdAndSize => decide
+  | nonImmediatePublicationDeferralsOfIlqdAndLrgs => decide
+  | immediatePublication => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : PostTradeDeferralReason) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (PostTradeDeferralReason × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : PostTradeDeferralReason) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : PostTradeDeferralReason) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : PostTradeDeferralReason) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end PostTradeDeferralReason
+
+/-- Deferral Enrichment Type: one byte code -/
+def DeferralEnrichmentType.codes : List UInt8 :=
+  [0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x56, 0x57, 0x2D]
+
+inductive DeferralEnrichmentType where
+  | lmtf -- Lmtf
+  | datf -- Datf
+  | volo -- Volo
+  | fwaf -- Fwaf
+  | idaf -- Idaf
+  | volw -- Volw
+  | fulf -- Fulf
+  | fula -- Fula
+  | fulv -- Fulv
+  | fulj -- Fulj
+  | coaf -- Coaf
+  | notApplicableNoRelevantEnrichmentType -- Not Applicable No Relevant Enrichment Type
+  | unlisted (byte : { byte : UInt8 // byte ∉ DeferralEnrichmentType.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace DeferralEnrichmentType
+
+def toByte : DeferralEnrichmentType → UInt8
+  | .lmtf => 0x31
+  | .datf => 0x32
+  | .volo => 0x33
+  | .fwaf => 0x34
+  | .idaf => 0x35
+  | .volw => 0x36
+  | .fulf => 0x37
+  | .fula => 0x38
+  | .fulv => 0x39
+  | .fulj => 0x56
+  | .coaf => 0x57
+  | .notApplicableNoRelevantEnrichmentType => 0x2D
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : DeferralEnrichmentType :=
+  if byte = 0x31 then .lmtf
+  else if byte = 0x32 then .datf
+  else if byte = 0x33 then .volo
+  else if byte = 0x34 then .fwaf
+  else if byte = 0x35 then .idaf
+  else if byte = 0x36 then .volw
+  else if byte = 0x37 then .fulf
+  else if byte = 0x38 then .fula
+  else if byte = 0x39 then .fulv
+  else if byte = 0x56 then .fulj
+  else if byte = 0x57 then .coaf
+  else .notApplicableNoRelevantEnrichmentType
+
+def ofByte (byte : UInt8) : DeferralEnrichmentType :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : DeferralEnrichmentType) : ofByte value.toByte = value := by
+  cases value with
+  | lmtf => decide
+  | datf => decide
+  | volo => decide
+  | fwaf => decide
+  | idaf => decide
+  | volw => decide
+  | fulf => decide
+  | fula => decide
+  | fulv => decide
+  | fulj => decide
+  | coaf => decide
+  | notApplicableNoRelevantEnrichmentType => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : DeferralEnrichmentType) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (DeferralEnrichmentType × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : DeferralEnrichmentType) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : DeferralEnrichmentType) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : DeferralEnrichmentType) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end DeferralEnrichmentType
+
+/-- Duplicative Indicator: one byte code -/
+def DuplicativeIndicator.codes : List UInt8 :=
+  [0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x2D]
+
+inductive DuplicativeIndicator where
+  | duplicativeTradeReportDupl -- Duplicative Trade Report Dupl
+  | intraGroupTradeIgrp -- Intra Group Trade Igrp
+  | duplicativeTradeReportDuplAndIntraGroupTradeIgrp -- Duplicative Trade Report Dupl And Intra Group Trade Igrp
+  | crossBorderDuplicativeTradeReportXbdt -- Cross Border Duplicative Trade Report Xbdt
+  | duplicativeTradeReportDuplAndCrossBorderDuplicativeTradeReportXbdt -- Duplicative Trade Report Dupl And Cross Border Duplicative Trade Report Xbdt
+  | duplicativeTradeReportDuplAndIntraGroupTradeIgrpAndCrossBorderDuplicativeTradeReportXbdt -- Duplicative Trade Report Dupl And Intra Group Trade Igrp And Cross Border Duplicative Trade Report Xbdt
+  | intraGroupTradeIgrpAndCrossBorderDuplicativeTradeReportXbdt -- Intra Group Trade Igrp And Cross Border Duplicative Trade Report Xbdt
+  | uniqueTradeReport -- Unique Trade Report
+  | unlisted (byte : { byte : UInt8 // byte ∉ DuplicativeIndicator.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace DuplicativeIndicator
+
+def toByte : DuplicativeIndicator → UInt8
+  | .duplicativeTradeReportDupl => 0x31
+  | .intraGroupTradeIgrp => 0x32
+  | .duplicativeTradeReportDuplAndIntraGroupTradeIgrp => 0x33
+  | .crossBorderDuplicativeTradeReportXbdt => 0x34
+  | .duplicativeTradeReportDuplAndCrossBorderDuplicativeTradeReportXbdt => 0x35
+  | .duplicativeTradeReportDuplAndIntraGroupTradeIgrpAndCrossBorderDuplicativeTradeReportXbdt => 0x36
+  | .intraGroupTradeIgrpAndCrossBorderDuplicativeTradeReportXbdt => 0x37
+  | .uniqueTradeReport => 0x2D
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : DuplicativeIndicator :=
+  if byte = 0x31 then .duplicativeTradeReportDupl
+  else if byte = 0x32 then .intraGroupTradeIgrp
+  else if byte = 0x33 then .duplicativeTradeReportDuplAndIntraGroupTradeIgrp
+  else if byte = 0x34 then .crossBorderDuplicativeTradeReportXbdt
+  else if byte = 0x35 then .duplicativeTradeReportDuplAndCrossBorderDuplicativeTradeReportXbdt
+  else if byte = 0x36 then .duplicativeTradeReportDuplAndIntraGroupTradeIgrpAndCrossBorderDuplicativeTradeReportXbdt
+  else if byte = 0x37 then .intraGroupTradeIgrpAndCrossBorderDuplicativeTradeReportXbdt
+  else .uniqueTradeReport
+
+def ofByte (byte : UInt8) : DuplicativeIndicator :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : DuplicativeIndicator) : ofByte value.toByte = value := by
+  cases value with
+  | duplicativeTradeReportDupl => decide
+  | intraGroupTradeIgrp => decide
+  | duplicativeTradeReportDuplAndIntraGroupTradeIgrp => decide
+  | crossBorderDuplicativeTradeReportXbdt => decide
+  | duplicativeTradeReportDuplAndCrossBorderDuplicativeTradeReportXbdt => decide
+  | duplicativeTradeReportDuplAndIntraGroupTradeIgrpAndCrossBorderDuplicativeTradeReportXbdt => decide
+  | intraGroupTradeIgrpAndCrossBorderDuplicativeTradeReportXbdt => decide
+  | uniqueTradeReport => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : DuplicativeIndicator) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (DuplicativeIndicator × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : DuplicativeIndicator) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : DuplicativeIndicator) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : DuplicativeIndicator) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end DuplicativeIndicator
+
 /-- System Event Message: 11 bytes -/
 structure SystemEventMessage where
   timestamp : BitVec 64
@@ -891,14 +1431,14 @@ structure MifidIiTradeReportMessage where
   negotiationIndicator : NegotiationIndicator
   agencyCrossIndicator : AgencyCrossIndicator
   modificationIndicator : ModificationIndicator
-  referencePriceIndicator : Alpha 1
-  specialDividendIndicator : Alpha 1
-  offBookAutomatedIndicator : Alpha 1
-  priceFormationIndicator : Alpha 1
-  algorithmicIndicator : Alpha 1
-  postTradeDeferralReason : Alpha 1
-  deferralEnrichmentType : Alpha 1
-  duplicativeIndicator : Alpha 1
+  referencePriceIndicator : ReferencePriceIndicator
+  specialDividendIndicator : SpecialDividendIndicator
+  offBookAutomatedIndicator : OffBookAutomatedIndicator
+  priceFormationIndicator : PriceFormationIndicator
+  algorithmicIndicator : AlgorithmicIndicator
+  postTradeDeferralReason : PostTradeDeferralReason
+  deferralEnrichmentType : DeferralEnrichmentType
+  duplicativeIndicator : DuplicativeIndicator
   thirdCountryTradingVenueOfExecution : Alpha 4
   portfolioTransactionFlag : Alpha 4
   contingentTransactionFlag : Alpha 4
@@ -969,14 +1509,14 @@ def encode (message : MifidIiTradeReportMessage) : List UInt8 :=
     ++ (NegotiationIndicator.encode message.negotiationIndicator
     ++ (AgencyCrossIndicator.encode message.agencyCrossIndicator
     ++ (ModificationIndicator.encode message.modificationIndicator
-    ++ (Alpha.encode message.referencePriceIndicator
-    ++ (Alpha.encode message.specialDividendIndicator
-    ++ (Alpha.encode message.offBookAutomatedIndicator
-    ++ (Alpha.encode message.priceFormationIndicator
-    ++ (Alpha.encode message.algorithmicIndicator
-    ++ (Alpha.encode message.postTradeDeferralReason
-    ++ (Alpha.encode message.deferralEnrichmentType
-    ++ (Alpha.encode message.duplicativeIndicator
+    ++ (ReferencePriceIndicator.encode message.referencePriceIndicator
+    ++ (SpecialDividendIndicator.encode message.specialDividendIndicator
+    ++ (OffBookAutomatedIndicator.encode message.offBookAutomatedIndicator
+    ++ (PriceFormationIndicator.encode message.priceFormationIndicator
+    ++ (AlgorithmicIndicator.encode message.algorithmicIndicator
+    ++ (PostTradeDeferralReason.encode message.postTradeDeferralReason
+    ++ (DeferralEnrichmentType.encode message.deferralEnrichmentType
+    ++ (DuplicativeIndicator.encode message.duplicativeIndicator
     ++ (Alpha.encode message.thirdCountryTradingVenueOfExecution
     ++ (Alpha.encode message.portfolioTransactionFlag
     ++ (Alpha.encode message.contingentTransactionFlag
@@ -1046,14 +1586,14 @@ def decode (bytes : List UInt8) : Option (MifidIiTradeReportMessage × List UInt
   let (negotiationIndicator, bytes) ← NegotiationIndicator.decode bytes
   let (agencyCrossIndicator, bytes) ← AgencyCrossIndicator.decode bytes
   let (modificationIndicator, bytes) ← ModificationIndicator.decode bytes
-  let (referencePriceIndicator, bytes) ← Alpha.decode 1 bytes
-  let (specialDividendIndicator, bytes) ← Alpha.decode 1 bytes
-  let (offBookAutomatedIndicator, bytes) ← Alpha.decode 1 bytes
-  let (priceFormationIndicator, bytes) ← Alpha.decode 1 bytes
-  let (algorithmicIndicator, bytes) ← Alpha.decode 1 bytes
-  let (postTradeDeferralReason, bytes) ← Alpha.decode 1 bytes
-  let (deferralEnrichmentType, bytes) ← Alpha.decode 1 bytes
-  let (duplicativeIndicator, bytes) ← Alpha.decode 1 bytes
+  let (referencePriceIndicator, bytes) ← ReferencePriceIndicator.decode bytes
+  let (specialDividendIndicator, bytes) ← SpecialDividendIndicator.decode bytes
+  let (offBookAutomatedIndicator, bytes) ← OffBookAutomatedIndicator.decode bytes
+  let (priceFormationIndicator, bytes) ← PriceFormationIndicator.decode bytes
+  let (algorithmicIndicator, bytes) ← AlgorithmicIndicator.decode bytes
+  let (postTradeDeferralReason, bytes) ← PostTradeDeferralReason.decode bytes
+  let (deferralEnrichmentType, bytes) ← DeferralEnrichmentType.decode bytes
+  let (duplicativeIndicator, bytes) ← DuplicativeIndicator.decode bytes
   let (thirdCountryTradingVenueOfExecution, bytes) ← Alpha.decode 4 bytes
   let (portfolioTransactionFlag, bytes) ← Alpha.decode 4 bytes
   let (contingentTransactionFlag, bytes) ← Alpha.decode 4 bytes
@@ -1065,7 +1605,7 @@ def decode (bytes : List UInt8) : Option (MifidIiTradeReportMessage × List UInt
 
 @[simp] theorem encode_length (message : MifidIiTradeReportMessage) : (encode message).length = 433 := by
   unfold encode
-  simp only [List.length_append, encodeUIntLE_length, Alpha.encode_length, encodeUInt_length, TransactionToBeCleared.encode_length, MarketMechanism.encode_length, TradingMode.encode_length, TransactionCategory.encode_length, NegotiationIndicator.encode_length, AgencyCrossIndicator.encode_length, ModificationIndicator.encode_length]
+  simp only [List.length_append, encodeUIntLE_length, Alpha.encode_length, encodeUInt_length, TransactionToBeCleared.encode_length, MarketMechanism.encode_length, TradingMode.encode_length, TransactionCategory.encode_length, NegotiationIndicator.encode_length, AgencyCrossIndicator.encode_length, ModificationIndicator.encode_length, ReferencePriceIndicator.encode_length, SpecialDividendIndicator.encode_length, OffBookAutomatedIndicator.encode_length, PriceFormationIndicator.encode_length, AlgorithmicIndicator.encode_length, PostTradeDeferralReason.encode_length, DeferralEnrichmentType.encode_length, DuplicativeIndicator.encode_length]
 
 theorem encode_length_pos (message : MifidIiTradeReportMessage) : (encode message).length > 0 := by
   rw [encode_length]
@@ -1191,21 +1731,21 @@ set_option maxRecDepth 4096 in
   dsimp only
   rw [List.append_assoc, ModificationIndicator.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, ReferencePriceIndicator.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, SpecialDividendIndicator.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, OffBookAutomatedIndicator.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, PriceFormationIndicator.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, AlgorithmicIndicator.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, PostTradeDeferralReason.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, DeferralEnrichmentType.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, DuplicativeIndicator.decode_encode, some_bind]
   dsimp only
   rw [List.append_assoc, Alpha.decode_encode, some_bind]
   dsimp only

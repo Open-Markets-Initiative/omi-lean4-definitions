@@ -11,6 +11,12 @@ and a packet read to the end of its data decodes to the messages that were writt
 Text fields are kept byte for byte, padding included, so what is decoded encodes back unchanged.
 Prices with implied decimals are proven as the integers on the wire.
 
+Note: No Leg counts Leg Report Num from outside Multi Leg Report Num: it is handed down to the
+decoder, and the list holds exactly as many as it says
+
+Note: No Leg counts Leg Report Txt from outside Multi Leg Report Txt: it is handed down to the
+decoder, and the list holds exactly as many as it says
+
 Note: Tmp Message is not framed: its size rule is not the length plus a constant the frame proof
 covers
 
@@ -1721,35 +1727,35 @@ theorem decode_encode_nil (message : OrderInputLongFormatMessage) : decode (enco
 
 end OrderInputLongFormatMessage
 
-/-- Leg Px: 4 bytes -/
-structure LegPxEntry where
-  legPx : BitVec 32
+/-- Both Leg Pxs: 4 bytes -/
+structure BothLegPxsEntry where
+  bothLegPxs : BitVec 32
   deriving DecidableEq, Repr
 
-namespace LegPxEntry
+namespace BothLegPxsEntry
 
-def encode (message : LegPxEntry) : List UInt8 :=
-  encodeUInt 4 message.legPx
+def encode (message : BothLegPxsEntry) : List UInt8 :=
+  encodeUInt 4 message.bothLegPxs
 
-def decode (bytes : List UInt8) : Option (LegPxEntry × List UInt8) := do
-  let (legPx, bytes) ← decodeUInt 4 bytes
-  pure ({ legPx }, bytes)
+def decode (bytes : List UInt8) : Option (BothLegPxsEntry × List UInt8) := do
+  let (bothLegPxs, bytes) ← decodeUInt 4 bytes
+  pure ({ bothLegPxs }, bytes)
 
-@[simp] theorem encode_length (message : LegPxEntry) : (encode message).length = 4 := by
+@[simp] theorem encode_length (message : BothLegPxsEntry) : (encode message).length = 4 := by
   unfold encode
   simp only [encodeUInt_length]
 
-theorem encode_length_pos (message : LegPxEntry) : (encode message).length > 0 := by
+theorem encode_length_pos (message : BothLegPxsEntry) : (encode message).length > 0 := by
   rw [encode_length]
   decide
 
-@[simp] theorem decode_encode (message : LegPxEntry) (rest : List UInt8) :
+@[simp] theorem decode_encode (message : BothLegPxsEntry) (rest : List UInt8) :
     decode (encode message ++ rest) = some (message, rest) := by
   unfold decode encode
   rw [decodeUInt_encodeUInt, some_bind]
   rfl
 
-end LegPxEntry
+end BothLegPxsEntry
 
 /-- Both Leg Qtys: 2 bytes -/
 structure BothLegQtysEntry where
@@ -1876,7 +1882,7 @@ structure OrderStatusReportMessage where
   leavesQty : BitVec 16
   beforeQty : BitVec 16
   bothLegSides : Exact 2 BothLegSidesEntry
-  legPx : Exact 2 LegPxEntry
+  bothLegPxs : Exact 2 BothLegPxsEntry
   bothLegQtys : Exact 2 BothLegQtysEntry
   orgTransTimeMsgTime : OrgTransTimeMsgTime
   transactTimeMsgTime : TransactTimeMsgTime
@@ -1913,7 +1919,7 @@ def encode (message : OrderStatusReportMessage) : List UInt8 :=
     ++ (encodeUInt 2 message.leavesQty
     ++ (encodeUInt 2 message.beforeQty
     ++ (encodeMany BothLegSidesEntry.encode message.bothLegSides.val
-    ++ (encodeMany LegPxEntry.encode message.legPx.val
+    ++ (encodeMany BothLegPxsEntry.encode message.bothLegPxs.val
     ++ (encodeMany BothLegQtysEntry.encode message.bothLegQtys.val
     ++ (OrgTransTimeMsgTime.encode message.orgTransTimeMsgTime
     ++ (TransactTimeMsgTime.encode message.transactTimeMsgTime
@@ -1949,7 +1955,7 @@ def decode (bytes : List UInt8) : Option (OrderStatusReportMessage × List UInt8
   let (leavesQty, bytes) ← decodeUInt 2 bytes
   let (beforeQty, bytes) ← decodeUInt 2 bytes
   let (bothLegSides_, bytes) ← decodeMany BothLegSidesEntry.decode 2 bytes
-  let (legPx_, bytes) ← decodeMany LegPxEntry.decode 2 bytes
+  let (bothLegPxs_, bytes) ← decodeMany BothLegPxsEntry.decode 2 bytes
   let (bothLegQtys_, bytes) ← decodeMany BothLegQtysEntry.decode 2 bytes
   let (orgTransTimeMsgTime, bytes) ← OrgTransTimeMsgTime.decode bytes
   let (transactTimeMsgTime, bytes) ← TransactTimeMsgTime.decode bytes
@@ -1958,9 +1964,9 @@ def decode (bytes : List UInt8) : Option (OrderStatusReportMessage × List UInt8
   let (rptSeq, bytes) ← decodeUInt 4 bytes
   let (protocolType, bytes) ← decodeUInt 1 bytes
   if fits_bothLegSides : bothLegSides_.length = 2 then
-    if fits_legPx : legPx_.length = 2 then
+    if fits_bothLegPxs : bothLegPxs_.length = 2 then
       if fits_bothLegQtys : bothLegQtys_.length = 2 then
-        pure ({ statusCode, execType, cmId, fcmId, orderNo, ordId, userDefine, symSymbolX, price, qty, investorAcno, investorFlag, side, ordType, timeInForce, positionEffect, lastPx, lastQty, pxSubtotal, cumQty, leavesQty, beforeQty, bothLegSides := ⟨bothLegSides_, fits_bothLegSides⟩, legPx := ⟨legPx_, fits_legPx⟩, bothLegQtys := ⟨bothLegQtys_, fits_bothLegQtys⟩, orgTransTimeMsgTime, transactTimeMsgTime, targetId, uniqId, rptSeq, protocolType }, bytes)
+        pure ({ statusCode, execType, cmId, fcmId, orderNo, ordId, userDefine, symSymbolX, price, qty, investorAcno, investorFlag, side, ordType, timeInForce, positionEffect, lastPx, lastQty, pxSubtotal, cumQty, leavesQty, beforeQty, bothLegSides := ⟨bothLegSides_, fits_bothLegSides⟩, bothLegPxs := ⟨bothLegPxs_, fits_bothLegPxs⟩, bothLegQtys := ⟨bothLegQtys_, fits_bothLegQtys⟩, orgTransTimeMsgTime, transactTimeMsgTime, targetId, uniqId, rptSeq, protocolType }, bytes)
       else none
     else none
   else none
@@ -1973,15 +1979,15 @@ theorem encode_length_pos (message : OrderStatusReportMessage) : (encode message
 /-- The most bytes an encoding can take -/
 theorem encode_length_le (message : OrderStatusReportMessage) : (encode message).length ≤ 115 := by
   have bound_bothLegSides := message.bothLegSides.length_eq
-  have bound_legPx := message.legPx.length_eq
+  have bound_bothLegPxs := message.bothLegPxs.length_eq
   have bound_bothLegQtys := message.bothLegQtys.length_eq
   unfold encode
   cases message.symSymbolX with
   | symbolNum inner =>
-    simp only [SymSymbolX.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, ExecType.encode_length, Alpha.encode_length, PositionEffect.encode_length, encodeMany_length_const BothLegSidesEntry.encode 1 BothLegSidesEntry.encode_length, encodeMany_length_const LegPxEntry.encode 4 LegPxEntry.encode_length, encodeMany_length_const BothLegQtysEntry.encode 2 BothLegQtysEntry.encode_length, OrgTransTimeMsgTime.encode_length, TransactTimeMsgTime.encode_length, SymbolNum.encode_length]
+    simp only [SymSymbolX.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, ExecType.encode_length, Alpha.encode_length, PositionEffect.encode_length, encodeMany_length_const BothLegSidesEntry.encode 1 BothLegSidesEntry.encode_length, encodeMany_length_const BothLegPxsEntry.encode 4 BothLegPxsEntry.encode_length, encodeMany_length_const BothLegQtysEntry.encode 2 BothLegQtysEntry.encode_length, OrgTransTimeMsgTime.encode_length, TransactTimeMsgTime.encode_length, SymbolNum.encode_length]
     omega
   | symbolText inner =>
-    simp only [SymSymbolX.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, ExecType.encode_length, Alpha.encode_length, PositionEffect.encode_length, encodeMany_length_const BothLegSidesEntry.encode 1 BothLegSidesEntry.encode_length, encodeMany_length_const LegPxEntry.encode 4 LegPxEntry.encode_length, encodeMany_length_const BothLegQtysEntry.encode 2 BothLegQtysEntry.encode_length, OrgTransTimeMsgTime.encode_length, TransactTimeMsgTime.encode_length, SymbolText.encode_length]
+    simp only [SymSymbolX.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, ExecType.encode_length, Alpha.encode_length, PositionEffect.encode_length, encodeMany_length_const BothLegSidesEntry.encode 1 BothLegSidesEntry.encode_length, encodeMany_length_const BothLegPxsEntry.encode 4 BothLegPxsEntry.encode_length, encodeMany_length_const BothLegQtysEntry.encode 2 BothLegQtysEntry.encode_length, OrgTransTimeMsgTime.encode_length, TransactTimeMsgTime.encode_length, SymbolText.encode_length]
     omega
 
 set_option maxRecDepth 4096 in
@@ -2036,7 +2042,7 @@ set_option maxRecDepth 4096 in
   dsimp only
   rw [List.append_assoc, decodeMany_exact 2 BothLegSidesEntry.encode BothLegSidesEntry.decode BothLegSidesEntry.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, decodeMany_exact 2 LegPxEntry.encode LegPxEntry.decode LegPxEntry.decode_encode, some_bind]
+  rw [List.append_assoc, decodeMany_exact 2 BothLegPxsEntry.encode BothLegPxsEntry.decode BothLegPxsEntry.decode_encode, some_bind]
   dsimp only
   rw [List.append_assoc, decodeMany_exact 2 BothLegQtysEntry.encode BothLegQtysEntry.decode BothLegQtysEntry.decode_encode, some_bind]
   dsimp only
@@ -2052,7 +2058,7 @@ set_option maxRecDepth 4096 in
   dsimp only
   rw [decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [dite_eq_left message.bothLegSides.length_eq, dite_eq_left message.legPx.length_eq, dite_eq_left message.bothLegQtys.length_eq]
+  rw [dite_eq_left message.bothLegSides.length_eq, dite_eq_left message.bothLegPxs.length_eq, dite_eq_left message.bothLegQtys.length_eq]
   rfl
 
 /-- Decoded as the whole of a frame: nothing follows -/
@@ -2086,7 +2092,7 @@ structure OrderStatusReportLongFormatMessage where
   leavesQty : BitVec 16
   beforeQty : BitVec 16
   bothLegSides : Exact 2 BothLegSidesEntry
-  legPx : Exact 2 LegPxEntry
+  bothLegPxs : Exact 2 BothLegPxsEntry
   bothLegQtys : Exact 2 BothLegQtysEntry
   orgTransTimeMsgTime : OrgTransTimeMsgTime
   transactTimeMsgTime : TransactTimeMsgTime
@@ -2123,7 +2129,7 @@ def encode (message : OrderStatusReportLongFormatMessage) : List UInt8 :=
     ++ (encodeUInt 2 message.leavesQty
     ++ (encodeUInt 2 message.beforeQty
     ++ (encodeMany BothLegSidesEntry.encode message.bothLegSides.val
-    ++ (encodeMany LegPxEntry.encode message.legPx.val
+    ++ (encodeMany BothLegPxsEntry.encode message.bothLegPxs.val
     ++ (encodeMany BothLegQtysEntry.encode message.bothLegQtys.val
     ++ (OrgTransTimeMsgTime.encode message.orgTransTimeMsgTime
     ++ (TransactTimeMsgTime.encode message.transactTimeMsgTime
@@ -2159,7 +2165,7 @@ def decode (bytes : List UInt8) : Option (OrderStatusReportLongFormatMessage × 
   let (leavesQty, bytes) ← decodeUInt 2 bytes
   let (beforeQty, bytes) ← decodeUInt 2 bytes
   let (bothLegSides_, bytes) ← decodeMany BothLegSidesEntry.decode 2 bytes
-  let (legPx_, bytes) ← decodeMany LegPxEntry.decode 2 bytes
+  let (bothLegPxs_, bytes) ← decodeMany BothLegPxsEntry.decode 2 bytes
   let (bothLegQtys_, bytes) ← decodeMany BothLegQtysEntry.decode 2 bytes
   let (orgTransTimeMsgTime, bytes) ← OrgTransTimeMsgTime.decode bytes
   let (transactTimeMsgTime, bytes) ← TransactTimeMsgTime.decode bytes
@@ -2168,9 +2174,9 @@ def decode (bytes : List UInt8) : Option (OrderStatusReportLongFormatMessage × 
   let (rptSeq, bytes) ← decodeUInt 4 bytes
   let (protocolType, bytes) ← decodeUInt 1 bytes
   if fits_bothLegSides : bothLegSides_.length = 2 then
-    if fits_legPx : legPx_.length = 2 then
+    if fits_bothLegPxs : bothLegPxs_.length = 2 then
       if fits_bothLegQtys : bothLegQtys_.length = 2 then
-        pure ({ statusCode, execType, cmId, fcmId, orderNo, ordId, userDefine, symLongSymbolX, price, qty, investorAcno, investorFlag, side, ordType, timeInForce, positionEffect, lastPx, lastQty, pxSubtotal, cumQty, leavesQty, beforeQty, bothLegSides := ⟨bothLegSides_, fits_bothLegSides⟩, legPx := ⟨legPx_, fits_legPx⟩, bothLegQtys := ⟨bothLegQtys_, fits_bothLegQtys⟩, orgTransTimeMsgTime, transactTimeMsgTime, targetId, uniqId, rptSeq, protocolType }, bytes)
+        pure ({ statusCode, execType, cmId, fcmId, orderNo, ordId, userDefine, symLongSymbolX, price, qty, investorAcno, investorFlag, side, ordType, timeInForce, positionEffect, lastPx, lastQty, pxSubtotal, cumQty, leavesQty, beforeQty, bothLegSides := ⟨bothLegSides_, fits_bothLegSides⟩, bothLegPxs := ⟨bothLegPxs_, fits_bothLegPxs⟩, bothLegQtys := ⟨bothLegQtys_, fits_bothLegQtys⟩, orgTransTimeMsgTime, transactTimeMsgTime, targetId, uniqId, rptSeq, protocolType }, bytes)
       else none
     else none
   else none
@@ -2183,15 +2189,15 @@ theorem encode_length_pos (message : OrderStatusReportLongFormatMessage) : (enco
 /-- The most bytes an encoding can take -/
 theorem encode_length_le (message : OrderStatusReportLongFormatMessage) : (encode message).length ≤ 135 := by
   have bound_bothLegSides := message.bothLegSides.length_eq
-  have bound_legPx := message.legPx.length_eq
+  have bound_bothLegPxs := message.bothLegPxs.length_eq
   have bound_bothLegQtys := message.bothLegQtys.length_eq
   unfold encode
   cases message.symLongSymbolX with
   | longSymbolNum inner =>
-    simp only [SymLongSymbolX.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, ExecType.encode_length, Alpha.encode_length, PositionEffect.encode_length, encodeMany_length_const BothLegSidesEntry.encode 1 BothLegSidesEntry.encode_length, encodeMany_length_const LegPxEntry.encode 4 LegPxEntry.encode_length, encodeMany_length_const BothLegQtysEntry.encode 2 BothLegQtysEntry.encode_length, OrgTransTimeMsgTime.encode_length, TransactTimeMsgTime.encode_length, LongSymbolNum.encode_length]
+    simp only [SymLongSymbolX.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, ExecType.encode_length, Alpha.encode_length, PositionEffect.encode_length, encodeMany_length_const BothLegSidesEntry.encode 1 BothLegSidesEntry.encode_length, encodeMany_length_const BothLegPxsEntry.encode 4 BothLegPxsEntry.encode_length, encodeMany_length_const BothLegQtysEntry.encode 2 BothLegQtysEntry.encode_length, OrgTransTimeMsgTime.encode_length, TransactTimeMsgTime.encode_length, LongSymbolNum.encode_length]
     omega
   | longSymbolText inner =>
-    simp only [SymLongSymbolX.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, ExecType.encode_length, Alpha.encode_length, PositionEffect.encode_length, encodeMany_length_const BothLegSidesEntry.encode 1 BothLegSidesEntry.encode_length, encodeMany_length_const LegPxEntry.encode 4 LegPxEntry.encode_length, encodeMany_length_const BothLegQtysEntry.encode 2 BothLegQtysEntry.encode_length, OrgTransTimeMsgTime.encode_length, TransactTimeMsgTime.encode_length, LongSymbolText.encode_length]
+    simp only [SymLongSymbolX.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, ExecType.encode_length, Alpha.encode_length, PositionEffect.encode_length, encodeMany_length_const BothLegSidesEntry.encode 1 BothLegSidesEntry.encode_length, encodeMany_length_const BothLegPxsEntry.encode 4 BothLegPxsEntry.encode_length, encodeMany_length_const BothLegQtysEntry.encode 2 BothLegQtysEntry.encode_length, OrgTransTimeMsgTime.encode_length, TransactTimeMsgTime.encode_length, LongSymbolText.encode_length]
     omega
 
 set_option maxRecDepth 4096 in
@@ -2246,7 +2252,7 @@ set_option maxRecDepth 4096 in
   dsimp only
   rw [List.append_assoc, decodeMany_exact 2 BothLegSidesEntry.encode BothLegSidesEntry.decode BothLegSidesEntry.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, decodeMany_exact 2 LegPxEntry.encode LegPxEntry.decode LegPxEntry.decode_encode, some_bind]
+  rw [List.append_assoc, decodeMany_exact 2 BothLegPxsEntry.encode BothLegPxsEntry.decode BothLegPxsEntry.decode_encode, some_bind]
   dsimp only
   rw [List.append_assoc, decodeMany_exact 2 BothLegQtysEntry.encode BothLegQtysEntry.decode BothLegQtysEntry.decode_encode, some_bind]
   dsimp only
@@ -2262,7 +2268,7 @@ set_option maxRecDepth 4096 in
   dsimp only
   rw [decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [dite_eq_left message.bothLegSides.length_eq, dite_eq_left message.legPx.length_eq, dite_eq_left message.bothLegQtys.length_eq]
+  rw [dite_eq_left message.bothLegSides.length_eq, dite_eq_left message.bothLegPxs.length_eq, dite_eq_left message.bothLegQtys.length_eq]
   rfl
 
 /-- Decoded as the whole of a frame: nothing follows -/
@@ -2878,7 +2884,7 @@ structure CondensedVersionOrderStatusReportMessage where
   positionEffect : PositionEffect
   leavesQty : BitVec 16
   beforeQty : BitVec 16
-  legPx : Exact 2 LegPxEntry
+  bothLegPxs : Exact 2 BothLegPxsEntry
   bothLegQtys : Exact 2 BothLegQtysEntry
   transactTimeMsgTime : TransactTimeMsgTime
   uniqId : BitVec 32
@@ -2900,7 +2906,7 @@ def encode (message : CondensedVersionOrderStatusReportMessage) : List UInt8 :=
     ++ (PositionEffect.encode message.positionEffect
     ++ (encodeUInt 2 message.leavesQty
     ++ (encodeUInt 2 message.beforeQty
-    ++ (encodeMany LegPxEntry.encode message.legPx.val
+    ++ (encodeMany BothLegPxsEntry.encode message.bothLegPxs.val
     ++ (encodeMany BothLegQtysEntry.encode message.bothLegQtys.val
     ++ (TransactTimeMsgTime.encode message.transactTimeMsgTime
     ++ (encodeUInt 4 message.uniqId
@@ -2919,22 +2925,22 @@ def decode (bytes : List UInt8) : Option (CondensedVersionOrderStatusReportMessa
   let (positionEffect, bytes) ← PositionEffect.decode bytes
   let (leavesQty, bytes) ← decodeUInt 2 bytes
   let (beforeQty, bytes) ← decodeUInt 2 bytes
-  let (legPx_, bytes) ← decodeMany LegPxEntry.decode 2 bytes
+  let (bothLegPxs_, bytes) ← decodeMany BothLegPxsEntry.decode 2 bytes
   let (bothLegQtys_, bytes) ← decodeMany BothLegQtysEntry.decode 2 bytes
   let (transactTimeMsgTime, bytes) ← TransactTimeMsgTime.decode bytes
   let (uniqId, bytes) ← decodeUInt 4 bytes
   let (rptSeq, bytes) ← decodeUInt 4 bytes
   let (protocolType, bytes) ← decodeUInt 1 bytes
   let (price, bytes) ← decodeUInt 4 bytes
-  if fits_legPx : legPx_.length = 2 then
+  if fits_bothLegPxs : bothLegPxs_.length = 2 then
     if fits_bothLegQtys : bothLegQtys_.length = 2 then
-      pure ({ statusCode, execType, fcmId, orderNo, ordId, userDefine, side, positionEffect, leavesQty, beforeQty, legPx := ⟨legPx_, fits_legPx⟩, bothLegQtys := ⟨bothLegQtys_, fits_bothLegQtys⟩, transactTimeMsgTime, uniqId, rptSeq, protocolType, price }, bytes)
+      pure ({ statusCode, execType, fcmId, orderNo, ordId, userDefine, side, positionEffect, leavesQty, beforeQty, bothLegPxs := ⟨bothLegPxs_, fits_bothLegPxs⟩, bothLegQtys := ⟨bothLegQtys_, fits_bothLegQtys⟩, transactTimeMsgTime, uniqId, rptSeq, protocolType, price }, bytes)
     else none
   else none
 
 @[simp] theorem encode_length (message : CondensedVersionOrderStatusReportMessage) : (encode message).length = 58 := by
   unfold encode
-  simp only [List.length_append, encodeUInt_length, ExecType.encode_length, Alpha.encode_length, PositionEffect.encode_length, encodeMany_length_const LegPxEntry.encode 4 LegPxEntry.encode_length, message.legPx.length_eq, encodeMany_length_const BothLegQtysEntry.encode 2 BothLegQtysEntry.encode_length, message.bothLegQtys.length_eq, TransactTimeMsgTime.encode_length]
+  simp only [List.length_append, encodeUInt_length, ExecType.encode_length, Alpha.encode_length, PositionEffect.encode_length, encodeMany_length_const BothLegPxsEntry.encode 4 BothLegPxsEntry.encode_length, message.bothLegPxs.length_eq, encodeMany_length_const BothLegQtysEntry.encode 2 BothLegQtysEntry.encode_length, message.bothLegQtys.length_eq, TransactTimeMsgTime.encode_length]
 
 theorem encode_length_pos (message : CondensedVersionOrderStatusReportMessage) : (encode message).length > 0 := by
   rw [encode_length]
@@ -2963,7 +2969,7 @@ theorem encode_length_pos (message : CondensedVersionOrderStatusReportMessage) :
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [List.append_assoc, decodeMany_exact 2 LegPxEntry.encode LegPxEntry.decode LegPxEntry.decode_encode, some_bind]
+  rw [List.append_assoc, decodeMany_exact 2 BothLegPxsEntry.encode BothLegPxsEntry.decode BothLegPxsEntry.decode_encode, some_bind]
   dsimp only
   rw [List.append_assoc, decodeMany_exact 2 BothLegQtysEntry.encode BothLegQtysEntry.decode BothLegQtysEntry.decode_encode, some_bind]
   dsimp only
@@ -2977,7 +2983,7 @@ theorem encode_length_pos (message : CondensedVersionOrderStatusReportMessage) :
   dsimp only
   rw [decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [dite_eq_left message.legPx.length_eq, dite_eq_left message.bothLegQtys.length_eq]
+  rw [dite_eq_left message.bothLegPxs.length_eq, dite_eq_left message.bothLegQtys.length_eq]
   rfl
 
 /-- Decoded as the whole of a frame: nothing follows -/
@@ -3011,7 +3017,7 @@ structure ExecutionReportIncludingHeadOfficeAndBranchOfficesMessage where
   leavesQty : BitVec 16
   beforeQty : BitVec 16
   bothLegSides : Exact 2 BothLegSidesEntry
-  legPx : Exact 2 LegPxEntry
+  bothLegPxs : Exact 2 BothLegPxsEntry
   bothLegQtys : Exact 2 BothLegQtysEntry
   orgTransTimeMsgTime : OrgTransTimeMsgTime
   transactTimeMsgTime : TransactTimeMsgTime
@@ -3049,7 +3055,7 @@ def encode (message : ExecutionReportIncludingHeadOfficeAndBranchOfficesMessage)
     ++ (encodeUInt 2 message.leavesQty
     ++ (encodeUInt 2 message.beforeQty
     ++ (encodeMany BothLegSidesEntry.encode message.bothLegSides.val
-    ++ (encodeMany LegPxEntry.encode message.legPx.val
+    ++ (encodeMany BothLegPxsEntry.encode message.bothLegPxs.val
     ++ (encodeMany BothLegQtysEntry.encode message.bothLegQtys.val
     ++ (OrgTransTimeMsgTime.encode message.orgTransTimeMsgTime
     ++ (TransactTimeMsgTime.encode message.transactTimeMsgTime
@@ -3086,7 +3092,7 @@ def decode (bytes : List UInt8) : Option (ExecutionReportIncludingHeadOfficeAndB
   let (leavesQty, bytes) ← decodeUInt 2 bytes
   let (beforeQty, bytes) ← decodeUInt 2 bytes
   let (bothLegSides_, bytes) ← decodeMany BothLegSidesEntry.decode 2 bytes
-  let (legPx_, bytes) ← decodeMany LegPxEntry.decode 2 bytes
+  let (bothLegPxs_, bytes) ← decodeMany BothLegPxsEntry.decode 2 bytes
   let (bothLegQtys_, bytes) ← decodeMany BothLegQtysEntry.decode 2 bytes
   let (orgTransTimeMsgTime, bytes) ← OrgTransTimeMsgTime.decode bytes
   let (transactTimeMsgTime, bytes) ← TransactTimeMsgTime.decode bytes
@@ -3096,9 +3102,9 @@ def decode (bytes : List UInt8) : Option (ExecutionReportIncludingHeadOfficeAndB
   let (protocolType, bytes) ← decodeUInt 1 bytes
   let (rptSessionId, bytes) ← decodeUInt 2 bytes
   if fits_bothLegSides : bothLegSides_.length = 2 then
-    if fits_legPx : legPx_.length = 2 then
+    if fits_bothLegPxs : bothLegPxs_.length = 2 then
       if fits_bothLegQtys : bothLegQtys_.length = 2 then
-        pure ({ statusCode, execType, cmId, fcmId, orderNo, ordId, userDefine, symSymbolX, price, qty, investorAcno, investorFlag, side, ordType, timeInForce, positionEffect, lastPx, lastQty, pxSubtotal, cumQty, leavesQty, beforeQty, bothLegSides := ⟨bothLegSides_, fits_bothLegSides⟩, legPx := ⟨legPx_, fits_legPx⟩, bothLegQtys := ⟨bothLegQtys_, fits_bothLegQtys⟩, orgTransTimeMsgTime, transactTimeMsgTime, targetId, uniqId, rptSeq, protocolType, rptSessionId }, bytes)
+        pure ({ statusCode, execType, cmId, fcmId, orderNo, ordId, userDefine, symSymbolX, price, qty, investorAcno, investorFlag, side, ordType, timeInForce, positionEffect, lastPx, lastQty, pxSubtotal, cumQty, leavesQty, beforeQty, bothLegSides := ⟨bothLegSides_, fits_bothLegSides⟩, bothLegPxs := ⟨bothLegPxs_, fits_bothLegPxs⟩, bothLegQtys := ⟨bothLegQtys_, fits_bothLegQtys⟩, orgTransTimeMsgTime, transactTimeMsgTime, targetId, uniqId, rptSeq, protocolType, rptSessionId }, bytes)
       else none
     else none
   else none
@@ -3111,15 +3117,15 @@ theorem encode_length_pos (message : ExecutionReportIncludingHeadOfficeAndBranch
 /-- The most bytes an encoding can take -/
 theorem encode_length_le (message : ExecutionReportIncludingHeadOfficeAndBranchOfficesMessage) : (encode message).length ≤ 117 := by
   have bound_bothLegSides := message.bothLegSides.length_eq
-  have bound_legPx := message.legPx.length_eq
+  have bound_bothLegPxs := message.bothLegPxs.length_eq
   have bound_bothLegQtys := message.bothLegQtys.length_eq
   unfold encode
   cases message.symSymbolX with
   | symbolNum inner =>
-    simp only [SymSymbolX.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, ExecType.encode_length, Alpha.encode_length, PositionEffect.encode_length, encodeMany_length_const BothLegSidesEntry.encode 1 BothLegSidesEntry.encode_length, encodeMany_length_const LegPxEntry.encode 4 LegPxEntry.encode_length, encodeMany_length_const BothLegQtysEntry.encode 2 BothLegQtysEntry.encode_length, OrgTransTimeMsgTime.encode_length, TransactTimeMsgTime.encode_length, SymbolNum.encode_length]
+    simp only [SymSymbolX.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, ExecType.encode_length, Alpha.encode_length, PositionEffect.encode_length, encodeMany_length_const BothLegSidesEntry.encode 1 BothLegSidesEntry.encode_length, encodeMany_length_const BothLegPxsEntry.encode 4 BothLegPxsEntry.encode_length, encodeMany_length_const BothLegQtysEntry.encode 2 BothLegQtysEntry.encode_length, OrgTransTimeMsgTime.encode_length, TransactTimeMsgTime.encode_length, SymbolNum.encode_length]
     omega
   | symbolText inner =>
-    simp only [SymSymbolX.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, ExecType.encode_length, Alpha.encode_length, PositionEffect.encode_length, encodeMany_length_const BothLegSidesEntry.encode 1 BothLegSidesEntry.encode_length, encodeMany_length_const LegPxEntry.encode 4 LegPxEntry.encode_length, encodeMany_length_const BothLegQtysEntry.encode 2 BothLegQtysEntry.encode_length, OrgTransTimeMsgTime.encode_length, TransactTimeMsgTime.encode_length, SymbolText.encode_length]
+    simp only [SymSymbolX.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, ExecType.encode_length, Alpha.encode_length, PositionEffect.encode_length, encodeMany_length_const BothLegSidesEntry.encode 1 BothLegSidesEntry.encode_length, encodeMany_length_const BothLegPxsEntry.encode 4 BothLegPxsEntry.encode_length, encodeMany_length_const BothLegQtysEntry.encode 2 BothLegQtysEntry.encode_length, OrgTransTimeMsgTime.encode_length, TransactTimeMsgTime.encode_length, SymbolText.encode_length]
     omega
 
 set_option maxRecDepth 4096 in
@@ -3174,7 +3180,7 @@ set_option maxRecDepth 4096 in
   dsimp only
   rw [List.append_assoc, decodeMany_exact 2 BothLegSidesEntry.encode BothLegSidesEntry.decode BothLegSidesEntry.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, decodeMany_exact 2 LegPxEntry.encode LegPxEntry.decode LegPxEntry.decode_encode, some_bind]
+  rw [List.append_assoc, decodeMany_exact 2 BothLegPxsEntry.encode BothLegPxsEntry.decode BothLegPxsEntry.decode_encode, some_bind]
   dsimp only
   rw [List.append_assoc, decodeMany_exact 2 BothLegQtysEntry.encode BothLegQtysEntry.decode BothLegQtysEntry.decode_encode, some_bind]
   dsimp only
@@ -3192,7 +3198,7 @@ set_option maxRecDepth 4096 in
   dsimp only
   rw [decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [dite_eq_left message.bothLegSides.length_eq, dite_eq_left message.legPx.length_eq, dite_eq_left message.bothLegQtys.length_eq]
+  rw [dite_eq_left message.bothLegSides.length_eq, dite_eq_left message.bothLegPxs.length_eq, dite_eq_left message.bothLegQtys.length_eq]
   rfl
 
 /-- Decoded as the whole of a frame: nothing follows -/
@@ -4267,6 +4273,204 @@ theorem decode_encode_nil (message : FlexProductDefinitionRequestMessage) : deco
 
 end FlexProductDefinitionRequestMessage
 
+/-- Leg Report Num: 11 bytes -/
+structure LegReportNum where
+  legSymSymbolNumX : LegSymSymbolNumX
+  legSide : BitVec 8
+  legPx : BitVec 32
+  legQty : BitVec 16
+  deriving DecidableEq, Repr
+
+namespace LegReportNum
+
+def encode (message : LegReportNum) : List UInt8 :=
+  LegSymSymbolNumX.encode message.legSymSymbolNumX
+    ++ (encodeUInt 1 message.legSide
+    ++ (encodeUInt 4 message.legPx
+    ++ (encodeUInt 2 message.legQty)))
+
+def decode (bytes : List UInt8) : Option (LegReportNum × List UInt8) := do
+  let (legSymSymbolNumX, bytes) ← LegSymSymbolNumX.decode bytes
+  let (legSide, bytes) ← decodeUInt 1 bytes
+  let (legPx, bytes) ← decodeUInt 4 bytes
+  let (legQty, bytes) ← decodeUInt 2 bytes
+  pure ({ legSymSymbolNumX, legSide, legPx, legQty }, bytes)
+
+@[simp] theorem encode_length (message : LegReportNum) : (encode message).length = 11 := by
+  unfold encode
+  simp only [List.length_append, LegSymSymbolNumX.encode_length, encodeUInt_length]
+
+theorem encode_length_pos (message : LegReportNum) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : LegReportNum) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, LegSymSymbolNumX.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [decodeUInt_encodeUInt, some_bind]
+  rfl
+
+end LegReportNum
+
+/-- Multi Leg Report Num -/
+structure MultiLegReportNum (noLeg : BitVec 8) where
+  combOp : BitVec 8
+  legReportNum : Exact noLeg.toNat LegReportNum
+  deriving DecidableEq, Repr
+
+namespace MultiLegReportNum
+
+def encode {noLeg : BitVec 8} (message : MultiLegReportNum noLeg) : List UInt8 :=
+  encodeUInt 1 message.combOp
+    ++ (encodeMany LegReportNum.encode message.legReportNum.val)
+
+def decode (noLeg : BitVec 8) (bytes : List UInt8) : Option (MultiLegReportNum noLeg × List UInt8) := do
+  let (combOp, bytes) ← decodeUInt 1 bytes
+  let (legReportNum_, bytes) ← decodeMany LegReportNum.decode noLeg.toNat bytes
+  if fits_legReportNum : legReportNum_.length = noLeg.toNat then
+    pure ({ combOp, legReportNum := ⟨legReportNum_, fits_legReportNum⟩ }, bytes)
+  else none
+
+theorem encode_length_pos {noLeg : BitVec 8} (message : MultiLegReportNum noLeg) : (encode message).length > 0 := by
+  unfold encode
+  simp only [encodeUInt_length, List.length_append]
+  omega
+
+@[simp] theorem decode_encode (noLeg : BitVec 8) (message : MultiLegReportNum noLeg) (rest : List UInt8) :
+    decode noLeg (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [decodeMany_exact noLeg.toNat LegReportNum.encode LegReportNum.decode LegReportNum.decode_encode, some_bind]
+  dsimp only
+  rw [dite_eq_left message.legReportNum.length_eq]
+  rfl
+
+end MultiLegReportNum
+
+/-- Leg Report Txt: 27 bytes -/
+structure LegReportTxt where
+  legSymSymbolTxtX : LegSymSymbolTxtX
+  legSide : BitVec 8
+  legPx : BitVec 32
+  legQty : BitVec 16
+  deriving DecidableEq, Repr
+
+namespace LegReportTxt
+
+def encode (message : LegReportTxt) : List UInt8 :=
+  LegSymSymbolTxtX.encode message.legSymSymbolTxtX
+    ++ (encodeUInt 1 message.legSide
+    ++ (encodeUInt 4 message.legPx
+    ++ (encodeUInt 2 message.legQty)))
+
+def decode (bytes : List UInt8) : Option (LegReportTxt × List UInt8) := do
+  let (legSymSymbolTxtX, bytes) ← LegSymSymbolTxtX.decode bytes
+  let (legSide, bytes) ← decodeUInt 1 bytes
+  let (legPx, bytes) ← decodeUInt 4 bytes
+  let (legQty, bytes) ← decodeUInt 2 bytes
+  pure ({ legSymSymbolTxtX, legSide, legPx, legQty }, bytes)
+
+@[simp] theorem encode_length (message : LegReportTxt) : (encode message).length = 27 := by
+  unfold encode
+  simp only [List.length_append, LegSymSymbolTxtX.encode_length, encodeUInt_length]
+
+theorem encode_length_pos (message : LegReportTxt) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : LegReportTxt) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, LegSymSymbolTxtX.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [decodeUInt_encodeUInt, some_bind]
+  rfl
+
+end LegReportTxt
+
+/-- Multi Leg Report Txt -/
+structure MultiLegReportTxt (noLeg : BitVec 8) where
+  combOp : BitVec 8
+  legReportTxt : Exact noLeg.toNat LegReportTxt
+  deriving DecidableEq, Repr
+
+namespace MultiLegReportTxt
+
+def encode {noLeg : BitVec 8} (message : MultiLegReportTxt noLeg) : List UInt8 :=
+  encodeUInt 1 message.combOp
+    ++ (encodeMany LegReportTxt.encode message.legReportTxt.val)
+
+def decode (noLeg : BitVec 8) (bytes : List UInt8) : Option (MultiLegReportTxt noLeg × List UInt8) := do
+  let (combOp, bytes) ← decodeUInt 1 bytes
+  let (legReportTxt_, bytes) ← decodeMany LegReportTxt.decode noLeg.toNat bytes
+  if fits_legReportTxt : legReportTxt_.length = noLeg.toNat then
+    pure ({ combOp, legReportTxt := ⟨legReportTxt_, fits_legReportTxt⟩ }, bytes)
+  else none
+
+theorem encode_length_pos {noLeg : BitVec 8} (message : MultiLegReportTxt noLeg) : (encode message).length > 0 := by
+  unfold encode
+  simp only [encodeUInt_length, List.length_append]
+  omega
+
+@[simp] theorem decode_encode (noLeg : BitVec 8) (message : MultiLegReportTxt noLeg) (rest : List UInt8) :
+    decode noLeg (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [decodeMany_exact noLeg.toNat LegReportTxt.encode LegReportTxt.decode LegReportTxt.decode_encode, some_bind]
+  dsimp only
+  rw [dite_eq_left message.legReportTxt.length_eq]
+  rfl
+
+end MultiLegReportTxt
+
+/-- Any Sym Flex Report Product X, selected by Msg Type Ext -/
+inductive SymFlexReportProductX (noLeg : BitVec 8) where
+  | symbolNumX (message : SymbolNumX) -- 1
+  | symbolTxtX (message : SymbolTxtX) -- 2
+  | multiLegReportNum (message : MultiLegReportNum noLeg) -- 3
+  | multiLegReportTxt (message : MultiLegReportTxt noLeg) -- 4
+  deriving DecidableEq, Repr
+
+namespace SymFlexReportProductX
+
+/-- The Msg Type Ext each message is sent under -/
+def tag {noLeg : BitVec 8} : SymFlexReportProductX noLeg → BitVec 8
+  | .symbolNumX _ => 1
+  | .symbolTxtX _ => 2
+  | .multiLegReportNum _ => 3
+  | .multiLegReportTxt _ => 4
+
+def encode {noLeg : BitVec 8} : SymFlexReportProductX noLeg → List UInt8
+  | .symbolNumX message => SymbolNumX.encode message
+  | .symbolTxtX message => SymbolTxtX.encode message
+  | .multiLegReportNum message => MultiLegReportNum.encode message
+  | .multiLegReportTxt message => MultiLegReportTxt.encode message
+
+def decode (noLeg : BitVec 8) (tag : BitVec 8) (bytes : List UInt8) : Option (SymFlexReportProductX noLeg × List UInt8) :=
+  if tag = 1 then (SymbolNumX.decode bytes).map fun (message, rest) => (.symbolNumX message, rest)
+  else if tag = 2 then (SymbolTxtX.decode bytes).map fun (message, rest) => (.symbolTxtX message, rest)
+  else if tag = 3 then (MultiLegReportNum.decode noLeg bytes).map fun (message, rest) => (.multiLegReportNum message, rest)
+  else if tag = 4 then (MultiLegReportTxt.decode noLeg bytes).map fun (message, rest) => (.multiLegReportTxt message, rest)
+  else none
+
+@[simp] theorem decode_encode (noLeg : BitVec 8) (message : SymFlexReportProductX noLeg) (rest : List UInt8) :
+    decode noLeg (tag message) (encode message ++ rest) = some (message, rest) := by
+  cases message <;> simp [decode, encode, tag]
+
+end SymFlexReportProductX
+
 /-- Org Trans Time Msg Time X: 8 bytes -/
 structure OrgTransTimeMsgTimeX where
   msgTimeXEpochS : BitVec 32
@@ -4350,7 +4554,7 @@ structure FlexOrderStatusReportMessage where
   orderNo : Alpha 5
   ordId : BitVec 32
   userDefine : Alpha 8
-  symFlexProductX : SymFlexProductX
+  symFlexReportProductX : SymFlexReportProductX noLeg
   price : BitVec 32
   qty : BitVec 16
   investorAcno : BitVec 32
@@ -4378,7 +4582,7 @@ structure FlexOrderStatusReportMessage where
 namespace FlexOrderStatusReportMessage
 
 def encode (message : FlexOrderStatusReportMessage) : List UInt8 :=
-  encodeUInt 1 (SymFlexProductX.tag message.symFlexProductX)
+  encodeUInt 1 (SymFlexReportProductX.tag message.symFlexReportProductX)
     ++ (encodeUInt 1 message.preserve
     ++ (encodeUInt 4 message.msgTimeNs
     ++ (encodeUInt 1 message.partId
@@ -4390,7 +4594,7 @@ def encode (message : FlexOrderStatusReportMessage) : List UInt8 :=
     ++ (Alpha.encode message.orderNo
     ++ (encodeUInt 4 message.ordId
     ++ (Alpha.encode message.userDefine
-    ++ (SymFlexProductX.encode message.symFlexProductX
+    ++ (SymFlexReportProductX.encode message.symFlexReportProductX
     ++ (encodeUInt 4 message.price
     ++ (encodeUInt 2 message.qty
     ++ (encodeUInt 4 message.investorAcno
@@ -4429,7 +4633,7 @@ def decode (bytes : List UInt8) : Option (FlexOrderStatusReportMessage × List U
   let (orderNo, bytes) ← Alpha.decode 5 bytes
   let (ordId, bytes) ← decodeUInt 4 bytes
   let (userDefine, bytes) ← Alpha.decode 8 bytes
-  let (symFlexProductX, bytes) ← SymFlexProductX.decode msgTypeExt bytes
+  let (symFlexReportProductX, bytes) ← SymFlexReportProductX.decode noLeg msgTypeExt bytes
   let (price, bytes) ← decodeUInt 4 bytes
   let (qty, bytes) ← decodeUInt 2 bytes
   let (investorAcno, bytes) ← decodeUInt 4 bytes
@@ -4452,31 +4656,12 @@ def decode (bytes : List UInt8) : Option (FlexOrderStatusReportMessage × List U
   let (rptSessionId, bytes) ← decodeUInt 2 bytes
   let (rptSessionSeq, bytes) ← decodeUInt 4 bytes
   let (reserved12, bytes) ← Alpha.decode 12 bytes
-  pure ({ preserve, msgTimeNs, partId, noLeg, wideStatusCode, execType, cmId, fcmId, orderNo, ordId, userDefine, symFlexProductX, price, qty, investorAcno, investorFlag, side, ordType, timeInForce, positionEffect, lastPx, lastQty, pxSubtotal, cumQty, leavesQty, beforeQty, orgTransTimeMsgTimeX, transactTimeMsgTimeX, targetId, uniqId, rptSeq, rptSessionId, rptSessionSeq, reserved12 }, bytes)
+  pure ({ preserve, msgTimeNs, partId, noLeg, wideStatusCode, execType, cmId, fcmId, orderNo, ordId, userDefine, symFlexReportProductX, price, qty, investorAcno, investorFlag, side, ordType, timeInForce, positionEffect, lastPx, lastQty, pxSubtotal, cumQty, leavesQty, beforeQty, orgTransTimeMsgTimeX, transactTimeMsgTimeX, targetId, uniqId, rptSeq, rptSessionId, rptSessionSeq, reserved12 }, bytes)
 
 theorem encode_length_pos (message : FlexOrderStatusReportMessage) : (encode message).length > 0 := by
   unfold encode
   simp only [encodeUInt_length, List.length_append, ← Nat.add_assoc]
   omega
-
-/-- The most bytes an encoding can take -/
-theorem encode_length_le (message : FlexOrderStatusReportMessage) : (encode message).length ≤ 5977 := by
-  unfold encode
-  cases message.symFlexProductX with
-  | symbolNumX inner =>
-    simp only [SymFlexProductX.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, ExecType.encode_length, Alpha.encode_length, PositionEffect.encode_length, OrgTransTimeMsgTimeX.encode_length, TransactTimeMsgTimeX.encode_length, SymbolNumX.encode_length]
-    omega
-  | symbolTxtX inner =>
-    simp only [SymFlexProductX.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, ExecType.encode_length, Alpha.encode_length, PositionEffect.encode_length, OrgTransTimeMsgTimeX.encode_length, TransactTimeMsgTimeX.encode_length, SymbolTxtX.encode_length]
-    omega
-  | multiLegNum inner =>
-    have bound_inner := MultiLegNum.encode_length_le inner
-    simp only [SymFlexProductX.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, ExecType.encode_length, Alpha.encode_length, PositionEffect.encode_length, OrgTransTimeMsgTimeX.encode_length, TransactTimeMsgTimeX.encode_length]
-    omega
-  | multiLegTxt inner =>
-    have bound_inner := MultiLegTxt.encode_length_le inner
-    simp only [SymFlexProductX.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length, ExecType.encode_length, Alpha.encode_length, PositionEffect.encode_length, OrgTransTimeMsgTimeX.encode_length, TransactTimeMsgTimeX.encode_length]
-    omega
 
 set_option maxRecDepth 4096 in
 @[simp] theorem decode_encode (message : FlexOrderStatusReportMessage) (rest : List UInt8) :
@@ -4506,7 +4691,7 @@ set_option maxRecDepth 4096 in
   dsimp only
   rw [List.append_assoc, Alpha.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, SymFlexProductX.decode_encode, some_bind]
+  rw [List.append_assoc, SymFlexReportProductX.decode_encode, some_bind]
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only

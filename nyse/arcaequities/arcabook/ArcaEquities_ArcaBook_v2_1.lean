@@ -244,7 +244,7 @@ structure ModifyOrderMessage where
   volume : BitVec 32
   side : Side
   orderIdgtcIndicator : BitVec 8
-  reasonCode : BitVec 8
+  modifyReasonCode : BitVec 8
   deriving DecidableEq, Repr
 
 namespace ModifyOrderMessage
@@ -258,7 +258,7 @@ def encode (message : ModifyOrderMessage) : List UInt8 :=
     ++ (encodeUIntLE 4 message.volume
     ++ (Side.encode message.side
     ++ (encodeUInt 1 message.orderIdgtcIndicator
-    ++ (encodeUInt 1 message.reasonCode))))))))
+    ++ (encodeUInt 1 message.modifyReasonCode))))))))
 
 def decode (bytes : List UInt8) : Option (ModifyOrderMessage × List UInt8) := do
   let (sourceTimeNs, bytes) ← decodeUIntLE 4 bytes
@@ -269,8 +269,8 @@ def decode (bytes : List UInt8) : Option (ModifyOrderMessage × List UInt8) := d
   let (volume, bytes) ← decodeUIntLE 4 bytes
   let (side, bytes) ← Side.decode bytes
   let (orderIdgtcIndicator, bytes) ← decodeUInt 1 bytes
-  let (reasonCode, bytes) ← decodeUInt 1 bytes
-  pure ({ sourceTimeNs, symbolIndex, symbolSeqNum, orderId, price, volume, side, orderIdgtcIndicator, reasonCode }, bytes)
+  let (modifyReasonCode, bytes) ← decodeUInt 1 bytes
+  pure ({ sourceTimeNs, symbolIndex, symbolSeqNum, orderId, price, volume, side, orderIdgtcIndicator, modifyReasonCode }, bytes)
 
 @[simp] theorem encode_length (message : ModifyOrderMessage) : (encode message).length = 27 := by
   unfold encode
@@ -312,7 +312,7 @@ structure DeleteOrderMessage where
   orderId : BitVec 32
   side : Side
   orderIdgtcIndicator : BitVec 8
-  reasonCode : BitVec 8
+  deleteReasonCode : BitVec 8
   deriving DecidableEq, Repr
 
 namespace DeleteOrderMessage
@@ -324,7 +324,7 @@ def encode (message : DeleteOrderMessage) : List UInt8 :=
     ++ (encodeUIntLE 4 message.orderId
     ++ (Side.encode message.side
     ++ (encodeUInt 1 message.orderIdgtcIndicator
-    ++ (encodeUInt 1 message.reasonCode))))))
+    ++ (encodeUInt 1 message.deleteReasonCode))))))
 
 def decode (bytes : List UInt8) : Option (DeleteOrderMessage × List UInt8) := do
   let (sourceTimeNs, bytes) ← decodeUIntLE 4 bytes
@@ -333,8 +333,8 @@ def decode (bytes : List UInt8) : Option (DeleteOrderMessage × List UInt8) := d
   let (orderId, bytes) ← decodeUIntLE 4 bytes
   let (side, bytes) ← Side.decode bytes
   let (orderIdgtcIndicator, bytes) ← decodeUInt 1 bytes
-  let (reasonCode, bytes) ← decodeUInt 1 bytes
-  pure ({ sourceTimeNs, symbolIndex, symbolSeqNum, orderId, side, orderIdgtcIndicator, reasonCode }, bytes)
+  let (deleteReasonCode, bytes) ← decodeUInt 1 bytes
+  pure ({ sourceTimeNs, symbolIndex, symbolSeqNum, orderId, side, orderIdgtcIndicator, deleteReasonCode }, bytes)
 
 @[simp] theorem encode_length (message : DeleteOrderMessage) : (encode message).length = 19 := by
   unfold encode
@@ -373,7 +373,7 @@ structure ExecutionMessage where
   price : BitVec 32
   volume : BitVec 32
   orderIdgtcIndicator : BitVec 8
-  reasonCode : BitVec 8
+  executionReasonCode : BitVec 8
   tradeId : BitVec 32
   deriving DecidableEq, Repr
 
@@ -387,7 +387,7 @@ def encode (message : ExecutionMessage) : List UInt8 :=
     ++ (encodeUIntLE 4 message.price
     ++ (encodeUIntLE 4 message.volume
     ++ (encodeUInt 1 message.orderIdgtcIndicator
-    ++ (encodeUInt 1 message.reasonCode
+    ++ (encodeUInt 1 message.executionReasonCode
     ++ (encodeUIntLE 4 message.tradeId))))))))
 
 def decode (bytes : List UInt8) : Option (ExecutionMessage × List UInt8) := do
@@ -398,9 +398,9 @@ def decode (bytes : List UInt8) : Option (ExecutionMessage × List UInt8) := do
   let (price, bytes) ← decodeUIntLE 4 bytes
   let (volume, bytes) ← decodeUIntLE 4 bytes
   let (orderIdgtcIndicator, bytes) ← decodeUInt 1 bytes
-  let (reasonCode, bytes) ← decodeUInt 1 bytes
+  let (executionReasonCode, bytes) ← decodeUInt 1 bytes
   let (tradeId, bytes) ← decodeUIntLE 4 bytes
-  pure ({ sourceTimeNs, symbolIndex, symbolSeqNum, orderId, price, volume, orderIdgtcIndicator, reasonCode, tradeId }, bytes)
+  pure ({ sourceTimeNs, symbolIndex, symbolSeqNum, orderId, price, volume, orderIdgtcIndicator, executionReasonCode, tradeId }, bytes)
 
 @[simp] theorem encode_length (message : ExecutionMessage) : (encode message).length = 30 := by
   unfold encode

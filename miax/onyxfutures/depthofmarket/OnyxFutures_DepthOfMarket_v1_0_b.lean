@@ -362,14 +362,11 @@ end SettlementPriceTypeCalcMethod
 
 /-- Trading Collar Variation Type: one byte code -/
 def TradingCollarVariationType.codes : List UInt8 :=
-  [0x44, 0x50, 0x53, 0x45, 0x42]
+  [0x44, 0x50]
 
 inductive TradingCollarVariationType where
   | productDollarCollarValue -- Product Dollar Collar Value
   | productCollarPercentageValue -- Product Collar Percentage Value
-  | standardCalendarSpread -- Standard Calendar Spread
-  | equityCalendarSpread -- Equity Calendar Spread
-  | butterflySpread -- Butterfly Spread
   | unlisted (byte : { byte : UInt8 // byte ∉ TradingCollarVariationType.codes }) -- any other code, kept as it is
   deriving DecidableEq, Repr
 
@@ -378,18 +375,12 @@ namespace TradingCollarVariationType
 def toByte : TradingCollarVariationType → UInt8
   | .productDollarCollarValue => 0x44
   | .productCollarPercentageValue => 0x50
-  | .standardCalendarSpread => 0x53
-  | .equityCalendarSpread => 0x45
-  | .butterflySpread => 0x42
   | .unlisted byte => byte.val
 
 /-- The constructor of a listed code -/
 def listed (byte : UInt8) : TradingCollarVariationType :=
   if byte = 0x44 then .productDollarCollarValue
-  else if byte = 0x50 then .productCollarPercentageValue
-  else if byte = 0x53 then .standardCalendarSpread
-  else if byte = 0x45 then .equityCalendarSpread
-  else .butterflySpread
+  else .productCollarPercentageValue
 
 def ofByte (byte : UInt8) : TradingCollarVariationType :=
   if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
@@ -398,9 +389,6 @@ theorem ofByte_toByte (value : TradingCollarVariationType) : ofByte value.toByte
   cases value with
   | productDollarCollarValue => decide
   | productCollarPercentageValue => decide
-  | standardCalendarSpread => decide
-  | equityCalendarSpread => decide
-  | butterflySpread => decide
   | unlisted byte => simp [ofByte, toByte, byte.property]
 
 def encode (value : TradingCollarVariationType) : List UInt8 :=
@@ -422,6 +410,61 @@ theorem encode_length_pos (value : TradingCollarVariationType) : (encode value).
   simp [decode, encode, ofByte_toByte]
 
 end TradingCollarVariationType
+
+/-- Spread Type: one byte code -/
+def SpreadType.codes : List UInt8 :=
+  [0x53, 0x45, 0x42]
+
+inductive SpreadType where
+  | standardCalendarSpread -- Standard Calendar Spread
+  | equityCalendarSpread -- Equity Calendar Spread
+  | butterflySpread -- Butterfly Spread
+  | unlisted (byte : { byte : UInt8 // byte ∉ SpreadType.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace SpreadType
+
+def toByte : SpreadType → UInt8
+  | .standardCalendarSpread => 0x53
+  | .equityCalendarSpread => 0x45
+  | .butterflySpread => 0x42
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : SpreadType :=
+  if byte = 0x53 then .standardCalendarSpread
+  else if byte = 0x45 then .equityCalendarSpread
+  else .butterflySpread
+
+def ofByte (byte : UInt8) : SpreadType :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : SpreadType) : ofByte value.toByte = value := by
+  cases value with
+  | standardCalendarSpread => decide
+  | equityCalendarSpread => decide
+  | butterflySpread => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : SpreadType) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (SpreadType × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : SpreadType) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : SpreadType) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : SpreadType) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end SpreadType
 
 /-- System Status: one byte code -/
 def SystemStatus.codes : List UInt8 :=
@@ -904,7 +947,7 @@ structure ComplexInstrumentDefinitionMessage where
   underlyingAssetType : UnderlyingAssetType
   underlyingAsset : Alpha 4
   productGroupCode : Alpha 6
-  spreadType : Alpha 1
+  spreadType : SpreadType
   exchange : Alpha 4
   instrumentIdSource : InstrumentIdSource
   instrumentType : InstrumentType
@@ -930,7 +973,7 @@ def encode (message : ComplexInstrumentDefinitionMessage) : List UInt8 :=
     ++ (UnderlyingAssetType.encode message.underlyingAssetType
     ++ (Alpha.encode message.underlyingAsset
     ++ (Alpha.encode message.productGroupCode
-    ++ (Alpha.encode message.spreadType
+    ++ (SpreadType.encode message.spreadType
     ++ (Alpha.encode message.exchange
     ++ (InstrumentIdSource.encode message.instrumentIdSource
     ++ (InstrumentType.encode message.instrumentType
@@ -954,7 +997,7 @@ def decode (bytes : List UInt8) : Option (ComplexInstrumentDefinitionMessage × 
   let (underlyingAssetType, bytes) ← UnderlyingAssetType.decode bytes
   let (underlyingAsset, bytes) ← Alpha.decode 4 bytes
   let (productGroupCode, bytes) ← Alpha.decode 6 bytes
-  let (spreadType, bytes) ← Alpha.decode 1 bytes
+  let (spreadType, bytes) ← SpreadType.decode bytes
   let (exchange, bytes) ← Alpha.decode 4 bytes
   let (instrumentIdSource, bytes) ← InstrumentIdSource.decode bytes
   let (instrumentType, bytes) ← InstrumentType.decode bytes
@@ -984,7 +1027,7 @@ theorem encode_length_pos (message : ComplexInstrumentDefinitionMessage) : (enco
 theorem encode_length_le (message : ComplexInstrumentDefinitionMessage) : (encode message).length ≤ 5184 := by
   have bound_instrumentLeg := message.instrumentLeg.length_lt
   unfold encode
-  simp only [List.length_append, ← Nat.add_assoc, encodeUIntLE_length, UnderlyingAssetType.encode_length, Alpha.encode_length, InstrumentIdSource.encode_length, InstrumentType.encode_length, Currency.encode_length, SettlementCurrency.encode_length, MatchAlgorithm.encode_length, TradingCollarVariationType.encode_length, encodeUInt_length, encodeMany_length_const InstrumentLeg.encode 20 InstrumentLeg.encode_length]
+  simp only [List.length_append, ← Nat.add_assoc, encodeUIntLE_length, UnderlyingAssetType.encode_length, Alpha.encode_length, SpreadType.encode_length, InstrumentIdSource.encode_length, InstrumentType.encode_length, Currency.encode_length, SettlementCurrency.encode_length, MatchAlgorithm.encode_length, TradingCollarVariationType.encode_length, encodeUInt_length, encodeMany_length_const InstrumentLeg.encode 20 InstrumentLeg.encode_length]
   omega
 
 @[simp] theorem decode_encode (message : ComplexInstrumentDefinitionMessage) (rest : List UInt8) :
@@ -1000,7 +1043,7 @@ theorem encode_length_le (message : ComplexInstrumentDefinitionMessage) : (encod
   dsimp only
   rw [List.append_assoc, Alpha.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, SpreadType.decode_encode, some_bind]
   dsimp only
   rw [List.append_assoc, Alpha.decode_encode, some_bind]
   dsimp only

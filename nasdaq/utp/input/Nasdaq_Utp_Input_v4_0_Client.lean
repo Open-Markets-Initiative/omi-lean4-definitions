@@ -11,6 +11,10 @@ and a packet read to the end of its data decodes to the messages that were writt
 Text fields are kept byte for byte, padding included, so what is decoded encodes back unchanged.
 Prices with implied decimals are proven as the integers on the wire.
 
+Note: Ol Attachmen Type chooses the Short Form Return Price Level Attachment or Long Form Return
+Price Level Attachment or Adf Mpid Return Price Level Attachment attached, or none: it is written
+from the choice, and a value it does not list is not decoded
+
 Note: Client Packet's body has no bound its 2 byte Packet Length must fit, so every message carries
 the proof its own encoding fits: the record is its body with that proof, checked as the frame is
 read
@@ -641,6 +645,57 @@ theorem encode_length_pos (value : SyntaxViolation) : (encode value).length > 0 
   simp [decode, encode, ofByte_toByte]
 
 end SyntaxViolation
+
+/-- Ol Side: one byte code -/
+def OlSide.codes : List UInt8 :=
+  [0x42, 0x41]
+
+inductive OlSide where
+  | representsAnUpdateForTheBidSide -- Represents An Update For The Bid Side
+  | representsAnUpdateForTheAskSide -- Represents An Update For The Ask Side
+  | unlisted (byte : { byte : UInt8 // byte ∉ OlSide.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace OlSide
+
+def toByte : OlSide → UInt8
+  | .representsAnUpdateForTheBidSide => 0x42
+  | .representsAnUpdateForTheAskSide => 0x41
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : OlSide :=
+  if byte = 0x42 then .representsAnUpdateForTheBidSide
+  else .representsAnUpdateForTheAskSide
+
+def ofByte (byte : UInt8) : OlSide :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : OlSide) : ofByte value.toByte = value := by
+  cases value with
+  | representsAnUpdateForTheBidSide => decide
+  | representsAnUpdateForTheAskSide => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : OlSide) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (OlSide × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : OlSide) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : OlSide) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : OlSide) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end OlSide
 
 /-- Sip State: one byte code -/
 def SipState.codes : List UInt8 :=
@@ -4397,7 +4452,189 @@ theorem decode_encode_nil (message : SequenceAcknowledgementMessage) : decode (e
 
 end SequenceAcknowledgementMessage
 
-/-- Participant Input Warning Message: 42 bytes -/
+/-- Short Form Return Price Level Attachment: 5 bytes -/
+structure ShortFormReturnPriceLevelAttachment where
+  olSide : OlSide
+  olPriceShort : BitVec 16
+  olSize : BitVec 16
+  deriving DecidableEq, Repr
+
+namespace ShortFormReturnPriceLevelAttachment
+
+def encode (message : ShortFormReturnPriceLevelAttachment) : List UInt8 :=
+  OlSide.encode message.olSide
+    ++ (encodeUInt 2 message.olPriceShort
+    ++ (encodeUInt 2 message.olSize))
+
+def decode (bytes : List UInt8) : Option (ShortFormReturnPriceLevelAttachment × List UInt8) := do
+  let (olSide, bytes) ← OlSide.decode bytes
+  let (olPriceShort, bytes) ← decodeUInt 2 bytes
+  let (olSize, bytes) ← decodeUInt 2 bytes
+  pure ({ olSide, olPriceShort, olSize }, bytes)
+
+@[simp] theorem encode_length (message : ShortFormReturnPriceLevelAttachment) : (encode message).length = 5 := by
+  unfold encode
+  simp only [List.length_append, OlSide.encode_length, encodeUInt_length]
+
+theorem encode_length_pos (message : ShortFormReturnPriceLevelAttachment) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : ShortFormReturnPriceLevelAttachment) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, OlSide.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [decodeUInt_encodeUInt, some_bind]
+  rfl
+
+end ShortFormReturnPriceLevelAttachment
+
+/-- Long Form Return Price Level Attachment: 11 bytes -/
+structure LongFormReturnPriceLevelAttachment where
+  olSide : OlSide
+  olPriceLong : BitVec 64
+  olSize : BitVec 16
+  deriving DecidableEq, Repr
+
+namespace LongFormReturnPriceLevelAttachment
+
+def encode (message : LongFormReturnPriceLevelAttachment) : List UInt8 :=
+  OlSide.encode message.olSide
+    ++ (encodeUInt 8 message.olPriceLong
+    ++ (encodeUInt 2 message.olSize))
+
+def decode (bytes : List UInt8) : Option (LongFormReturnPriceLevelAttachment × List UInt8) := do
+  let (olSide, bytes) ← OlSide.decode bytes
+  let (olPriceLong, bytes) ← decodeUInt 8 bytes
+  let (olSize, bytes) ← decodeUInt 2 bytes
+  pure ({ olSide, olPriceLong, olSize }, bytes)
+
+@[simp] theorem encode_length (message : LongFormReturnPriceLevelAttachment) : (encode message).length = 11 := by
+  unfold encode
+  simp only [List.length_append, OlSide.encode_length, encodeUInt_length]
+
+theorem encode_length_pos (message : LongFormReturnPriceLevelAttachment) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : LongFormReturnPriceLevelAttachment) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, OlSide.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [decodeUInt_encodeUInt, some_bind]
+  rfl
+
+end LongFormReturnPriceLevelAttachment
+
+/-- Adf Mpid Return Price Level Attachment: 15 bytes -/
+structure AdfMpidReturnPriceLevelAttachment where
+  olSide : OlSide
+  olPriceLong : BitVec 64
+  olSize : BitVec 16
+  mpid : Alpha 4
+  deriving DecidableEq, Repr
+
+namespace AdfMpidReturnPriceLevelAttachment
+
+def encode (message : AdfMpidReturnPriceLevelAttachment) : List UInt8 :=
+  OlSide.encode message.olSide
+    ++ (encodeUInt 8 message.olPriceLong
+    ++ (encodeUInt 2 message.olSize
+    ++ (Alpha.encode message.mpid)))
+
+def decode (bytes : List UInt8) : Option (AdfMpidReturnPriceLevelAttachment × List UInt8) := do
+  let (olSide, bytes) ← OlSide.decode bytes
+  let (olPriceLong, bytes) ← decodeUInt 8 bytes
+  let (olSize, bytes) ← decodeUInt 2 bytes
+  let (mpid, bytes) ← Alpha.decode 4 bytes
+  pure ({ olSide, olPriceLong, olSize, mpid }, bytes)
+
+@[simp] theorem encode_length (message : AdfMpidReturnPriceLevelAttachment) : (encode message).length = 15 := by
+  unfold encode
+  simp only [List.length_append, OlSide.encode_length, encodeUInt_length, Alpha.encode_length]
+
+theorem encode_length_pos (message : AdfMpidReturnPriceLevelAttachment) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : AdfMpidReturnPriceLevelAttachment) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, OlSide.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [Alpha.decode_encode, some_bind]
+  rfl
+
+end AdfMpidReturnPriceLevelAttachment
+
+/-- The Short Form Return Price Level Attachment or Long Form Return Price Level Attachment or Adf Mpid Return Price Level Attachment the Ol Attachmen Type says is attached, or none -/
+inductive OlAttachmenTypeChoice where
+  | shortFormReturnPriceLevelAttachment (message : ShortFormReturnPriceLevelAttachment) -- "2" 0x32
+  | longFormReturnPriceLevelAttachment (message : LongFormReturnPriceLevelAttachment) -- "3" 0x33
+  | adfMpidReturnPriceLevelAttachment (message : AdfMpidReturnPriceLevelAttachment) -- "5" 0x35
+  | absent (tag : { v : BitVec 8 // v ≠ 50 ∧ v ≠ 51 ∧ v ≠ 53 }) -- any other value, read as nothing
+  deriving DecidableEq, Repr
+
+namespace OlAttachmenTypeChoice
+
+/-- The Ol Attachmen Type each message is sent under -/
+def tag : OlAttachmenTypeChoice → BitVec 8
+  | .shortFormReturnPriceLevelAttachment _ => 50
+  | .longFormReturnPriceLevelAttachment _ => 51
+  | .adfMpidReturnPriceLevelAttachment _ => 53
+  | .absent tag => tag.val
+
+def encode : OlAttachmenTypeChoice → List UInt8
+  | .shortFormReturnPriceLevelAttachment message => ShortFormReturnPriceLevelAttachment.encode message
+  | .longFormReturnPriceLevelAttachment message => LongFormReturnPriceLevelAttachment.encode message
+  | .adfMpidReturnPriceLevelAttachment message => AdfMpidReturnPriceLevelAttachment.encode message
+  | .absent _ => []
+
+/-- The most bytes any message's encoding can take -/
+theorem encode_length_le (message : OlAttachmenTypeChoice) : (encode message).length ≤ 15 := by
+  cases message with
+  | shortFormReturnPriceLevelAttachment inner =>
+    simp only [encode, ShortFormReturnPriceLevelAttachment.encode_length]
+    omega
+  | longFormReturnPriceLevelAttachment inner =>
+    simp only [encode, LongFormReturnPriceLevelAttachment.encode_length]
+    omega
+  | adfMpidReturnPriceLevelAttachment inner =>
+    simp only [encode, AdfMpidReturnPriceLevelAttachment.encode_length]
+    omega
+  | absent _ =>
+    simp only [encode, List.length_nil]
+    omega
+
+def decode (tag : BitVec 8) (bytes : List UInt8) : Option (OlAttachmenTypeChoice × List UInt8) :=
+  if h0 : tag = 50 then (ShortFormReturnPriceLevelAttachment.decode bytes).map fun (message, rest) => (.shortFormReturnPriceLevelAttachment message, rest)
+  else if h1 : tag = 51 then (LongFormReturnPriceLevelAttachment.decode bytes).map fun (message, rest) => (.longFormReturnPriceLevelAttachment message, rest)
+  else if h2 : tag = 53 then (AdfMpidReturnPriceLevelAttachment.decode bytes).map fun (message, rest) => (.adfMpidReturnPriceLevelAttachment message, rest)
+  else some (.absent ⟨tag, h0, h1, h2⟩, bytes)
+
+@[simp] theorem decode_encode (message : OlAttachmenTypeChoice) (rest : List UInt8) :
+    decode (tag message) (encode message ++ rest) = some (message, rest) := by
+  cases message with
+  | shortFormReturnPriceLevelAttachment m => simp [decode, encode, tag]
+  | longFormReturnPriceLevelAttachment m => simp [decode, encode, tag]
+  | adfMpidReturnPriceLevelAttachment m => simp [decode, encode, tag]
+  | absent t =>
+    obtain ⟨v, h0, h1, h2⟩ := t
+    simp only [tag, encode, decode, h0, h1, h2, List.nil_append, reduceDIte]
+
+end OlAttachmenTypeChoice
+
+/-- Participant Input Warning Message -/
 structure ParticipantInputWarningMessage where
   orig : Alpha 2
   sipTime : BitVec 64
@@ -4405,8 +4642,8 @@ structure ParticipantInputWarningMessage where
   partToken : BitVec 64
   warningCode : BitVec 16
   symbolLong : Alpha 11
-  olAttachmenType : Alpha 1
   olAttachmentCount : BitVec 16
+  olAttachmenTypeChoice : OlAttachmenTypeChoice
   deriving DecidableEq, Repr
 
 namespace ParticipantInputWarningMessage
@@ -4418,8 +4655,9 @@ def encode (message : ParticipantInputWarningMessage) : List UInt8 :=
     ++ (encodeUInt 8 message.partToken
     ++ (encodeUInt 2 message.warningCode
     ++ (Alpha.encode message.symbolLong
-    ++ (Alpha.encode message.olAttachmenType
-    ++ (encodeUInt 2 message.olAttachmentCount)))))))
+    ++ (encodeUInt 1 (OlAttachmenTypeChoice.tag message.olAttachmenTypeChoice)
+    ++ (encodeUInt 2 message.olAttachmentCount
+    ++ (OlAttachmenTypeChoice.encode message.olAttachmenTypeChoice))))))))
 
 def decode (bytes : List UInt8) : Option (ParticipantInputWarningMessage × List UInt8) := do
   let (orig, bytes) ← Alpha.decode 2 bytes
@@ -4428,17 +4666,32 @@ def decode (bytes : List UInt8) : Option (ParticipantInputWarningMessage × List
   let (partToken, bytes) ← decodeUInt 8 bytes
   let (warningCode, bytes) ← decodeUInt 2 bytes
   let (symbolLong, bytes) ← Alpha.decode 11 bytes
-  let (olAttachmenType, bytes) ← Alpha.decode 1 bytes
+  let (olAttachmenType, bytes) ← decodeUInt 1 bytes
   let (olAttachmentCount, bytes) ← decodeUInt 2 bytes
-  pure ({ orig, sipTime, feedSequence, partToken, warningCode, symbolLong, olAttachmenType, olAttachmentCount }, bytes)
-
-@[simp] theorem encode_length (message : ParticipantInputWarningMessage) : (encode message).length = 42 := by
-  unfold encode
-  simp only [List.length_append, Alpha.encode_length, encodeUInt_length]
+  let (olAttachmenTypeChoice, bytes) ← OlAttachmenTypeChoice.decode olAttachmenType bytes
+  pure ({ orig, sipTime, feedSequence, partToken, warningCode, symbolLong, olAttachmentCount, olAttachmenTypeChoice }, bytes)
 
 theorem encode_length_pos (message : ParticipantInputWarningMessage) : (encode message).length > 0 := by
-  rw [encode_length]
-  decide
+  unfold encode
+  simp only [Alpha.encode_length, List.length_append, ← Nat.add_assoc]
+  omega
+
+/-- The most bytes an encoding can take -/
+theorem encode_length_le (message : ParticipantInputWarningMessage) : (encode message).length ≤ 57 := by
+  unfold encode
+  cases message.olAttachmenTypeChoice with
+  | shortFormReturnPriceLevelAttachment inner =>
+    simp only [OlAttachmenTypeChoice.encode, List.length_append, ← Nat.add_assoc, Alpha.encode_length, encodeUInt_length, ShortFormReturnPriceLevelAttachment.encode_length]
+    omega
+  | longFormReturnPriceLevelAttachment inner =>
+    simp only [OlAttachmenTypeChoice.encode, List.length_append, ← Nat.add_assoc, Alpha.encode_length, encodeUInt_length, LongFormReturnPriceLevelAttachment.encode_length]
+    omega
+  | adfMpidReturnPriceLevelAttachment inner =>
+    simp only [OlAttachmenTypeChoice.encode, List.length_append, ← Nat.add_assoc, Alpha.encode_length, encodeUInt_length, AdfMpidReturnPriceLevelAttachment.encode_length]
+    omega
+  | absent _ =>
+    simp only [OlAttachmenTypeChoice.encode, List.length_nil, List.length_append, ← Nat.add_assoc, Alpha.encode_length, encodeUInt_length]
+    omega
 
 @[simp] theorem decode_encode (message : ParticipantInputWarningMessage) (rest : List UInt8) :
     decode (encode message ++ rest) = some (message, rest) := by
@@ -4455,9 +4708,11 @@ theorem encode_length_pos (message : ParticipantInputWarningMessage) : (encode m
   dsimp only
   rw [List.append_assoc, Alpha.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [decodeUInt_encodeUInt, some_bind]
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [OlAttachmenTypeChoice.decode_encode, some_bind]
   rfl
 
 /-- Decoded as the whole of a frame: nothing follows -/
@@ -4521,7 +4776,8 @@ theorem encode_length_le (message : ReturnAdministrativeMessagesMessagePayload) 
     simp only [encode, SequenceAcknowledgementMessage.encode_length]
     omega
   | participantInputWarningMessage inner =>
-    simp only [encode, ParticipantInputWarningMessage.encode_length]
+    have bound_inner := ParticipantInputWarningMessage.encode_length_le inner
+    simp only [encode]
     omega
 
 /-- Decoded from the whole of the frame: a message that reads to its end takes it all, any other must leave nothing -/
@@ -4593,7 +4849,8 @@ theorem encode_length_le (message : ReturnAdministrativeMessagesMessage) : (enco
     simp only [ReturnAdministrativeMessagesMessagePayload.encode, List.length_append, encodeUInt_length, SequenceAcknowledgementMessage.encode_length]
     omega
   | participantInputWarningMessage inner =>
-    simp only [ReturnAdministrativeMessagesMessagePayload.encode, List.length_append, encodeUInt_length, ParticipantInputWarningMessage.encode_length]
+    have bound_inner := ParticipantInputWarningMessage.encode_length_le inner
+    simp only [ReturnAdministrativeMessagesMessagePayload.encode, List.length_append, encodeUInt_length]
     omega
 
 theorem decode_encode (message : ReturnAdministrativeMessagesMessage) : decode (encode message) = some message := by
@@ -4965,26 +5222,26 @@ end CategoryPayload
 
 /-- Unsequenced Data Packet -/
 structure UnsequencedDataPacket where
-  version : BitVec 8
+  version : Alpha 1
   categoryPayload : CategoryPayload
   deriving DecidableEq, Repr
 
 namespace UnsequencedDataPacket
 
 def encode (message : UnsequencedDataPacket) : List UInt8 :=
-  encodeUInt 1 message.version
+  Alpha.encode message.version
     ++ (encodeUInt 1 (CategoryPayload.tag message.categoryPayload)
     ++ (CategoryPayload.encode message.categoryPayload))
 
 def decode (bytes : List UInt8) : Option UnsequencedDataPacket := do
-  let (version, bytes) ← decodeUInt 1 bytes
+  let (version, bytes) ← Alpha.decode 1 bytes
   let (messageCategory, bytes) ← decodeUInt 1 bytes
   let categoryPayload ← CategoryPayload.decode messageCategory bytes
   pure { version, categoryPayload }
 
 theorem encode_length_pos (message : UnsequencedDataPacket) : (encode message).length > 0 := by
   unfold encode
-  simp only [encodeUInt_length, List.length_append, ← Nat.add_assoc]
+  simp only [Alpha.encode_length, List.length_append, ← Nat.add_assoc]
   omega
 
 /-- The most bytes an encoding can take -/
@@ -4993,32 +5250,32 @@ theorem encode_length_le (message : UnsequencedDataPacket) : (encode message).le
   cases message.categoryPayload with
   | inboundQuoteMessagesMessage inner =>
     have bound_inner := InboundQuoteMessagesMessage.encode_length_le inner
-    simp only [CategoryPayload.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length]
+    simp only [CategoryPayload.encode, List.length_append, ← Nat.add_assoc, Alpha.encode_length, encodeUInt_length]
     omega
   | inboundTradeMessagesMessage inner =>
     have bound_inner := InboundTradeMessagesMessage.encode_length_le inner
-    simp only [CategoryPayload.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length]
+    simp only [CategoryPayload.encode, List.length_append, ← Nat.add_assoc, Alpha.encode_length, encodeUInt_length]
     omega
   | inboundAdministrativeMessagesMessage inner =>
     have bound_inner := InboundAdministrativeMessagesMessage.encode_length_le inner
-    simp only [CategoryPayload.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length]
+    simp only [CategoryPayload.encode, List.length_append, ← Nat.add_assoc, Alpha.encode_length, encodeUInt_length]
     omega
   | inboundControlMessagesMessage inner =>
     have bound_inner := InboundControlMessagesMessage.encode_length_le inner
-    simp only [CategoryPayload.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length]
+    simp only [CategoryPayload.encode, List.length_append, ← Nat.add_assoc, Alpha.encode_length, encodeUInt_length]
     omega
   | returnAdministrativeMessagesMessage inner =>
     have bound_inner := ReturnAdministrativeMessagesMessage.encode_length_le inner
-    simp only [CategoryPayload.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length]
+    simp only [CategoryPayload.encode, List.length_append, ← Nat.add_assoc, Alpha.encode_length, encodeUInt_length]
     omega
   | returnControlMessagesMessage inner =>
     have bound_inner := ReturnControlMessagesMessage.encode_length_le inner
-    simp only [CategoryPayload.encode, List.length_append, ← Nat.add_assoc, encodeUInt_length]
+    simp only [CategoryPayload.encode, List.length_append, ← Nat.add_assoc, Alpha.encode_length, encodeUInt_length]
     omega
 
 theorem decode_encode (message : UnsequencedDataPacket) : decode (encode message) = some message := by
   unfold decode encode
-  rw [decodeUInt_encodeUInt, some_bind]
+  rw [Alpha.decode_encode, some_bind]
   dsimp only
   rw [decodeUInt_encodeUInt, some_bind]
   dsimp only
