@@ -17,6 +17,9 @@ Note: Top Of Book Flags is a bit field set, proven as its 1 byte integer rather 
 
 Note: Trade Flags is a bit field set, proven as its 1 byte integer rather than bit by bit
 
+Note: Packet's Length is written from its body but not checked on decode, since the body has no
+bound the prefix must fit; the body is read by its content
+
 License: MIT No Attribution
 -/
 
@@ -1150,7 +1153,6 @@ end Message
 
 /-- Packet -/
 structure Packet where
-  length : BitVec 16
   marketDataGroup : Alpha 1
   sequenceNumber : BitVec 32
   message : Bounded 1 Message
@@ -1158,33 +1160,24 @@ structure Packet where
 
 namespace Packet
 
-def encode (message : Packet) : List UInt8 :=
-  encodeUIntLE 2 message.length
-    ++ (encodeUInt 1 (BitVec.ofNat (8 * 1) message.message.val.length)
+def encodeBody (message : Packet) : List UInt8 :=
+  encodeUInt 1 (BitVec.ofNat (8 * 1) message.message.val.length)
     ++ (Alpha.encode message.marketDataGroup
     ++ (encodeUIntLE 4 message.sequenceNumber
-    ++ (encodeMany Message.encode message.message.val))))
+    ++ (encodeMany Message.encode message.message.val)))
 
-def decode (bytes : List UInt8) : Option (Packet × List UInt8) := do
-  let (length, bytes) ← decodeUIntLE 2 bytes
+def decodeBody (bytes : List UInt8) : Option (Packet × List UInt8) := do
   let (messageCount, bytes) ← decodeUInt 1 bytes
   let (marketDataGroup, bytes) ← Alpha.decode 1 bytes
   let (sequenceNumber, bytes) ← decodeUIntLE 4 bytes
   let (message_, bytes) ← decodeMany Message.decode messageCount.toNat bytes
   if fits_message : message_.length < 256 ^ 1 then
-    pure ({ length, marketDataGroup, sequenceNumber, message := ⟨message_, fits_message⟩ }, bytes)
+    pure ({ marketDataGroup, sequenceNumber, message := ⟨message_, fits_message⟩ }, bytes)
   else none
 
-theorem encode_length_pos (message : Packet) : (encode message).length > 0 := by
-  unfold encode
-  simp only [encodeUIntLE_length, List.length_append, ← Nat.add_assoc]
-  omega
-
-@[simp] theorem decode_encode (message : Packet) (rest : List UInt8) :
-    decode (encode message ++ rest) = some (message, rest) := by
-  unfold decode encode
-  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
-  dsimp only
+theorem decodeBody_encodeBody (message : Packet) (rest : List UInt8) :
+    decodeBody (encodeBody message ++ rest) = some (message, rest) := by
+  unfold decodeBody encodeBody
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
   rw [List.append_assoc, Alpha.decode_encode, some_bind]
@@ -1195,6 +1188,25 @@ theorem encode_length_pos (message : Packet) : (encode message).length > 0 := by
   dsimp only
   rw [dite_eq_left message.message.length_lt]
   rfl
+
+/-- Size rule: Length counts the bytes after it plus 2, so it is written from the body; the body has no bound the prefix must fit, so it is read by its content and the prefix is not checked -/
+def encode (message : Packet) : List UInt8 :=
+  encodeUIntLE 2 (BitVec.ofNat (8 * 2) ((encodeBody message).length + 2)) ++ encodeBody message
+
+def decode (bytes : List UInt8) : Option (Packet × List UInt8) := do
+  let (_, bytes) ← decodeUIntLE 2 bytes
+  decodeBody bytes
+
+@[simp] theorem decode_encode (message : Packet) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  exact decodeBody_encodeBody message rest
+
+theorem encode_length_pos (message : Packet) : (encode message).length > 0 := by
+  unfold encode
+  simp only [List.length_append, encodeUIntLE_length]
+  omega
 
 end Packet
 

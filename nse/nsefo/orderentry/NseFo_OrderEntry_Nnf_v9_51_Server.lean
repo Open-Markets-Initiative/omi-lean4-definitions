@@ -1799,21 +1799,29 @@ end DownloadIndexMap
 
 /-- Local Database Record Bytes -/
 structure LocalDatabaseRecordBytes where
-  dataPayload : List UInt8
+  dataPayload : Capped 65495
   deriving DecidableEq, Repr
 
 namespace LocalDatabaseRecordBytes
 
 def encode (message : LocalDatabaseRecordBytes) : List UInt8 :=
-  encodeMany Byte.encode message.dataPayload
+  message.dataPayload.val
 
 def decode (bytes : List UInt8) : Option LocalDatabaseRecordBytes := do
-  let dataPayload ← decodeAll Byte.decode bytes.length bytes
-  pure { dataPayload }
+  let dataPayload_ := bytes
+  if fits_dataPayload : dataPayload_.length ≤ 65495 then
+    pure { dataPayload := ⟨dataPayload_, fits_dataPayload⟩ }
+  else none
+
+/-- The most bytes an encoding can take -/
+theorem encode_length_le (message : LocalDatabaseRecordBytes) : (encode message).length ≤ 65495 := by
+  have bound_dataPayload := message.dataPayload.length_le
+  unfold encode
+  omega
 
 theorem decode_encode (message : LocalDatabaseRecordBytes) : decode (encode message) = some message := by
   unfold decode encode
-  rw [decodeAll_encodeMany Byte.encode Byte.decode Byte.decode_encode Byte.encode_length_pos message.dataPayload _ (encodeMany_length_ge Byte.encode Byte.encode_length_pos message.dataPayload), some_bind]
+  rw [dite_eq_left message.dataPayload.length_le]
   rfl
 
 end LocalDatabaseRecordBytes
@@ -1849,6 +1857,32 @@ def encode : LocalDatabaseRecord → List UInt8
   | .downloadIndex message => DownloadIndex.encode message
   | .downloadIndexMap message => DownloadIndexMap.encode message
   | .localDatabaseRecordBytes _ message => LocalDatabaseRecordBytes.encode message
+
+/-- The most bytes any message's encoding can take -/
+theorem encode_length_le (message : LocalDatabaseRecord) : (encode message).length ≤ 65495 := by
+  cases message with
+  | securityMasterChangeMessage inner =>
+    simp only [encode, SecurityMasterChangeMessage.encode_length]
+    omega
+  | participantMasterChangeMessage inner =>
+    simp only [encode, ParticipantMasterChangeMessage.encode_length]
+    omega
+  | securityStatusChangeMessage inner =>
+    simp only [encode, SecurityStatusChangeMessage.encode_length]
+    omega
+  | instrumentMasterChangeMessage inner =>
+    simp only [encode, InstrumentMasterChangeMessage.encode_length]
+    omega
+  | downloadIndex inner =>
+    simp only [encode, DownloadIndex.encode_length]
+    omega
+  | downloadIndexMap inner =>
+    simp only [encode, DownloadIndexMap.encode_length]
+    omega
+  | localDatabaseRecordBytes _ inner =>
+    have bound_inner := LocalDatabaseRecordBytes.encode_length_le inner
+    simp only [encode]
+    omega
 
 /-- Decoded from the whole of the frame: a message that reads to its end takes it all, any other must leave nothing -/
 def decode (tag : BitVec 16) (bytes : List UInt8) : Option LocalDatabaseRecord :=
@@ -1921,7 +1955,7 @@ theorem encode_length_pos (message : UpdateLocalDatabaseDataMessage) : (encode m
   omega
 
 /-- The most bytes an encoding can take -/
-theorem encode_length_le (message : UpdateLocalDatabaseDataMessage) : (encode message).length ≤ 462 := by
+theorem encode_length_le (message : UpdateLocalDatabaseDataMessage) : (encode message).length ≤ 65535 := by
   unfold encode
   cases message.localDatabaseRecord with
   | securityMasterChangeMessage inner =>
@@ -2308,21 +2342,29 @@ end DownloadLogonRecord
 
 /-- Download Record Bytes -/
 structure DownloadRecordBytes where
-  downloadPayload : List UInt8
+  downloadPayload : Capped 65495
   deriving DecidableEq, Repr
 
 namespace DownloadRecordBytes
 
 def encode (message : DownloadRecordBytes) : List UInt8 :=
-  encodeMany Byte.encode message.downloadPayload
+  message.downloadPayload.val
 
 def decode (bytes : List UInt8) : Option DownloadRecordBytes := do
-  let downloadPayload ← decodeAll Byte.decode bytes.length bytes
-  pure { downloadPayload }
+  let downloadPayload_ := bytes
+  if fits_downloadPayload : downloadPayload_.length ≤ 65495 then
+    pure { downloadPayload := ⟨downloadPayload_, fits_downloadPayload⟩ }
+  else none
+
+/-- The most bytes an encoding can take -/
+theorem encode_length_le (message : DownloadRecordBytes) : (encode message).length ≤ 65495 := by
+  have bound_downloadPayload := message.downloadPayload.length_le
+  unfold encode
+  omega
 
 theorem decode_encode (message : DownloadRecordBytes) : decode (encode message) = some message := by
   unfold decode encode
-  rw [decodeAll_encodeMany Byte.encode Byte.decode Byte.decode_encode Byte.encode_length_pos message.downloadPayload _ (encodeMany_length_ge Byte.encode Byte.encode_length_pos message.downloadPayload), some_bind]
+  rw [dite_eq_left message.downloadPayload.length_le]
   rfl
 
 end DownloadRecordBytes
@@ -2364,6 +2406,41 @@ def encode : DownloadRecord → List UInt8
   | .downloadLogonRecord message => DownloadLogonRecord.encode message
   | .downloadLogonRecord2321 message => DownloadLogonRecord.encode message
   | .downloadRecordBytes _ message => DownloadRecordBytes.encode message
+
+/-- The most bytes any message's encoding can take -/
+theorem encode_length_le (message : DownloadRecord) : (encode message).length ≤ 2490332 := by
+  cases message with
+  | broadcastJournalVctMessage inner =>
+    simp only [encode, BroadcastJournalVctMessage.encode_length]
+    omega
+  | marketStatusBody inner =>
+    simp only [encode, MarketStatusBody.encode_length]
+    omega
+  | marketStatusBody6521 inner =>
+    simp only [encode, MarketStatusBody.encode_length]
+    omega
+  | marketStatusBody6531 inner =>
+    simp only [encode, MarketStatusBody.encode_length]
+    omega
+  | marketStatusBody6571 inner =>
+    simp only [encode, MarketStatusBody.encode_length]
+    omega
+  | downloadReferencePrice inner =>
+    have bound_inner := DownloadReferencePrice.encode_length_le inner
+    simp only [encode]
+    omega
+  | downloadLogonRecord inner =>
+    have bound_inner := DownloadLogonRecord.encode_length_le inner
+    simp only [encode]
+    omega
+  | downloadLogonRecord2321 inner =>
+    have bound_inner := DownloadLogonRecord.encode_length_le inner
+    simp only [encode]
+    omega
+  | downloadRecordBytes _ inner =>
+    have bound_inner := DownloadRecordBytes.encode_length_le inner
+    simp only [encode]
+    omega
 
 /-- Decoded from the whole of the frame: a message that reads to its end takes it all, any other must leave nothing -/
 def decode (tag : BitVec 16) (bytes : List UInt8) : Option DownloadRecord :=
@@ -6356,6 +6433,9 @@ inductive ServerMessagePayload where
   | orderResponseMessage2170 (message : OrderResponseMessage) -- 2170
   | orderResponseMessage2231 (message : OrderResponseMessage) -- 2231
   | orderResponseMessage9002 (message : OrderResponseMessage) -- 9002
+  | orderResponseMessage2008 (message : OrderResponseMessage) -- 2008
+  | orderResponseMessage2009 (message : OrderResponseMessage) -- 2009
+  | orderResponseMessage2076 (message : OrderResponseMessage) -- 2076
   | spreadOrderResponseMessage (message : SpreadOrderResponseMessage) -- 2124
   | spreadOrderResponseMessage2125 (message : SpreadOrderResponseMessage) -- 2125
   | spreadOrderResponseMessage2126 (message : SpreadOrderResponseMessage) -- 2126
@@ -6431,6 +6511,9 @@ def tag : ServerMessagePayload → BitVec 16
   | .orderResponseMessage2170 _ => 2170
   | .orderResponseMessage2231 _ => 2231
   | .orderResponseMessage9002 _ => 9002
+  | .orderResponseMessage2008 _ => 2008
+  | .orderResponseMessage2009 _ => 2009
+  | .orderResponseMessage2076 _ => 2076
   | .spreadOrderResponseMessage _ => 2124
   | .spreadOrderResponseMessage2125 _ => 2125
   | .spreadOrderResponseMessage2126 _ => 2126
@@ -6502,6 +6585,9 @@ def encode : ServerMessagePayload → List UInt8
   | .orderResponseMessage2170 message => OrderResponseMessage.encode message
   | .orderResponseMessage2231 message => OrderResponseMessage.encode message
   | .orderResponseMessage9002 message => OrderResponseMessage.encode message
+  | .orderResponseMessage2008 message => OrderResponseMessage.encode message
+  | .orderResponseMessage2009 message => OrderResponseMessage.encode message
+  | .orderResponseMessage2076 message => OrderResponseMessage.encode message
   | .spreadOrderResponseMessage message => SpreadOrderResponseMessage.encode message
   | .spreadOrderResponseMessage2125 message => SpreadOrderResponseMessage.encode message
   | .spreadOrderResponseMessage2126 message => SpreadOrderResponseMessage.encode message
@@ -6574,6 +6660,9 @@ def decode (tag : BitVec 16) (bytes : List UInt8) : Option ServerMessagePayload 
   else if tag = 2170 then (OrderResponseMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.orderResponseMessage2170 message) else none
   else if tag = 2231 then (OrderResponseMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.orderResponseMessage2231 message) else none
   else if tag = 9002 then (OrderResponseMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.orderResponseMessage9002 message) else none
+  else if tag = 2008 then (OrderResponseMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.orderResponseMessage2008 message) else none
+  else if tag = 2009 then (OrderResponseMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.orderResponseMessage2009 message) else none
+  else if tag = 2076 then (OrderResponseMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.orderResponseMessage2076 message) else none
   else if tag = 2124 then (SpreadOrderResponseMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.spreadOrderResponseMessage message) else none
   else if tag = 2125 then (SpreadOrderResponseMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.spreadOrderResponseMessage2125 message) else none
   else if tag = 2126 then (SpreadOrderResponseMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.spreadOrderResponseMessage2126 message) else none
@@ -6648,6 +6737,9 @@ theorem decode_encode (message : ServerMessagePayload) :
   | orderResponseMessage2170 message => simp [decode, encode, tag, OrderResponseMessage.decode_encode_nil]
   | orderResponseMessage2231 message => simp [decode, encode, tag, OrderResponseMessage.decode_encode_nil]
   | orderResponseMessage9002 message => simp [decode, encode, tag, OrderResponseMessage.decode_encode_nil]
+  | orderResponseMessage2008 message => simp [decode, encode, tag, OrderResponseMessage.decode_encode_nil]
+  | orderResponseMessage2009 message => simp [decode, encode, tag, OrderResponseMessage.decode_encode_nil]
+  | orderResponseMessage2076 message => simp [decode, encode, tag, OrderResponseMessage.decode_encode_nil]
   | spreadOrderResponseMessage message => simp [decode, encode, tag, SpreadOrderResponseMessage.decode_encode_nil]
   | spreadOrderResponseMessage2125 message => simp [decode, encode, tag, SpreadOrderResponseMessage.decode_encode_nil]
   | spreadOrderResponseMessage2126 message => simp [decode, encode, tag, SpreadOrderResponseMessage.decode_encode_nil]

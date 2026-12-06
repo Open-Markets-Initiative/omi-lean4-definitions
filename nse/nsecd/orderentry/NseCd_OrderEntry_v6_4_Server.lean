@@ -21,9 +21,6 @@ Note: Additional Order Flags is a bit field set, proven as its 1 byte integer ra
 Note: St Broker Eligibility Per Mkt is a bit field set, proven as its 2 byte integer rather than bit
 by bit
 
-Note: Secure Box Registration Re Message is selected by more than one code: each is a constructor of
-its own over the one record, so the code read is the code written back
-
 License: MIT No Attribution
 -/
 
@@ -1229,6 +1226,284 @@ set_option maxRecDepth 4096 in
   rfl
 
 end NegOrderToBlMessage
+
+/-- Neg Order By Cpid Message: 276 bytes -/
+structure NegOrderByCpidMessage where
+  participantType : Alpha 1
+  reserved1 : Alpha 1
+  competitorPeriod : BitVec 16
+  solicitorPeriod : BitVec 16
+  modifiedCancelledBy : Alpha 1
+  secondReserved1 : Alpha 1
+  reasonCode : BitVec 16
+  reserved4 : Alpha 4
+  tokenNo : BitVec 32
+  contractDesc : ContractDesc
+  counterPartyBrokerId : Alpha 5
+  thirdReserved1 : Alpha 1
+  reserved2 : Alpha 2
+  closeoutFlag : Alpha 1
+  fourthReserved1 : Alpha 1
+  orderType : BitVec 16
+  orderNumber : Alpha 8
+  accountNumber : Alpha 10
+  bookType : BitVec 16
+  buySellIndicator : BitVec 16
+  disclosedVolume : BitVec 32
+  disclosedVolumeRemaining : BitVec 32
+  totalVolumeRemaining : BitVec 32
+  volume : BitVec 32
+  volumeFilledToday : BitVec 32
+  price : BitVec 32
+  triggerPrice : BitVec 32
+  goodTillDate : BitVec 32
+  entryDateTime : BitVec 32
+  minimumFillAonVolume : BitVec 32
+  lastModified : BitVec 32
+  stOrderFlags : BitVec 16
+  branchId : BitVec 16
+  traderId : BitVec 32
+  brokerId : Alpha 5
+  cOrdFiller : Alpha 24
+  openClose : Alpha 1
+  settlor : Alpha 12
+  proClientIndicator : BitVec 16
+  settlementPeriod : BitVec 16
+  additionalOrderFlags : BitVec 8
+  fifthReserved1 : Alpha 1
+  reference : Alpha 4
+  nnfField : Alpha 8
+  mktReplay : BitVec 64
+  pan : Alpha 10
+  algoId : BitVec 32
+  secondReserved2 : Alpha 2
+  lastActivityReference : BitVec 64
+  reserved52 : Alpha 52
+  deriving DecidableEq, Repr
+
+namespace NegOrderByCpidMessage
+
+def encode (message : NegOrderByCpidMessage) : List UInt8 :=
+  Alpha.encode message.participantType
+    ++ (Alpha.encode message.reserved1
+    ++ (encodeUInt 2 message.competitorPeriod
+    ++ (encodeUInt 2 message.solicitorPeriod
+    ++ (Alpha.encode message.modifiedCancelledBy
+    ++ (Alpha.encode message.secondReserved1
+    ++ (encodeUInt 2 message.reasonCode
+    ++ (Alpha.encode message.reserved4
+    ++ (encodeUInt 4 message.tokenNo
+    ++ (ContractDesc.encode message.contractDesc
+    ++ (Alpha.encode message.counterPartyBrokerId
+    ++ (Alpha.encode message.thirdReserved1
+    ++ (Alpha.encode message.reserved2
+    ++ (Alpha.encode message.closeoutFlag
+    ++ (Alpha.encode message.fourthReserved1
+    ++ (encodeUInt 2 message.orderType
+    ++ (Alpha.encode message.orderNumber
+    ++ (Alpha.encode message.accountNumber
+    ++ (encodeUInt 2 message.bookType
+    ++ (encodeUInt 2 message.buySellIndicator
+    ++ (encodeUInt 4 message.disclosedVolume
+    ++ (encodeUInt 4 message.disclosedVolumeRemaining
+    ++ (encodeUInt 4 message.totalVolumeRemaining
+    ++ (encodeUInt 4 message.volume
+    ++ (encodeUInt 4 message.volumeFilledToday
+    ++ (encodeUInt 4 message.price
+    ++ (encodeUInt 4 message.triggerPrice
+    ++ (encodeUInt 4 message.goodTillDate
+    ++ (encodeUInt 4 message.entryDateTime
+    ++ (encodeUInt 4 message.minimumFillAonVolume
+    ++ (encodeUInt 4 message.lastModified
+    ++ (encodeUInt 2 message.stOrderFlags
+    ++ (encodeUInt 2 message.branchId
+    ++ (encodeUInt 4 message.traderId
+    ++ (Alpha.encode message.brokerId
+    ++ (Alpha.encode message.cOrdFiller
+    ++ (Alpha.encode message.openClose
+    ++ (Alpha.encode message.settlor
+    ++ (encodeUInt 2 message.proClientIndicator
+    ++ (encodeUInt 2 message.settlementPeriod
+    ++ (encodeUIntLE 1 message.additionalOrderFlags
+    ++ (Alpha.encode message.fifthReserved1
+    ++ (Alpha.encode message.reference
+    ++ (Alpha.encode message.nnfField
+    ++ (encodeUInt 8 message.mktReplay
+    ++ (Alpha.encode message.pan
+    ++ (encodeUInt 4 message.algoId
+    ++ (Alpha.encode message.secondReserved2
+    ++ (encodeUInt 8 message.lastActivityReference
+    ++ (Alpha.encode message.reserved52)))))))))))))))))))))))))))))))))))))))))))))))))
+
+-- a long run of fields nests deeper than the elaborator's default limit
+set_option maxRecDepth 4096 in
+def decode (bytes : List UInt8) : Option (NegOrderByCpidMessage × List UInt8) := do
+  let (participantType, bytes) ← Alpha.decode 1 bytes
+  let (reserved1, bytes) ← Alpha.decode 1 bytes
+  let (competitorPeriod, bytes) ← decodeUInt 2 bytes
+  let (solicitorPeriod, bytes) ← decodeUInt 2 bytes
+  let (modifiedCancelledBy, bytes) ← Alpha.decode 1 bytes
+  let (secondReserved1, bytes) ← Alpha.decode 1 bytes
+  let (reasonCode, bytes) ← decodeUInt 2 bytes
+  let (reserved4, bytes) ← Alpha.decode 4 bytes
+  let (tokenNo, bytes) ← decodeUInt 4 bytes
+  let (contractDesc, bytes) ← ContractDesc.decode bytes
+  let (counterPartyBrokerId, bytes) ← Alpha.decode 5 bytes
+  let (thirdReserved1, bytes) ← Alpha.decode 1 bytes
+  let (reserved2, bytes) ← Alpha.decode 2 bytes
+  let (closeoutFlag, bytes) ← Alpha.decode 1 bytes
+  let (fourthReserved1, bytes) ← Alpha.decode 1 bytes
+  let (orderType, bytes) ← decodeUInt 2 bytes
+  let (orderNumber, bytes) ← Alpha.decode 8 bytes
+  let (accountNumber, bytes) ← Alpha.decode 10 bytes
+  let (bookType, bytes) ← decodeUInt 2 bytes
+  let (buySellIndicator, bytes) ← decodeUInt 2 bytes
+  let (disclosedVolume, bytes) ← decodeUInt 4 bytes
+  let (disclosedVolumeRemaining, bytes) ← decodeUInt 4 bytes
+  let (totalVolumeRemaining, bytes) ← decodeUInt 4 bytes
+  let (volume, bytes) ← decodeUInt 4 bytes
+  let (volumeFilledToday, bytes) ← decodeUInt 4 bytes
+  let (price, bytes) ← decodeUInt 4 bytes
+  let (triggerPrice, bytes) ← decodeUInt 4 bytes
+  let (goodTillDate, bytes) ← decodeUInt 4 bytes
+  let (entryDateTime, bytes) ← decodeUInt 4 bytes
+  let (minimumFillAonVolume, bytes) ← decodeUInt 4 bytes
+  let (lastModified, bytes) ← decodeUInt 4 bytes
+  let (stOrderFlags, bytes) ← decodeUInt 2 bytes
+  let (branchId, bytes) ← decodeUInt 2 bytes
+  let (traderId, bytes) ← decodeUInt 4 bytes
+  let (brokerId, bytes) ← Alpha.decode 5 bytes
+  let (cOrdFiller, bytes) ← Alpha.decode 24 bytes
+  let (openClose, bytes) ← Alpha.decode 1 bytes
+  let (settlor, bytes) ← Alpha.decode 12 bytes
+  let (proClientIndicator, bytes) ← decodeUInt 2 bytes
+  let (settlementPeriod, bytes) ← decodeUInt 2 bytes
+  let (additionalOrderFlags, bytes) ← decodeUIntLE 1 bytes
+  let (fifthReserved1, bytes) ← Alpha.decode 1 bytes
+  let (reference, bytes) ← Alpha.decode 4 bytes
+  let (nnfField, bytes) ← Alpha.decode 8 bytes
+  let (mktReplay, bytes) ← decodeUInt 8 bytes
+  let (pan, bytes) ← Alpha.decode 10 bytes
+  let (algoId, bytes) ← decodeUInt 4 bytes
+  let (secondReserved2, bytes) ← Alpha.decode 2 bytes
+  let (lastActivityReference, bytes) ← decodeUInt 8 bytes
+  let (reserved52, bytes) ← Alpha.decode 52 bytes
+  pure ({ participantType, reserved1, competitorPeriod, solicitorPeriod, modifiedCancelledBy, secondReserved1, reasonCode, reserved4, tokenNo, contractDesc, counterPartyBrokerId, thirdReserved1, reserved2, closeoutFlag, fourthReserved1, orderType, orderNumber, accountNumber, bookType, buySellIndicator, disclosedVolume, disclosedVolumeRemaining, totalVolumeRemaining, volume, volumeFilledToday, price, triggerPrice, goodTillDate, entryDateTime, minimumFillAonVolume, lastModified, stOrderFlags, branchId, traderId, brokerId, cOrdFiller, openClose, settlor, proClientIndicator, settlementPeriod, additionalOrderFlags, fifthReserved1, reference, nnfField, mktReplay, pan, algoId, secondReserved2, lastActivityReference, reserved52 }, bytes)
+
+@[simp] theorem encode_length (message : NegOrderByCpidMessage) : (encode message).length = 276 := by
+  unfold encode
+  simp only [List.length_append, Alpha.encode_length, encodeUInt_length, ContractDesc.encode_length, encodeUIntLE_length]
+
+theorem encode_length_pos (message : NegOrderByCpidMessage) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+set_option maxRecDepth 4096 in
+@[simp] theorem decode_encode (message : NegOrderByCpidMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, ContractDesc.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [Alpha.decode_encode, some_bind]
+  rfl
+
+end NegOrderByCpidMessage
 
 /-- Order Mod Out Message: 276 bytes -/
 structure OrderModOutMessage where
@@ -4287,6 +4562,284 @@ set_option maxRecDepth 4096 in
   rfl
 
 end BatchOrderCancelMessage
+
+/-- Price Confirmation Message: 276 bytes -/
+structure PriceConfirmationMessage where
+  participantType : Alpha 1
+  reserved1 : Alpha 1
+  competitorPeriod : BitVec 16
+  solicitorPeriod : BitVec 16
+  modifiedCancelledBy : Alpha 1
+  secondReserved1 : Alpha 1
+  reasonCode : BitVec 16
+  reserved4 : Alpha 4
+  tokenNo : BitVec 32
+  contractDesc : ContractDesc
+  counterPartyBrokerId : Alpha 5
+  thirdReserved1 : Alpha 1
+  reserved2 : Alpha 2
+  closeoutFlag : Alpha 1
+  fourthReserved1 : Alpha 1
+  orderType : BitVec 16
+  orderNumber : Alpha 8
+  accountNumber : Alpha 10
+  bookType : BitVec 16
+  buySellIndicator : BitVec 16
+  disclosedVolume : BitVec 32
+  disclosedVolumeRemaining : BitVec 32
+  totalVolumeRemaining : BitVec 32
+  volume : BitVec 32
+  volumeFilledToday : BitVec 32
+  price : BitVec 32
+  triggerPrice : BitVec 32
+  goodTillDate : BitVec 32
+  entryDateTime : BitVec 32
+  minimumFillAonVolume : BitVec 32
+  lastModified : BitVec 32
+  stOrderFlags : BitVec 16
+  branchId : BitVec 16
+  traderId : BitVec 32
+  brokerId : Alpha 5
+  cOrdFiller : Alpha 24
+  openClose : Alpha 1
+  settlor : Alpha 12
+  proClientIndicator : BitVec 16
+  settlementPeriod : BitVec 16
+  additionalOrderFlags : BitVec 8
+  fifthReserved1 : Alpha 1
+  reference : Alpha 4
+  nnfField : Alpha 8
+  mktReplay : BitVec 64
+  pan : Alpha 10
+  algoId : BitVec 32
+  secondReserved2 : Alpha 2
+  lastActivityReference : BitVec 64
+  reserved52 : Alpha 52
+  deriving DecidableEq, Repr
+
+namespace PriceConfirmationMessage
+
+def encode (message : PriceConfirmationMessage) : List UInt8 :=
+  Alpha.encode message.participantType
+    ++ (Alpha.encode message.reserved1
+    ++ (encodeUInt 2 message.competitorPeriod
+    ++ (encodeUInt 2 message.solicitorPeriod
+    ++ (Alpha.encode message.modifiedCancelledBy
+    ++ (Alpha.encode message.secondReserved1
+    ++ (encodeUInt 2 message.reasonCode
+    ++ (Alpha.encode message.reserved4
+    ++ (encodeUInt 4 message.tokenNo
+    ++ (ContractDesc.encode message.contractDesc
+    ++ (Alpha.encode message.counterPartyBrokerId
+    ++ (Alpha.encode message.thirdReserved1
+    ++ (Alpha.encode message.reserved2
+    ++ (Alpha.encode message.closeoutFlag
+    ++ (Alpha.encode message.fourthReserved1
+    ++ (encodeUInt 2 message.orderType
+    ++ (Alpha.encode message.orderNumber
+    ++ (Alpha.encode message.accountNumber
+    ++ (encodeUInt 2 message.bookType
+    ++ (encodeUInt 2 message.buySellIndicator
+    ++ (encodeUInt 4 message.disclosedVolume
+    ++ (encodeUInt 4 message.disclosedVolumeRemaining
+    ++ (encodeUInt 4 message.totalVolumeRemaining
+    ++ (encodeUInt 4 message.volume
+    ++ (encodeUInt 4 message.volumeFilledToday
+    ++ (encodeUInt 4 message.price
+    ++ (encodeUInt 4 message.triggerPrice
+    ++ (encodeUInt 4 message.goodTillDate
+    ++ (encodeUInt 4 message.entryDateTime
+    ++ (encodeUInt 4 message.minimumFillAonVolume
+    ++ (encodeUInt 4 message.lastModified
+    ++ (encodeUInt 2 message.stOrderFlags
+    ++ (encodeUInt 2 message.branchId
+    ++ (encodeUInt 4 message.traderId
+    ++ (Alpha.encode message.brokerId
+    ++ (Alpha.encode message.cOrdFiller
+    ++ (Alpha.encode message.openClose
+    ++ (Alpha.encode message.settlor
+    ++ (encodeUInt 2 message.proClientIndicator
+    ++ (encodeUInt 2 message.settlementPeriod
+    ++ (encodeUIntLE 1 message.additionalOrderFlags
+    ++ (Alpha.encode message.fifthReserved1
+    ++ (Alpha.encode message.reference
+    ++ (Alpha.encode message.nnfField
+    ++ (encodeUInt 8 message.mktReplay
+    ++ (Alpha.encode message.pan
+    ++ (encodeUInt 4 message.algoId
+    ++ (Alpha.encode message.secondReserved2
+    ++ (encodeUInt 8 message.lastActivityReference
+    ++ (Alpha.encode message.reserved52)))))))))))))))))))))))))))))))))))))))))))))))))
+
+-- a long run of fields nests deeper than the elaborator's default limit
+set_option maxRecDepth 4096 in
+def decode (bytes : List UInt8) : Option (PriceConfirmationMessage × List UInt8) := do
+  let (participantType, bytes) ← Alpha.decode 1 bytes
+  let (reserved1, bytes) ← Alpha.decode 1 bytes
+  let (competitorPeriod, bytes) ← decodeUInt 2 bytes
+  let (solicitorPeriod, bytes) ← decodeUInt 2 bytes
+  let (modifiedCancelledBy, bytes) ← Alpha.decode 1 bytes
+  let (secondReserved1, bytes) ← Alpha.decode 1 bytes
+  let (reasonCode, bytes) ← decodeUInt 2 bytes
+  let (reserved4, bytes) ← Alpha.decode 4 bytes
+  let (tokenNo, bytes) ← decodeUInt 4 bytes
+  let (contractDesc, bytes) ← ContractDesc.decode bytes
+  let (counterPartyBrokerId, bytes) ← Alpha.decode 5 bytes
+  let (thirdReserved1, bytes) ← Alpha.decode 1 bytes
+  let (reserved2, bytes) ← Alpha.decode 2 bytes
+  let (closeoutFlag, bytes) ← Alpha.decode 1 bytes
+  let (fourthReserved1, bytes) ← Alpha.decode 1 bytes
+  let (orderType, bytes) ← decodeUInt 2 bytes
+  let (orderNumber, bytes) ← Alpha.decode 8 bytes
+  let (accountNumber, bytes) ← Alpha.decode 10 bytes
+  let (bookType, bytes) ← decodeUInt 2 bytes
+  let (buySellIndicator, bytes) ← decodeUInt 2 bytes
+  let (disclosedVolume, bytes) ← decodeUInt 4 bytes
+  let (disclosedVolumeRemaining, bytes) ← decodeUInt 4 bytes
+  let (totalVolumeRemaining, bytes) ← decodeUInt 4 bytes
+  let (volume, bytes) ← decodeUInt 4 bytes
+  let (volumeFilledToday, bytes) ← decodeUInt 4 bytes
+  let (price, bytes) ← decodeUInt 4 bytes
+  let (triggerPrice, bytes) ← decodeUInt 4 bytes
+  let (goodTillDate, bytes) ← decodeUInt 4 bytes
+  let (entryDateTime, bytes) ← decodeUInt 4 bytes
+  let (minimumFillAonVolume, bytes) ← decodeUInt 4 bytes
+  let (lastModified, bytes) ← decodeUInt 4 bytes
+  let (stOrderFlags, bytes) ← decodeUInt 2 bytes
+  let (branchId, bytes) ← decodeUInt 2 bytes
+  let (traderId, bytes) ← decodeUInt 4 bytes
+  let (brokerId, bytes) ← Alpha.decode 5 bytes
+  let (cOrdFiller, bytes) ← Alpha.decode 24 bytes
+  let (openClose, bytes) ← Alpha.decode 1 bytes
+  let (settlor, bytes) ← Alpha.decode 12 bytes
+  let (proClientIndicator, bytes) ← decodeUInt 2 bytes
+  let (settlementPeriod, bytes) ← decodeUInt 2 bytes
+  let (additionalOrderFlags, bytes) ← decodeUIntLE 1 bytes
+  let (fifthReserved1, bytes) ← Alpha.decode 1 bytes
+  let (reference, bytes) ← Alpha.decode 4 bytes
+  let (nnfField, bytes) ← Alpha.decode 8 bytes
+  let (mktReplay, bytes) ← decodeUInt 8 bytes
+  let (pan, bytes) ← Alpha.decode 10 bytes
+  let (algoId, bytes) ← decodeUInt 4 bytes
+  let (secondReserved2, bytes) ← Alpha.decode 2 bytes
+  let (lastActivityReference, bytes) ← decodeUInt 8 bytes
+  let (reserved52, bytes) ← Alpha.decode 52 bytes
+  pure ({ participantType, reserved1, competitorPeriod, solicitorPeriod, modifiedCancelledBy, secondReserved1, reasonCode, reserved4, tokenNo, contractDesc, counterPartyBrokerId, thirdReserved1, reserved2, closeoutFlag, fourthReserved1, orderType, orderNumber, accountNumber, bookType, buySellIndicator, disclosedVolume, disclosedVolumeRemaining, totalVolumeRemaining, volume, volumeFilledToday, price, triggerPrice, goodTillDate, entryDateTime, minimumFillAonVolume, lastModified, stOrderFlags, branchId, traderId, brokerId, cOrdFiller, openClose, settlor, proClientIndicator, settlementPeriod, additionalOrderFlags, fifthReserved1, reference, nnfField, mktReplay, pan, algoId, secondReserved2, lastActivityReference, reserved52 }, bytes)
+
+@[simp] theorem encode_length (message : PriceConfirmationMessage) : (encode message).length = 276 := by
+  unfold encode
+  simp only [List.length_append, Alpha.encode_length, encodeUInt_length, ContractDesc.encode_length, encodeUIntLE_length]
+
+theorem encode_length_pos (message : PriceConfirmationMessage) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+set_option maxRecDepth 4096 in
+@[simp] theorem decode_encode (message : PriceConfirmationMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, ContractDesc.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [Alpha.decode_encode, some_bind]
+  rfl
+
+end PriceConfirmationMessage
 
 /-- Ms Spd Leg Info Leg 2: 80 bytes -/
 structure MsSpdLegInfoLeg2 where
@@ -8770,6 +9323,309 @@ set_option maxRecDepth 4096 in
 
 end SpOrderModConOutMessage
 
+/-- Sp Order Error Message: 440 bytes -/
+structure SpOrderErrorMessage where
+  participantType1 : Alpha 1
+  filler1 : Alpha 1
+  competitorPeriod1 : BitVec 16
+  solicitorPeriod1 : BitVec 16
+  modCxlBy1 : Alpha 1
+  filler9 : Alpha 1
+  reasonCode1 : BitVec 16
+  startAlpha1 : Alpha 2
+  endAlpha1 : Alpha 2
+  token1 : BitVec 32
+  contractDesc : ContractDesc
+  opBrokerId1 : Alpha 5
+  fillerx1 : Alpha 1
+  fillerOptions1 : Alpha 3
+  fillery1 : Alpha 1
+  orderType1 : BitVec 16
+  orderNumber1 : Alpha 8
+  accountNumber1 : Alpha 10
+  bookType1 : BitVec 16
+  buySell1 : BitVec 16
+  disclosedVol1 : BitVec 32
+  disclosedVolRemaining1 : BitVec 32
+  totalVolRemaining1 : BitVec 32
+  volume1 : BitVec 32
+  volumeFilledToday1 : BitVec 32
+  price1 : BitVec 32
+  triggerPrice1 : BitVec 32
+  goodTillDate1 : BitVec 32
+  entryDateTime1 : BitVec 32
+  minFillAon1 : BitVec 32
+  lastModified1 : BitVec 32
+  stOrderFlags : BitVec 16
+  branchId1 : BitVec 16
+  traderId1 : BitVec 32
+  brokerId1 : Alpha 5
+  cOrdFiller : Alpha 24
+  openClose1 : Alpha 1
+  settlor1 : Alpha 12
+  proClient1 : BitVec 16
+  settlementPeriod1 : BitVec 16
+  additionalOrderFlags : BitVec 8
+  reserved1 : Alpha 1
+  reserved2 : Alpha 2
+  filler17 : Alpha 1
+  filler18 : Alpha 1
+  nnfField : Alpha 8
+  mktReplay : BitVec 64
+  pan : Alpha 10
+  algoId : BitVec 32
+  secondReserved2 : Alpha 2
+  lastActivityReference : BitVec 64
+  reserved52 : Alpha 52
+  priceDiff : BitVec 32
+  msSpdLegInfoLeg2 : MsSpdLegInfoLeg2
+  msSpdLegInfoLeg3 : MsSpdLegInfoLeg3
+  deriving DecidableEq, Repr
+
+namespace SpOrderErrorMessage
+
+def encode (message : SpOrderErrorMessage) : List UInt8 :=
+  Alpha.encode message.participantType1
+    ++ (Alpha.encode message.filler1
+    ++ (encodeUInt 2 message.competitorPeriod1
+    ++ (encodeUInt 2 message.solicitorPeriod1
+    ++ (Alpha.encode message.modCxlBy1
+    ++ (Alpha.encode message.filler9
+    ++ (encodeUInt 2 message.reasonCode1
+    ++ (Alpha.encode message.startAlpha1
+    ++ (Alpha.encode message.endAlpha1
+    ++ (encodeUInt 4 message.token1
+    ++ (ContractDesc.encode message.contractDesc
+    ++ (Alpha.encode message.opBrokerId1
+    ++ (Alpha.encode message.fillerx1
+    ++ (Alpha.encode message.fillerOptions1
+    ++ (Alpha.encode message.fillery1
+    ++ (encodeUInt 2 message.orderType1
+    ++ (Alpha.encode message.orderNumber1
+    ++ (Alpha.encode message.accountNumber1
+    ++ (encodeUInt 2 message.bookType1
+    ++ (encodeUInt 2 message.buySell1
+    ++ (encodeUInt 4 message.disclosedVol1
+    ++ (encodeUInt 4 message.disclosedVolRemaining1
+    ++ (encodeUInt 4 message.totalVolRemaining1
+    ++ (encodeUInt 4 message.volume1
+    ++ (encodeUInt 4 message.volumeFilledToday1
+    ++ (encodeUInt 4 message.price1
+    ++ (encodeUInt 4 message.triggerPrice1
+    ++ (encodeUInt 4 message.goodTillDate1
+    ++ (encodeUInt 4 message.entryDateTime1
+    ++ (encodeUInt 4 message.minFillAon1
+    ++ (encodeUInt 4 message.lastModified1
+    ++ (encodeUInt 2 message.stOrderFlags
+    ++ (encodeUInt 2 message.branchId1
+    ++ (encodeUInt 4 message.traderId1
+    ++ (Alpha.encode message.brokerId1
+    ++ (Alpha.encode message.cOrdFiller
+    ++ (Alpha.encode message.openClose1
+    ++ (Alpha.encode message.settlor1
+    ++ (encodeUInt 2 message.proClient1
+    ++ (encodeUInt 2 message.settlementPeriod1
+    ++ (encodeUIntLE 1 message.additionalOrderFlags
+    ++ (Alpha.encode message.reserved1
+    ++ (Alpha.encode message.reserved2
+    ++ (Alpha.encode message.filler17
+    ++ (Alpha.encode message.filler18
+    ++ (Alpha.encode message.nnfField
+    ++ (encodeUInt 8 message.mktReplay
+    ++ (Alpha.encode message.pan
+    ++ (encodeUInt 4 message.algoId
+    ++ (Alpha.encode message.secondReserved2
+    ++ (encodeUInt 8 message.lastActivityReference
+    ++ (Alpha.encode message.reserved52
+    ++ (encodeUInt 4 message.priceDiff
+    ++ (MsSpdLegInfoLeg2.encode message.msSpdLegInfoLeg2
+    ++ (MsSpdLegInfoLeg3.encode message.msSpdLegInfoLeg3))))))))))))))))))))))))))))))))))))))))))))))))))))))
+
+-- a long run of fields nests deeper than the elaborator's default limit
+set_option maxRecDepth 4096 in
+def decode (bytes : List UInt8) : Option (SpOrderErrorMessage × List UInt8) := do
+  let (participantType1, bytes) ← Alpha.decode 1 bytes
+  let (filler1, bytes) ← Alpha.decode 1 bytes
+  let (competitorPeriod1, bytes) ← decodeUInt 2 bytes
+  let (solicitorPeriod1, bytes) ← decodeUInt 2 bytes
+  let (modCxlBy1, bytes) ← Alpha.decode 1 bytes
+  let (filler9, bytes) ← Alpha.decode 1 bytes
+  let (reasonCode1, bytes) ← decodeUInt 2 bytes
+  let (startAlpha1, bytes) ← Alpha.decode 2 bytes
+  let (endAlpha1, bytes) ← Alpha.decode 2 bytes
+  let (token1, bytes) ← decodeUInt 4 bytes
+  let (contractDesc, bytes) ← ContractDesc.decode bytes
+  let (opBrokerId1, bytes) ← Alpha.decode 5 bytes
+  let (fillerx1, bytes) ← Alpha.decode 1 bytes
+  let (fillerOptions1, bytes) ← Alpha.decode 3 bytes
+  let (fillery1, bytes) ← Alpha.decode 1 bytes
+  let (orderType1, bytes) ← decodeUInt 2 bytes
+  let (orderNumber1, bytes) ← Alpha.decode 8 bytes
+  let (accountNumber1, bytes) ← Alpha.decode 10 bytes
+  let (bookType1, bytes) ← decodeUInt 2 bytes
+  let (buySell1, bytes) ← decodeUInt 2 bytes
+  let (disclosedVol1, bytes) ← decodeUInt 4 bytes
+  let (disclosedVolRemaining1, bytes) ← decodeUInt 4 bytes
+  let (totalVolRemaining1, bytes) ← decodeUInt 4 bytes
+  let (volume1, bytes) ← decodeUInt 4 bytes
+  let (volumeFilledToday1, bytes) ← decodeUInt 4 bytes
+  let (price1, bytes) ← decodeUInt 4 bytes
+  let (triggerPrice1, bytes) ← decodeUInt 4 bytes
+  let (goodTillDate1, bytes) ← decodeUInt 4 bytes
+  let (entryDateTime1, bytes) ← decodeUInt 4 bytes
+  let (minFillAon1, bytes) ← decodeUInt 4 bytes
+  let (lastModified1, bytes) ← decodeUInt 4 bytes
+  let (stOrderFlags, bytes) ← decodeUInt 2 bytes
+  let (branchId1, bytes) ← decodeUInt 2 bytes
+  let (traderId1, bytes) ← decodeUInt 4 bytes
+  let (brokerId1, bytes) ← Alpha.decode 5 bytes
+  let (cOrdFiller, bytes) ← Alpha.decode 24 bytes
+  let (openClose1, bytes) ← Alpha.decode 1 bytes
+  let (settlor1, bytes) ← Alpha.decode 12 bytes
+  let (proClient1, bytes) ← decodeUInt 2 bytes
+  let (settlementPeriod1, bytes) ← decodeUInt 2 bytes
+  let (additionalOrderFlags, bytes) ← decodeUIntLE 1 bytes
+  let (reserved1, bytes) ← Alpha.decode 1 bytes
+  let (reserved2, bytes) ← Alpha.decode 2 bytes
+  let (filler17, bytes) ← Alpha.decode 1 bytes
+  let (filler18, bytes) ← Alpha.decode 1 bytes
+  let (nnfField, bytes) ← Alpha.decode 8 bytes
+  let (mktReplay, bytes) ← decodeUInt 8 bytes
+  let (pan, bytes) ← Alpha.decode 10 bytes
+  let (algoId, bytes) ← decodeUInt 4 bytes
+  let (secondReserved2, bytes) ← Alpha.decode 2 bytes
+  let (lastActivityReference, bytes) ← decodeUInt 8 bytes
+  let (reserved52, bytes) ← Alpha.decode 52 bytes
+  let (priceDiff, bytes) ← decodeUInt 4 bytes
+  let (msSpdLegInfoLeg2, bytes) ← MsSpdLegInfoLeg2.decode bytes
+  let (msSpdLegInfoLeg3, bytes) ← MsSpdLegInfoLeg3.decode bytes
+  pure ({ participantType1, filler1, competitorPeriod1, solicitorPeriod1, modCxlBy1, filler9, reasonCode1, startAlpha1, endAlpha1, token1, contractDesc, opBrokerId1, fillerx1, fillerOptions1, fillery1, orderType1, orderNumber1, accountNumber1, bookType1, buySell1, disclosedVol1, disclosedVolRemaining1, totalVolRemaining1, volume1, volumeFilledToday1, price1, triggerPrice1, goodTillDate1, entryDateTime1, minFillAon1, lastModified1, stOrderFlags, branchId1, traderId1, brokerId1, cOrdFiller, openClose1, settlor1, proClient1, settlementPeriod1, additionalOrderFlags, reserved1, reserved2, filler17, filler18, nnfField, mktReplay, pan, algoId, secondReserved2, lastActivityReference, reserved52, priceDiff, msSpdLegInfoLeg2, msSpdLegInfoLeg3 }, bytes)
+
+@[simp] theorem encode_length (message : SpOrderErrorMessage) : (encode message).length = 440 := by
+  unfold encode
+  simp only [List.length_append, Alpha.encode_length, encodeUInt_length, ContractDesc.encode_length, encodeUIntLE_length, MsSpdLegInfoLeg2.encode_length, MsSpdLegInfoLeg3.encode_length]
+
+theorem encode_length_pos (message : SpOrderErrorMessage) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+set_option maxRecDepth 4096 in
+@[simp] theorem decode_encode (message : SpOrderErrorMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, ContractDesc.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, MsSpdLegInfoLeg2.decode_encode, some_bind]
+  dsimp only
+  rw [MsSpdLegInfoLeg3.decode_encode, some_bind]
+  rfl
+
+end SpOrderErrorMessage
+
 /-- Twol Order Error Message: 440 bytes -/
 structure TwolOrderErrorMessage where
   participantType1 : Alpha 1
@@ -9375,6 +10231,309 @@ set_option maxRecDepth 4096 in
   rfl
 
 end ThrlOrderErrorMessage
+
+/-- Batch Spread Cxl Out Message: 440 bytes -/
+structure BatchSpreadCxlOutMessage where
+  participantType1 : Alpha 1
+  filler1 : Alpha 1
+  competitorPeriod1 : BitVec 16
+  solicitorPeriod1 : BitVec 16
+  modCxlBy1 : Alpha 1
+  filler9 : Alpha 1
+  reasonCode1 : BitVec 16
+  startAlpha1 : Alpha 2
+  endAlpha1 : Alpha 2
+  token1 : BitVec 32
+  contractDesc : ContractDesc
+  opBrokerId1 : Alpha 5
+  fillerx1 : Alpha 1
+  fillerOptions1 : Alpha 3
+  fillery1 : Alpha 1
+  orderType1 : BitVec 16
+  orderNumber1 : Alpha 8
+  accountNumber1 : Alpha 10
+  bookType1 : BitVec 16
+  buySell1 : BitVec 16
+  disclosedVol1 : BitVec 32
+  disclosedVolRemaining1 : BitVec 32
+  totalVolRemaining1 : BitVec 32
+  volume1 : BitVec 32
+  volumeFilledToday1 : BitVec 32
+  price1 : BitVec 32
+  triggerPrice1 : BitVec 32
+  goodTillDate1 : BitVec 32
+  entryDateTime1 : BitVec 32
+  minFillAon1 : BitVec 32
+  lastModified1 : BitVec 32
+  stOrderFlags : BitVec 16
+  branchId1 : BitVec 16
+  traderId1 : BitVec 32
+  brokerId1 : Alpha 5
+  cOrdFiller : Alpha 24
+  openClose1 : Alpha 1
+  settlor1 : Alpha 12
+  proClient1 : BitVec 16
+  settlementPeriod1 : BitVec 16
+  additionalOrderFlags : BitVec 8
+  reserved1 : Alpha 1
+  reserved2 : Alpha 2
+  filler17 : Alpha 1
+  filler18 : Alpha 1
+  nnfField : Alpha 8
+  mktReplay : BitVec 64
+  pan : Alpha 10
+  algoId : BitVec 32
+  secondReserved2 : Alpha 2
+  lastActivityReference : BitVec 64
+  reserved52 : Alpha 52
+  priceDiff : BitVec 32
+  msSpdLegInfoLeg2 : MsSpdLegInfoLeg2
+  msSpdLegInfoLeg3 : MsSpdLegInfoLeg3
+  deriving DecidableEq, Repr
+
+namespace BatchSpreadCxlOutMessage
+
+def encode (message : BatchSpreadCxlOutMessage) : List UInt8 :=
+  Alpha.encode message.participantType1
+    ++ (Alpha.encode message.filler1
+    ++ (encodeUInt 2 message.competitorPeriod1
+    ++ (encodeUInt 2 message.solicitorPeriod1
+    ++ (Alpha.encode message.modCxlBy1
+    ++ (Alpha.encode message.filler9
+    ++ (encodeUInt 2 message.reasonCode1
+    ++ (Alpha.encode message.startAlpha1
+    ++ (Alpha.encode message.endAlpha1
+    ++ (encodeUInt 4 message.token1
+    ++ (ContractDesc.encode message.contractDesc
+    ++ (Alpha.encode message.opBrokerId1
+    ++ (Alpha.encode message.fillerx1
+    ++ (Alpha.encode message.fillerOptions1
+    ++ (Alpha.encode message.fillery1
+    ++ (encodeUInt 2 message.orderType1
+    ++ (Alpha.encode message.orderNumber1
+    ++ (Alpha.encode message.accountNumber1
+    ++ (encodeUInt 2 message.bookType1
+    ++ (encodeUInt 2 message.buySell1
+    ++ (encodeUInt 4 message.disclosedVol1
+    ++ (encodeUInt 4 message.disclosedVolRemaining1
+    ++ (encodeUInt 4 message.totalVolRemaining1
+    ++ (encodeUInt 4 message.volume1
+    ++ (encodeUInt 4 message.volumeFilledToday1
+    ++ (encodeUInt 4 message.price1
+    ++ (encodeUInt 4 message.triggerPrice1
+    ++ (encodeUInt 4 message.goodTillDate1
+    ++ (encodeUInt 4 message.entryDateTime1
+    ++ (encodeUInt 4 message.minFillAon1
+    ++ (encodeUInt 4 message.lastModified1
+    ++ (encodeUInt 2 message.stOrderFlags
+    ++ (encodeUInt 2 message.branchId1
+    ++ (encodeUInt 4 message.traderId1
+    ++ (Alpha.encode message.brokerId1
+    ++ (Alpha.encode message.cOrdFiller
+    ++ (Alpha.encode message.openClose1
+    ++ (Alpha.encode message.settlor1
+    ++ (encodeUInt 2 message.proClient1
+    ++ (encodeUInt 2 message.settlementPeriod1
+    ++ (encodeUIntLE 1 message.additionalOrderFlags
+    ++ (Alpha.encode message.reserved1
+    ++ (Alpha.encode message.reserved2
+    ++ (Alpha.encode message.filler17
+    ++ (Alpha.encode message.filler18
+    ++ (Alpha.encode message.nnfField
+    ++ (encodeUInt 8 message.mktReplay
+    ++ (Alpha.encode message.pan
+    ++ (encodeUInt 4 message.algoId
+    ++ (Alpha.encode message.secondReserved2
+    ++ (encodeUInt 8 message.lastActivityReference
+    ++ (Alpha.encode message.reserved52
+    ++ (encodeUInt 4 message.priceDiff
+    ++ (MsSpdLegInfoLeg2.encode message.msSpdLegInfoLeg2
+    ++ (MsSpdLegInfoLeg3.encode message.msSpdLegInfoLeg3))))))))))))))))))))))))))))))))))))))))))))))))))))))
+
+-- a long run of fields nests deeper than the elaborator's default limit
+set_option maxRecDepth 4096 in
+def decode (bytes : List UInt8) : Option (BatchSpreadCxlOutMessage × List UInt8) := do
+  let (participantType1, bytes) ← Alpha.decode 1 bytes
+  let (filler1, bytes) ← Alpha.decode 1 bytes
+  let (competitorPeriod1, bytes) ← decodeUInt 2 bytes
+  let (solicitorPeriod1, bytes) ← decodeUInt 2 bytes
+  let (modCxlBy1, bytes) ← Alpha.decode 1 bytes
+  let (filler9, bytes) ← Alpha.decode 1 bytes
+  let (reasonCode1, bytes) ← decodeUInt 2 bytes
+  let (startAlpha1, bytes) ← Alpha.decode 2 bytes
+  let (endAlpha1, bytes) ← Alpha.decode 2 bytes
+  let (token1, bytes) ← decodeUInt 4 bytes
+  let (contractDesc, bytes) ← ContractDesc.decode bytes
+  let (opBrokerId1, bytes) ← Alpha.decode 5 bytes
+  let (fillerx1, bytes) ← Alpha.decode 1 bytes
+  let (fillerOptions1, bytes) ← Alpha.decode 3 bytes
+  let (fillery1, bytes) ← Alpha.decode 1 bytes
+  let (orderType1, bytes) ← decodeUInt 2 bytes
+  let (orderNumber1, bytes) ← Alpha.decode 8 bytes
+  let (accountNumber1, bytes) ← Alpha.decode 10 bytes
+  let (bookType1, bytes) ← decodeUInt 2 bytes
+  let (buySell1, bytes) ← decodeUInt 2 bytes
+  let (disclosedVol1, bytes) ← decodeUInt 4 bytes
+  let (disclosedVolRemaining1, bytes) ← decodeUInt 4 bytes
+  let (totalVolRemaining1, bytes) ← decodeUInt 4 bytes
+  let (volume1, bytes) ← decodeUInt 4 bytes
+  let (volumeFilledToday1, bytes) ← decodeUInt 4 bytes
+  let (price1, bytes) ← decodeUInt 4 bytes
+  let (triggerPrice1, bytes) ← decodeUInt 4 bytes
+  let (goodTillDate1, bytes) ← decodeUInt 4 bytes
+  let (entryDateTime1, bytes) ← decodeUInt 4 bytes
+  let (minFillAon1, bytes) ← decodeUInt 4 bytes
+  let (lastModified1, bytes) ← decodeUInt 4 bytes
+  let (stOrderFlags, bytes) ← decodeUInt 2 bytes
+  let (branchId1, bytes) ← decodeUInt 2 bytes
+  let (traderId1, bytes) ← decodeUInt 4 bytes
+  let (brokerId1, bytes) ← Alpha.decode 5 bytes
+  let (cOrdFiller, bytes) ← Alpha.decode 24 bytes
+  let (openClose1, bytes) ← Alpha.decode 1 bytes
+  let (settlor1, bytes) ← Alpha.decode 12 bytes
+  let (proClient1, bytes) ← decodeUInt 2 bytes
+  let (settlementPeriod1, bytes) ← decodeUInt 2 bytes
+  let (additionalOrderFlags, bytes) ← decodeUIntLE 1 bytes
+  let (reserved1, bytes) ← Alpha.decode 1 bytes
+  let (reserved2, bytes) ← Alpha.decode 2 bytes
+  let (filler17, bytes) ← Alpha.decode 1 bytes
+  let (filler18, bytes) ← Alpha.decode 1 bytes
+  let (nnfField, bytes) ← Alpha.decode 8 bytes
+  let (mktReplay, bytes) ← decodeUInt 8 bytes
+  let (pan, bytes) ← Alpha.decode 10 bytes
+  let (algoId, bytes) ← decodeUInt 4 bytes
+  let (secondReserved2, bytes) ← Alpha.decode 2 bytes
+  let (lastActivityReference, bytes) ← decodeUInt 8 bytes
+  let (reserved52, bytes) ← Alpha.decode 52 bytes
+  let (priceDiff, bytes) ← decodeUInt 4 bytes
+  let (msSpdLegInfoLeg2, bytes) ← MsSpdLegInfoLeg2.decode bytes
+  let (msSpdLegInfoLeg3, bytes) ← MsSpdLegInfoLeg3.decode bytes
+  pure ({ participantType1, filler1, competitorPeriod1, solicitorPeriod1, modCxlBy1, filler9, reasonCode1, startAlpha1, endAlpha1, token1, contractDesc, opBrokerId1, fillerx1, fillerOptions1, fillery1, orderType1, orderNumber1, accountNumber1, bookType1, buySell1, disclosedVol1, disclosedVolRemaining1, totalVolRemaining1, volume1, volumeFilledToday1, price1, triggerPrice1, goodTillDate1, entryDateTime1, minFillAon1, lastModified1, stOrderFlags, branchId1, traderId1, brokerId1, cOrdFiller, openClose1, settlor1, proClient1, settlementPeriod1, additionalOrderFlags, reserved1, reserved2, filler17, filler18, nnfField, mktReplay, pan, algoId, secondReserved2, lastActivityReference, reserved52, priceDiff, msSpdLegInfoLeg2, msSpdLegInfoLeg3 }, bytes)
+
+@[simp] theorem encode_length (message : BatchSpreadCxlOutMessage) : (encode message).length = 440 := by
+  unfold encode
+  simp only [List.length_append, Alpha.encode_length, encodeUInt_length, ContractDesc.encode_length, encodeUIntLE_length, MsSpdLegInfoLeg2.encode_length, MsSpdLegInfoLeg3.encode_length]
+
+theorem encode_length_pos (message : BatchSpreadCxlOutMessage) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+set_option maxRecDepth 4096 in
+@[simp] theorem decode_encode (message : BatchSpreadCxlOutMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, ContractDesc.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, MsSpdLegInfoLeg2.decode_encode, some_bind]
+  dsimp only
+  rw [MsSpdLegInfoLeg3.decode_encode, some_bind]
+  rfl
+
+end BatchSpreadCxlOutMessage
 
 /-- On Stop Notification Message: 256 bytes -/
 structure OnStopNotificationMessage where
@@ -11390,6 +12549,46 @@ set_option maxRecDepth 4096 in
 
 end SignOffTraderOutMessage
 
+/-- Sign Off Request Out Message: 150 bytes -/
+structure SignOffRequestOutMessage where
+  userId : BitVec 32
+  reserved145 : Alpha 145
+  reserved1 : Alpha 1
+  deriving DecidableEq, Repr
+
+namespace SignOffRequestOutMessage
+
+def encode (message : SignOffRequestOutMessage) : List UInt8 :=
+  encodeUInt 4 message.userId
+    ++ (Alpha.encode message.reserved145
+    ++ (Alpha.encode message.reserved1))
+
+def decode (bytes : List UInt8) : Option (SignOffRequestOutMessage × List UInt8) := do
+  let (userId, bytes) ← decodeUInt 4 bytes
+  let (reserved145, bytes) ← Alpha.decode 145 bytes
+  let (reserved1, bytes) ← Alpha.decode 1 bytes
+  pure ({ userId, reserved145, reserved1 }, bytes)
+
+@[simp] theorem encode_length (message : SignOffRequestOutMessage) : (encode message).length = 150 := by
+  unfold encode
+  simp only [List.length_append, encodeUInt_length, Alpha.encode_length]
+
+theorem encode_length_pos (message : SignOffRequestOutMessage) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : SignOffRequestOutMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [Alpha.decode_encode, some_bind]
+  rfl
+
+end SignOffRequestOutMessage
+
 /-- Error Response Out Message: 142 bytes -/
 structure ErrorResponseOutMessage where
   key : Alpha 14
@@ -12235,6 +13434,326 @@ theorem encode_length_pos (message : SpdOrdLimitUpdateOutMessage) : (encode mess
 
 end SpdOrdLimitUpdateOutMessage
 
+/-- Bcast Cont Msg Message: 204 bytes -/
+structure BcastContMsgMessage where
+  streamNumber : BitVec 16
+  status : BitVec 16
+  reserved200 : Alpha 200
+  deriving DecidableEq, Repr
+
+namespace BcastContMsgMessage
+
+def encode (message : BcastContMsgMessage) : List UInt8 :=
+  encodeUInt 2 message.streamNumber
+    ++ (encodeUInt 2 message.status
+    ++ (Alpha.encode message.reserved200))
+
+def decode (bytes : List UInt8) : Option (BcastContMsgMessage × List UInt8) := do
+  let (streamNumber, bytes) ← decodeUInt 2 bytes
+  let (status, bytes) ← decodeUInt 2 bytes
+  let (reserved200, bytes) ← Alpha.decode 200 bytes
+  pure ({ streamNumber, status, reserved200 }, bytes)
+
+@[simp] theorem encode_length (message : BcastContMsgMessage) : (encode message).length = 204 := by
+  unfold encode
+  simp only [List.length_append, encodeUInt_length, Alpha.encode_length]
+
+theorem encode_length_pos (message : BcastContMsgMessage) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : BcastContMsgMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [Alpha.decode_encode, some_bind]
+  rfl
+
+end BcastContMsgMessage
+
+/-- Ctrl Msg To Trader Message: 250 bytes -/
+structure CtrlMsgToTraderMessage where
+  traderId : BitVec 32
+  actionCode : Alpha 3
+  reserved1 : Alpha 1
+  broadCastMessageLength : BitVec 16
+  broadCastMessage : Alpha 239
+  secondReserved1 : Alpha 1
+  deriving DecidableEq, Repr
+
+namespace CtrlMsgToTraderMessage
+
+def encode (message : CtrlMsgToTraderMessage) : List UInt8 :=
+  encodeUInt 4 message.traderId
+    ++ (Alpha.encode message.actionCode
+    ++ (Alpha.encode message.reserved1
+    ++ (encodeUInt 2 message.broadCastMessageLength
+    ++ (Alpha.encode message.broadCastMessage
+    ++ (Alpha.encode message.secondReserved1)))))
+
+def decode (bytes : List UInt8) : Option (CtrlMsgToTraderMessage × List UInt8) := do
+  let (traderId, bytes) ← decodeUInt 4 bytes
+  let (actionCode, bytes) ← Alpha.decode 3 bytes
+  let (reserved1, bytes) ← Alpha.decode 1 bytes
+  let (broadCastMessageLength, bytes) ← decodeUInt 2 bytes
+  let (broadCastMessage, bytes) ← Alpha.decode 239 bytes
+  let (secondReserved1, bytes) ← Alpha.decode 1 bytes
+  pure ({ traderId, actionCode, reserved1, broadCastMessageLength, broadCastMessage, secondReserved1 }, bytes)
+
+@[simp] theorem encode_length (message : CtrlMsgToTraderMessage) : (encode message).length = 250 := by
+  unfold encode
+  simp only [List.length_append, encodeUInt_length, Alpha.encode_length]
+
+theorem encode_length_pos (message : CtrlMsgToTraderMessage) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : CtrlMsgToTraderMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [Alpha.decode_encode, some_bind]
+  rfl
+
+end CtrlMsgToTraderMessage
+
+/-- User Trd Mod Cxl Status Chg Out Message: 6 bytes -/
+structure UserTrdModCxlStatusChgOutMessage where
+  userId : BitVec 32
+  trdModCxlBit : Alpha 1
+  reserved1 : Alpha 1
+  deriving DecidableEq, Repr
+
+namespace UserTrdModCxlStatusChgOutMessage
+
+def encode (message : UserTrdModCxlStatusChgOutMessage) : List UInt8 :=
+  encodeUInt 4 message.userId
+    ++ (Alpha.encode message.trdModCxlBit
+    ++ (Alpha.encode message.reserved1))
+
+def decode (bytes : List UInt8) : Option (UserTrdModCxlStatusChgOutMessage × List UInt8) := do
+  let (userId, bytes) ← decodeUInt 4 bytes
+  let (trdModCxlBit, bytes) ← Alpha.decode 1 bytes
+  let (reserved1, bytes) ← Alpha.decode 1 bytes
+  pure ({ userId, trdModCxlBit, reserved1 }, bytes)
+
+@[simp] theorem encode_length (message : UserTrdModCxlStatusChgOutMessage) : (encode message).length = 6 := by
+  unfold encode
+  simp only [List.length_append, encodeUInt_length, Alpha.encode_length]
+
+theorem encode_length_pos (message : UserTrdModCxlStatusChgOutMessage) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : UserTrdModCxlStatusChgOutMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [Alpha.decode_encode, some_bind]
+  rfl
+
+end UserTrdModCxlStatusChgOutMessage
+
+/-- User Definition Out: 24 bytes -/
+structure UserDefinitionOut where
+  cumulativeQuantity : BitVec 32
+  totalValue : Alpha 8
+  wap : BitVec 32
+  impactCost : BitVec 32
+  orderPrice : BitVec 32
+  deriving DecidableEq, Repr
+
+namespace UserDefinitionOut
+
+def encode (message : UserDefinitionOut) : List UInt8 :=
+  encodeUInt 4 message.cumulativeQuantity
+    ++ (Alpha.encode message.totalValue
+    ++ (encodeUInt 4 message.wap
+    ++ (encodeUInt 4 message.impactCost
+    ++ (encodeUInt 4 message.orderPrice))))
+
+def decode (bytes : List UInt8) : Option (UserDefinitionOut × List UInt8) := do
+  let (cumulativeQuantity, bytes) ← decodeUInt 4 bytes
+  let (totalValue, bytes) ← Alpha.decode 8 bytes
+  let (wap, bytes) ← decodeUInt 4 bytes
+  let (impactCost, bytes) ← decodeUInt 4 bytes
+  let (orderPrice, bytes) ← decodeUInt 4 bytes
+  pure ({ cumulativeQuantity, totalValue, wap, impactCost, orderPrice }, bytes)
+
+@[simp] theorem encode_length (message : UserDefinitionOut) : (encode message).length = 24 := by
+  unfold encode
+  simp only [List.length_append, encodeUInt_length, Alpha.encode_length]
+
+theorem encode_length_pos (message : UserDefinitionOut) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : UserDefinitionOut) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [decodeUInt_encodeUInt, some_bind]
+  rfl
+
+end UserDefinitionOut
+
+/-- Cust Mba Qty Inq Out Message: 32 bytes -/
+structure CustMbaQtyInqOutMessage where
+  token : BitVec 32
+  book : BitVec 16
+  buySell : BitVec 16
+  userDefinitionOut : UserDefinitionOut
+  deriving DecidableEq, Repr
+
+namespace CustMbaQtyInqOutMessage
+
+def encode (message : CustMbaQtyInqOutMessage) : List UInt8 :=
+  encodeUInt 4 message.token
+    ++ (encodeUInt 2 message.book
+    ++ (encodeUInt 2 message.buySell
+    ++ (UserDefinitionOut.encode message.userDefinitionOut)))
+
+def decode (bytes : List UInt8) : Option (CustMbaQtyInqOutMessage × List UInt8) := do
+  let (token, bytes) ← decodeUInt 4 bytes
+  let (book, bytes) ← decodeUInt 2 bytes
+  let (buySell, bytes) ← decodeUInt 2 bytes
+  let (userDefinitionOut, bytes) ← UserDefinitionOut.decode bytes
+  pure ({ token, book, buySell, userDefinitionOut }, bytes)
+
+@[simp] theorem encode_length (message : CustMbaQtyInqOutMessage) : (encode message).length = 32 := by
+  unfold encode
+  simp only [List.length_append, encodeUInt_length, UserDefinitionOut.encode_length]
+
+theorem encode_length_pos (message : CustMbaQtyInqOutMessage) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : CustMbaQtyInqOutMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [UserDefinitionOut.decode_encode, some_bind]
+  rfl
+
+end CustMbaQtyInqOutMessage
+
+/-- Cust Mba Value Inq Out Message: 32 bytes -/
+structure CustMbaValueInqOutMessage where
+  token : BitVec 32
+  book : BitVec 16
+  buySell : BitVec 16
+  userDefinitionOut : UserDefinitionOut
+  deriving DecidableEq, Repr
+
+namespace CustMbaValueInqOutMessage
+
+def encode (message : CustMbaValueInqOutMessage) : List UInt8 :=
+  encodeUInt 4 message.token
+    ++ (encodeUInt 2 message.book
+    ++ (encodeUInt 2 message.buySell
+    ++ (UserDefinitionOut.encode message.userDefinitionOut)))
+
+def decode (bytes : List UInt8) : Option (CustMbaValueInqOutMessage × List UInt8) := do
+  let (token, bytes) ← decodeUInt 4 bytes
+  let (book, bytes) ← decodeUInt 2 bytes
+  let (buySell, bytes) ← decodeUInt 2 bytes
+  let (userDefinitionOut, bytes) ← UserDefinitionOut.decode bytes
+  pure ({ token, book, buySell, userDefinitionOut }, bytes)
+
+@[simp] theorem encode_length (message : CustMbaValueInqOutMessage) : (encode message).length = 32 := by
+  unfold encode
+  simp only [List.length_append, encodeUInt_length, UserDefinitionOut.encode_length]
+
+theorem encode_length_pos (message : CustMbaValueInqOutMessage) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : CustMbaValueInqOutMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [UserDefinitionOut.decode_encode, some_bind]
+  rfl
+
+end CustMbaValueInqOutMessage
+
+/-- Cust Mba Wap Inq Out Message: 32 bytes -/
+structure CustMbaWapInqOutMessage where
+  token : BitVec 32
+  book : BitVec 16
+  buySell : BitVec 16
+  userDefinitionOut : UserDefinitionOut
+  deriving DecidableEq, Repr
+
+namespace CustMbaWapInqOutMessage
+
+def encode (message : CustMbaWapInqOutMessage) : List UInt8 :=
+  encodeUInt 4 message.token
+    ++ (encodeUInt 2 message.book
+    ++ (encodeUInt 2 message.buySell
+    ++ (UserDefinitionOut.encode message.userDefinitionOut)))
+
+def decode (bytes : List UInt8) : Option (CustMbaWapInqOutMessage × List UInt8) := do
+  let (token, bytes) ← decodeUInt 4 bytes
+  let (book, bytes) ← decodeUInt 2 bytes
+  let (buySell, bytes) ← decodeUInt 2 bytes
+  let (userDefinitionOut, bytes) ← UserDefinitionOut.decode bytes
+  pure ({ token, book, buySell, userDefinitionOut }, bytes)
+
+@[simp] theorem encode_length (message : CustMbaWapInqOutMessage) : (encode message).length = 32 := by
+  unfold encode
+  simp only [List.length_append, encodeUInt_length, UserDefinitionOut.encode_length]
+
+theorem encode_length_pos (message : CustMbaWapInqOutMessage) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : CustMbaWapInqOutMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [UserDefinitionOut.decode_encode, some_bind]
+  rfl
+
+end CustMbaWapInqOutMessage
+
 /-- Header Record Message: 0 bytes -/
 structure HeaderRecordMessage where
   deriving DecidableEq, Repr
@@ -12553,6 +14072,67 @@ theorem encode_length_pos (message : SecureBoxRegistrationReMessage) : (encode m
 
 end SecureBoxRegistrationReMessage
 
+/-- Secure Box Registration Response Out Message: 0 bytes -/
+structure SecureBoxRegistrationResponseOutMessage where
+  deriving DecidableEq, Repr
+
+namespace SecureBoxRegistrationResponseOutMessage
+
+def encode (_ : SecureBoxRegistrationResponseOutMessage) : List UInt8 :=
+  []
+
+def decode (bytes : List UInt8) : Option (SecureBoxRegistrationResponseOutMessage × List UInt8) :=
+  some (⟨⟩, bytes)
+
+@[simp] theorem encode_length (message : SecureBoxRegistrationResponseOutMessage) : (encode message).length = 0 := by
+  simp [encode]
+
+@[simp] theorem decode_encode (message : SecureBoxRegistrationResponseOutMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  simp [decode, encode]
+
+end SecureBoxRegistrationResponseOutMessage
+
+/-- Bcast Failover Cont Msg Message: 204 bytes -/
+structure BcastFailoverContMsgMessage where
+  streamNumber : BitVec 16
+  status : BitVec 16
+  reserved200 : Alpha 200
+  deriving DecidableEq, Repr
+
+namespace BcastFailoverContMsgMessage
+
+def encode (message : BcastFailoverContMsgMessage) : List UInt8 :=
+  encodeUInt 2 message.streamNumber
+    ++ (encodeUInt 2 message.status
+    ++ (Alpha.encode message.reserved200))
+
+def decode (bytes : List UInt8) : Option (BcastFailoverContMsgMessage × List UInt8) := do
+  let (streamNumber, bytes) ← decodeUInt 2 bytes
+  let (status, bytes) ← decodeUInt 2 bytes
+  let (reserved200, bytes) ← Alpha.decode 200 bytes
+  pure ({ streamNumber, status, reserved200 }, bytes)
+
+@[simp] theorem encode_length (message : BcastFailoverContMsgMessage) : (encode message).length = 204 := by
+  unfold encode
+  simp only [List.length_append, encodeUInt_length, Alpha.encode_length]
+
+theorem encode_length_pos (message : BcastFailoverContMsgMessage) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : BcastFailoverContMsgMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [Alpha.decode_encode, some_bind]
+  rfl
+
+end BcastFailoverContMsgMessage
+
 /-- Any Server Message Payload, selected by Transaction Code -/
 inductive ServerMessagePayload where
   | systemInformationOutMessage (message : SystemInformationOutMessage) -- 1601
@@ -12562,6 +14142,7 @@ inductive ServerMessagePayload where
   | spreadTradeReportMessage (message : SpreadTradeReportMessage) -- 1993
   | boardLotOutMessage (message : BoardLotOutMessage) -- 2001
   | negOrderToBlMessage (message : NegOrderToBlMessage) -- 2008
+  | negOrderByCpidMessage (message : NegOrderByCpidMessage) -- 2009
   | orderModOutMessage (message : OrderModOutMessage) -- 2041
   | orderModRejectMessage (message : OrderModRejectMessage) -- 2042
   | orderCancelOutMessage (message : OrderCancelOutMessage) -- 2071
@@ -12573,6 +14154,7 @@ inductive ServerMessagePayload where
   | freezeToControlMessage (message : FreezeToControlMessage) -- 2170
   | orderErrorMessage (message : OrderErrorMessage) -- 2231
   | batchOrderCancelMessage (message : BatchOrderCancelMessage) -- 9002
+  | priceConfirmationMessage (message : PriceConfirmationMessage) -- 2012
   | spBoardLotOutMessage (message : SpBoardLotOutMessage) -- 2101
   | twolBoardLotOutMessage (message : TwolBoardLotOutMessage) -- 2103
   | thrlBoardLotOutMessage (message : ThrlBoardLotOutMessage) -- 2105
@@ -12587,8 +14169,10 @@ inductive ServerMessagePayload where
   | thrlOrderCxlConfirmatiMessage (message : ThrlOrderCxlConfirmatiMessage) -- 2132
   | spOrderModRejOutMessage (message : SpOrderModRejOutMessage) -- 2133
   | spOrderModConOutMessage (message : SpOrderModConOutMessage) -- 2136
+  | spOrderErrorMessage (message : SpOrderErrorMessage) -- 2154
   | twolOrderErrorMessage (message : TwolOrderErrorMessage) -- 2155
   | thrlOrderErrorMessage (message : ThrlOrderErrorMessage) -- 2156
+  | batchSpreadCxlOutMessage (message : BatchSpreadCxlOutMessage) -- 9004
   | onStopNotificationMessage (message : OnStopNotificationMessage) -- 2212
   | tradeConfirmationMessage (message : TradeConfirmationMessage) -- 2222
   | tradeCancelConfirmMessage (message : TradeCancelConfirmMessage) -- 2282
@@ -12599,6 +14183,7 @@ inductive ServerMessagePayload where
   | tradeModifyConfirmMessage (message : TradeModifyConfirmMessage) -- 2287
   | signOnRequestOutMessage (message : SignOnRequestOutMessage) -- 2301
   | signOffTraderOutMessage (message : SignOffTraderOutMessage) -- 5585
+  | signOffRequestOutMessage (message : SignOffRequestOutMessage) -- 2321
   | errorResponseOutMessage (message : ErrorResponseOutMessage) -- 2302
   | grResponseMessage (message : GrResponseMessage) -- 2401
   | giveupAppConfirmTmMessage (message : GiveupAppConfirmTmMessage) -- 4506
@@ -12612,6 +14197,12 @@ inductive ServerMessagePayload where
   | resetUserPasswordOutMessage (message : ResetUserPasswordOutMessage) -- 5741
   | colUserStatusChangeOutMessage (message : ColUserStatusChangeOutMessage) -- 5745
   | spdOrdLimitUpdateOutMessage (message : SpdOrdLimitUpdateOutMessage) -- 5772
+  | bcastContMsgMessage (message : BcastContMsgMessage) -- 5294
+  | ctrlMsgToTraderMessage (message : CtrlMsgToTraderMessage) -- 5295
+  | userTrdModCxlStatusChgOutMessage (message : UserTrdModCxlStatusChgOutMessage) -- 5739
+  | custMbaQtyInqOutMessage (message : CustMbaQtyInqOutMessage) -- 1685
+  | custMbaValueInqOutMessage (message : CustMbaValueInqOutMessage) -- 1687
+  | custMbaWapInqOutMessage (message : CustMbaWapInqOutMessage) -- 1689
   | headerRecordMessage (message : HeaderRecordMessage) -- 7011
   | messageRecordMessage (message : MessageRecordMessage) -- 7021
   | trailerRecordMessage (message : TrailerRecordMessage) -- 7031
@@ -12621,7 +14212,8 @@ inductive ServerMessagePayload where
   | boxSignOnRequestOutMessage (message : BoxSignOnRequestOutMessage) -- 23001
   | boxSignOffMessage (message : BoxSignOffMessage) -- 20322
   | secureBoxRegistrationReMessage (message : SecureBoxRegistrationReMessage) -- 23008
-  | secureBoxRegistrationReMessage23009 (message : SecureBoxRegistrationReMessage) -- 23009
+  | secureBoxRegistrationResponseOutMessage (message : SecureBoxRegistrationResponseOutMessage) -- 23009
+  | bcastFailoverContMsgMessage (message : BcastFailoverContMsgMessage) -- 29024
   deriving DecidableEq, Repr
 
 namespace ServerMessagePayload
@@ -12635,6 +14227,7 @@ def tag : ServerMessagePayload → BitVec 16
   | .spreadTradeReportMessage _ => 1993
   | .boardLotOutMessage _ => 2001
   | .negOrderToBlMessage _ => 2008
+  | .negOrderByCpidMessage _ => 2009
   | .orderModOutMessage _ => 2041
   | .orderModRejectMessage _ => 2042
   | .orderCancelOutMessage _ => 2071
@@ -12646,6 +14239,7 @@ def tag : ServerMessagePayload → BitVec 16
   | .freezeToControlMessage _ => 2170
   | .orderErrorMessage _ => 2231
   | .batchOrderCancelMessage _ => 9002
+  | .priceConfirmationMessage _ => 2012
   | .spBoardLotOutMessage _ => 2101
   | .twolBoardLotOutMessage _ => 2103
   | .thrlBoardLotOutMessage _ => 2105
@@ -12660,8 +14254,10 @@ def tag : ServerMessagePayload → BitVec 16
   | .thrlOrderCxlConfirmatiMessage _ => 2132
   | .spOrderModRejOutMessage _ => 2133
   | .spOrderModConOutMessage _ => 2136
+  | .spOrderErrorMessage _ => 2154
   | .twolOrderErrorMessage _ => 2155
   | .thrlOrderErrorMessage _ => 2156
+  | .batchSpreadCxlOutMessage _ => 9004
   | .onStopNotificationMessage _ => 2212
   | .tradeConfirmationMessage _ => 2222
   | .tradeCancelConfirmMessage _ => 2282
@@ -12672,6 +14268,7 @@ def tag : ServerMessagePayload → BitVec 16
   | .tradeModifyConfirmMessage _ => 2287
   | .signOnRequestOutMessage _ => 2301
   | .signOffTraderOutMessage _ => 5585
+  | .signOffRequestOutMessage _ => 2321
   | .errorResponseOutMessage _ => 2302
   | .grResponseMessage _ => 2401
   | .giveupAppConfirmTmMessage _ => 4506
@@ -12685,6 +14282,12 @@ def tag : ServerMessagePayload → BitVec 16
   | .resetUserPasswordOutMessage _ => 5741
   | .colUserStatusChangeOutMessage _ => 5745
   | .spdOrdLimitUpdateOutMessage _ => 5772
+  | .bcastContMsgMessage _ => 5294
+  | .ctrlMsgToTraderMessage _ => 5295
+  | .userTrdModCxlStatusChgOutMessage _ => 5739
+  | .custMbaQtyInqOutMessage _ => 1685
+  | .custMbaValueInqOutMessage _ => 1687
+  | .custMbaWapInqOutMessage _ => 1689
   | .headerRecordMessage _ => 7011
   | .messageRecordMessage _ => 7021
   | .trailerRecordMessage _ => 7031
@@ -12694,7 +14297,8 @@ def tag : ServerMessagePayload → BitVec 16
   | .boxSignOnRequestOutMessage _ => 23001
   | .boxSignOffMessage _ => 20322
   | .secureBoxRegistrationReMessage _ => 23008
-  | .secureBoxRegistrationReMessage23009 _ => 23009
+  | .secureBoxRegistrationResponseOutMessage _ => 23009
+  | .bcastFailoverContMsgMessage _ => 29024
 
 def encode : ServerMessagePayload → List UInt8
   | .systemInformationOutMessage message => SystemInformationOutMessage.encode message
@@ -12704,6 +14308,7 @@ def encode : ServerMessagePayload → List UInt8
   | .spreadTradeReportMessage message => SpreadTradeReportMessage.encode message
   | .boardLotOutMessage message => BoardLotOutMessage.encode message
   | .negOrderToBlMessage message => NegOrderToBlMessage.encode message
+  | .negOrderByCpidMessage message => NegOrderByCpidMessage.encode message
   | .orderModOutMessage message => OrderModOutMessage.encode message
   | .orderModRejectMessage message => OrderModRejectMessage.encode message
   | .orderCancelOutMessage message => OrderCancelOutMessage.encode message
@@ -12715,6 +14320,7 @@ def encode : ServerMessagePayload → List UInt8
   | .freezeToControlMessage message => FreezeToControlMessage.encode message
   | .orderErrorMessage message => OrderErrorMessage.encode message
   | .batchOrderCancelMessage message => BatchOrderCancelMessage.encode message
+  | .priceConfirmationMessage message => PriceConfirmationMessage.encode message
   | .spBoardLotOutMessage message => SpBoardLotOutMessage.encode message
   | .twolBoardLotOutMessage message => TwolBoardLotOutMessage.encode message
   | .thrlBoardLotOutMessage message => ThrlBoardLotOutMessage.encode message
@@ -12729,8 +14335,10 @@ def encode : ServerMessagePayload → List UInt8
   | .thrlOrderCxlConfirmatiMessage message => ThrlOrderCxlConfirmatiMessage.encode message
   | .spOrderModRejOutMessage message => SpOrderModRejOutMessage.encode message
   | .spOrderModConOutMessage message => SpOrderModConOutMessage.encode message
+  | .spOrderErrorMessage message => SpOrderErrorMessage.encode message
   | .twolOrderErrorMessage message => TwolOrderErrorMessage.encode message
   | .thrlOrderErrorMessage message => ThrlOrderErrorMessage.encode message
+  | .batchSpreadCxlOutMessage message => BatchSpreadCxlOutMessage.encode message
   | .onStopNotificationMessage message => OnStopNotificationMessage.encode message
   | .tradeConfirmationMessage message => TradeConfirmationMessage.encode message
   | .tradeCancelConfirmMessage message => TradeCancelConfirmMessage.encode message
@@ -12741,6 +14349,7 @@ def encode : ServerMessagePayload → List UInt8
   | .tradeModifyConfirmMessage message => TradeModifyConfirmMessage.encode message
   | .signOnRequestOutMessage message => SignOnRequestOutMessage.encode message
   | .signOffTraderOutMessage message => SignOffTraderOutMessage.encode message
+  | .signOffRequestOutMessage message => SignOffRequestOutMessage.encode message
   | .errorResponseOutMessage message => ErrorResponseOutMessage.encode message
   | .grResponseMessage message => GrResponseMessage.encode message
   | .giveupAppConfirmTmMessage message => GiveupAppConfirmTmMessage.encode message
@@ -12754,6 +14363,12 @@ def encode : ServerMessagePayload → List UInt8
   | .resetUserPasswordOutMessage message => ResetUserPasswordOutMessage.encode message
   | .colUserStatusChangeOutMessage message => ColUserStatusChangeOutMessage.encode message
   | .spdOrdLimitUpdateOutMessage message => SpdOrdLimitUpdateOutMessage.encode message
+  | .bcastContMsgMessage message => BcastContMsgMessage.encode message
+  | .ctrlMsgToTraderMessage message => CtrlMsgToTraderMessage.encode message
+  | .userTrdModCxlStatusChgOutMessage message => UserTrdModCxlStatusChgOutMessage.encode message
+  | .custMbaQtyInqOutMessage message => CustMbaQtyInqOutMessage.encode message
+  | .custMbaValueInqOutMessage message => CustMbaValueInqOutMessage.encode message
+  | .custMbaWapInqOutMessage message => CustMbaWapInqOutMessage.encode message
   | .headerRecordMessage message => HeaderRecordMessage.encode message
   | .messageRecordMessage message => MessageRecordMessage.encode message
   | .trailerRecordMessage message => TrailerRecordMessage.encode message
@@ -12763,7 +14378,8 @@ def encode : ServerMessagePayload → List UInt8
   | .boxSignOnRequestOutMessage message => BoxSignOnRequestOutMessage.encode message
   | .boxSignOffMessage message => BoxSignOffMessage.encode message
   | .secureBoxRegistrationReMessage message => SecureBoxRegistrationReMessage.encode message
-  | .secureBoxRegistrationReMessage23009 message => SecureBoxRegistrationReMessage.encode message
+  | .secureBoxRegistrationResponseOutMessage message => SecureBoxRegistrationResponseOutMessage.encode message
+  | .bcastFailoverContMsgMessage message => BcastFailoverContMsgMessage.encode message
 
 /-- The most bytes any message's encoding can take -/
 theorem encode_length_le (message : ServerMessagePayload) : (encode message).length ≤ 440 := by
@@ -12788,6 +14404,9 @@ theorem encode_length_le (message : ServerMessagePayload) : (encode message).len
     omega
   | negOrderToBlMessage inner =>
     simp only [encode, NegOrderToBlMessage.encode_length]
+    omega
+  | negOrderByCpidMessage inner =>
+    simp only [encode, NegOrderByCpidMessage.encode_length]
     omega
   | orderModOutMessage inner =>
     simp only [encode, OrderModOutMessage.encode_length]
@@ -12821,6 +14440,9 @@ theorem encode_length_le (message : ServerMessagePayload) : (encode message).len
     omega
   | batchOrderCancelMessage inner =>
     simp only [encode, BatchOrderCancelMessage.encode_length]
+    omega
+  | priceConfirmationMessage inner =>
+    simp only [encode, PriceConfirmationMessage.encode_length]
     omega
   | spBoardLotOutMessage inner =>
     simp only [encode, SpBoardLotOutMessage.encode_length]
@@ -12864,11 +14486,17 @@ theorem encode_length_le (message : ServerMessagePayload) : (encode message).len
   | spOrderModConOutMessage inner =>
     simp only [encode, SpOrderModConOutMessage.encode_length]
     omega
+  | spOrderErrorMessage inner =>
+    simp only [encode, SpOrderErrorMessage.encode_length]
+    omega
   | twolOrderErrorMessage inner =>
     simp only [encode, TwolOrderErrorMessage.encode_length]
     omega
   | thrlOrderErrorMessage inner =>
     simp only [encode, ThrlOrderErrorMessage.encode_length]
+    omega
+  | batchSpreadCxlOutMessage inner =>
+    simp only [encode, BatchSpreadCxlOutMessage.encode_length]
     omega
   | onStopNotificationMessage inner =>
     simp only [encode, OnStopNotificationMessage.encode_length]
@@ -12899,6 +14527,9 @@ theorem encode_length_le (message : ServerMessagePayload) : (encode message).len
     omega
   | signOffTraderOutMessage inner =>
     simp only [encode, SignOffTraderOutMessage.encode_length]
+    omega
+  | signOffRequestOutMessage inner =>
+    simp only [encode, SignOffRequestOutMessage.encode_length]
     omega
   | errorResponseOutMessage inner =>
     simp only [encode, ErrorResponseOutMessage.encode_length]
@@ -12939,6 +14570,24 @@ theorem encode_length_le (message : ServerMessagePayload) : (encode message).len
   | spdOrdLimitUpdateOutMessage inner =>
     simp only [encode, SpdOrdLimitUpdateOutMessage.encode_length]
     omega
+  | bcastContMsgMessage inner =>
+    simp only [encode, BcastContMsgMessage.encode_length]
+    omega
+  | ctrlMsgToTraderMessage inner =>
+    simp only [encode, CtrlMsgToTraderMessage.encode_length]
+    omega
+  | userTrdModCxlStatusChgOutMessage inner =>
+    simp only [encode, UserTrdModCxlStatusChgOutMessage.encode_length]
+    omega
+  | custMbaQtyInqOutMessage inner =>
+    simp only [encode, CustMbaQtyInqOutMessage.encode_length]
+    omega
+  | custMbaValueInqOutMessage inner =>
+    simp only [encode, CustMbaValueInqOutMessage.encode_length]
+    omega
+  | custMbaWapInqOutMessage inner =>
+    simp only [encode, CustMbaWapInqOutMessage.encode_length]
+    omega
   | headerRecordMessage inner =>
     simp only [encode, HeaderRecordMessage.encode_length]
     omega
@@ -12966,8 +14615,11 @@ theorem encode_length_le (message : ServerMessagePayload) : (encode message).len
   | secureBoxRegistrationReMessage inner =>
     simp only [encode, SecureBoxRegistrationReMessage.encode_length]
     omega
-  | secureBoxRegistrationReMessage23009 inner =>
-    simp only [encode, SecureBoxRegistrationReMessage.encode_length]
+  | secureBoxRegistrationResponseOutMessage inner =>
+    simp only [encode, SecureBoxRegistrationResponseOutMessage.encode_length]
+    omega
+  | bcastFailoverContMsgMessage inner =>
+    simp only [encode, BcastFailoverContMsgMessage.encode_length]
     omega
 
 def decode (tag : BitVec 16) (bytes : List UInt8) : Option (ServerMessagePayload × List UInt8) :=
@@ -12978,6 +14630,7 @@ def decode (tag : BitVec 16) (bytes : List UInt8) : Option (ServerMessagePayload
   else if tag = 1993 then (SpreadTradeReportMessage.decode bytes).map fun (message, rest) => (.spreadTradeReportMessage message, rest)
   else if tag = 2001 then (BoardLotOutMessage.decode bytes).map fun (message, rest) => (.boardLotOutMessage message, rest)
   else if tag = 2008 then (NegOrderToBlMessage.decode bytes).map fun (message, rest) => (.negOrderToBlMessage message, rest)
+  else if tag = 2009 then (NegOrderByCpidMessage.decode bytes).map fun (message, rest) => (.negOrderByCpidMessage message, rest)
   else if tag = 2041 then (OrderModOutMessage.decode bytes).map fun (message, rest) => (.orderModOutMessage message, rest)
   else if tag = 2042 then (OrderModRejectMessage.decode bytes).map fun (message, rest) => (.orderModRejectMessage message, rest)
   else if tag = 2071 then (OrderCancelOutMessage.decode bytes).map fun (message, rest) => (.orderCancelOutMessage message, rest)
@@ -12989,6 +14642,7 @@ def decode (tag : BitVec 16) (bytes : List UInt8) : Option (ServerMessagePayload
   else if tag = 2170 then (FreezeToControlMessage.decode bytes).map fun (message, rest) => (.freezeToControlMessage message, rest)
   else if tag = 2231 then (OrderErrorMessage.decode bytes).map fun (message, rest) => (.orderErrorMessage message, rest)
   else if tag = 9002 then (BatchOrderCancelMessage.decode bytes).map fun (message, rest) => (.batchOrderCancelMessage message, rest)
+  else if tag = 2012 then (PriceConfirmationMessage.decode bytes).map fun (message, rest) => (.priceConfirmationMessage message, rest)
   else if tag = 2101 then (SpBoardLotOutMessage.decode bytes).map fun (message, rest) => (.spBoardLotOutMessage message, rest)
   else if tag = 2103 then (TwolBoardLotOutMessage.decode bytes).map fun (message, rest) => (.twolBoardLotOutMessage message, rest)
   else if tag = 2105 then (ThrlBoardLotOutMessage.decode bytes).map fun (message, rest) => (.thrlBoardLotOutMessage message, rest)
@@ -13003,8 +14657,10 @@ def decode (tag : BitVec 16) (bytes : List UInt8) : Option (ServerMessagePayload
   else if tag = 2132 then (ThrlOrderCxlConfirmatiMessage.decode bytes).map fun (message, rest) => (.thrlOrderCxlConfirmatiMessage message, rest)
   else if tag = 2133 then (SpOrderModRejOutMessage.decode bytes).map fun (message, rest) => (.spOrderModRejOutMessage message, rest)
   else if tag = 2136 then (SpOrderModConOutMessage.decode bytes).map fun (message, rest) => (.spOrderModConOutMessage message, rest)
+  else if tag = 2154 then (SpOrderErrorMessage.decode bytes).map fun (message, rest) => (.spOrderErrorMessage message, rest)
   else if tag = 2155 then (TwolOrderErrorMessage.decode bytes).map fun (message, rest) => (.twolOrderErrorMessage message, rest)
   else if tag = 2156 then (ThrlOrderErrorMessage.decode bytes).map fun (message, rest) => (.thrlOrderErrorMessage message, rest)
+  else if tag = 9004 then (BatchSpreadCxlOutMessage.decode bytes).map fun (message, rest) => (.batchSpreadCxlOutMessage message, rest)
   else if tag = 2212 then (OnStopNotificationMessage.decode bytes).map fun (message, rest) => (.onStopNotificationMessage message, rest)
   else if tag = 2222 then (TradeConfirmationMessage.decode bytes).map fun (message, rest) => (.tradeConfirmationMessage message, rest)
   else if tag = 2282 then (TradeCancelConfirmMessage.decode bytes).map fun (message, rest) => (.tradeCancelConfirmMessage message, rest)
@@ -13015,6 +14671,7 @@ def decode (tag : BitVec 16) (bytes : List UInt8) : Option (ServerMessagePayload
   else if tag = 2287 then (TradeModifyConfirmMessage.decode bytes).map fun (message, rest) => (.tradeModifyConfirmMessage message, rest)
   else if tag = 2301 then (SignOnRequestOutMessage.decode bytes).map fun (message, rest) => (.signOnRequestOutMessage message, rest)
   else if tag = 5585 then (SignOffTraderOutMessage.decode bytes).map fun (message, rest) => (.signOffTraderOutMessage message, rest)
+  else if tag = 2321 then (SignOffRequestOutMessage.decode bytes).map fun (message, rest) => (.signOffRequestOutMessage message, rest)
   else if tag = 2302 then (ErrorResponseOutMessage.decode bytes).map fun (message, rest) => (.errorResponseOutMessage message, rest)
   else if tag = 2401 then (GrResponseMessage.decode bytes).map fun (message, rest) => (.grResponseMessage message, rest)
   else if tag = 4506 then (GiveupAppConfirmTmMessage.decode bytes).map fun (message, rest) => (.giveupAppConfirmTmMessage message, rest)
@@ -13028,6 +14685,12 @@ def decode (tag : BitVec 16) (bytes : List UInt8) : Option (ServerMessagePayload
   else if tag = 5741 then (ResetUserPasswordOutMessage.decode bytes).map fun (message, rest) => (.resetUserPasswordOutMessage message, rest)
   else if tag = 5745 then (ColUserStatusChangeOutMessage.decode bytes).map fun (message, rest) => (.colUserStatusChangeOutMessage message, rest)
   else if tag = 5772 then (SpdOrdLimitUpdateOutMessage.decode bytes).map fun (message, rest) => (.spdOrdLimitUpdateOutMessage message, rest)
+  else if tag = 5294 then (BcastContMsgMessage.decode bytes).map fun (message, rest) => (.bcastContMsgMessage message, rest)
+  else if tag = 5295 then (CtrlMsgToTraderMessage.decode bytes).map fun (message, rest) => (.ctrlMsgToTraderMessage message, rest)
+  else if tag = 5739 then (UserTrdModCxlStatusChgOutMessage.decode bytes).map fun (message, rest) => (.userTrdModCxlStatusChgOutMessage message, rest)
+  else if tag = 1685 then (CustMbaQtyInqOutMessage.decode bytes).map fun (message, rest) => (.custMbaQtyInqOutMessage message, rest)
+  else if tag = 1687 then (CustMbaValueInqOutMessage.decode bytes).map fun (message, rest) => (.custMbaValueInqOutMessage message, rest)
+  else if tag = 1689 then (CustMbaWapInqOutMessage.decode bytes).map fun (message, rest) => (.custMbaWapInqOutMessage message, rest)
   else if tag = 7011 then (HeaderRecordMessage.decode bytes).map fun (message, rest) => (.headerRecordMessage message, rest)
   else if tag = 7021 then (MessageRecordMessage.decode bytes).map fun (message, rest) => (.messageRecordMessage message, rest)
   else if tag = 7031 then (TrailerRecordMessage.decode bytes).map fun (message, rest) => (.trailerRecordMessage message, rest)
@@ -13037,7 +14700,8 @@ def decode (tag : BitVec 16) (bytes : List UInt8) : Option (ServerMessagePayload
   else if tag = 23001 then (BoxSignOnRequestOutMessage.decode bytes).map fun (message, rest) => (.boxSignOnRequestOutMessage message, rest)
   else if tag = 20322 then (BoxSignOffMessage.decode bytes).map fun (message, rest) => (.boxSignOffMessage message, rest)
   else if tag = 23008 then (SecureBoxRegistrationReMessage.decode bytes).map fun (message, rest) => (.secureBoxRegistrationReMessage message, rest)
-  else if tag = 23009 then (SecureBoxRegistrationReMessage.decode bytes).map fun (message, rest) => (.secureBoxRegistrationReMessage23009 message, rest)
+  else if tag = 23009 then (SecureBoxRegistrationResponseOutMessage.decode bytes).map fun (message, rest) => (.secureBoxRegistrationResponseOutMessage message, rest)
+  else if tag = 29024 then (BcastFailoverContMsgMessage.decode bytes).map fun (message, rest) => (.bcastFailoverContMsgMessage message, rest)
   else none
 
 @[simp] theorem decode_encode (message : ServerMessagePayload) (rest : List UInt8) :
@@ -13098,6 +14762,9 @@ theorem encodeBody_length_lt (message : ServerMessage) : (encodeBody message).le
   | negOrderToBlMessage inner =>
     simp only [ServerMessagePayload.encode, NegOrderToBlMessage.encode_length]
     omega
+  | negOrderByCpidMessage inner =>
+    simp only [ServerMessagePayload.encode, NegOrderByCpidMessage.encode_length]
+    omega
   | orderModOutMessage inner =>
     simp only [ServerMessagePayload.encode, OrderModOutMessage.encode_length]
     omega
@@ -13130,6 +14797,9 @@ theorem encodeBody_length_lt (message : ServerMessage) : (encodeBody message).le
     omega
   | batchOrderCancelMessage inner =>
     simp only [ServerMessagePayload.encode, BatchOrderCancelMessage.encode_length]
+    omega
+  | priceConfirmationMessage inner =>
+    simp only [ServerMessagePayload.encode, PriceConfirmationMessage.encode_length]
     omega
   | spBoardLotOutMessage inner =>
     simp only [ServerMessagePayload.encode, SpBoardLotOutMessage.encode_length]
@@ -13173,11 +14843,17 @@ theorem encodeBody_length_lt (message : ServerMessage) : (encodeBody message).le
   | spOrderModConOutMessage inner =>
     simp only [ServerMessagePayload.encode, SpOrderModConOutMessage.encode_length]
     omega
+  | spOrderErrorMessage inner =>
+    simp only [ServerMessagePayload.encode, SpOrderErrorMessage.encode_length]
+    omega
   | twolOrderErrorMessage inner =>
     simp only [ServerMessagePayload.encode, TwolOrderErrorMessage.encode_length]
     omega
   | thrlOrderErrorMessage inner =>
     simp only [ServerMessagePayload.encode, ThrlOrderErrorMessage.encode_length]
+    omega
+  | batchSpreadCxlOutMessage inner =>
+    simp only [ServerMessagePayload.encode, BatchSpreadCxlOutMessage.encode_length]
     omega
   | onStopNotificationMessage inner =>
     simp only [ServerMessagePayload.encode, OnStopNotificationMessage.encode_length]
@@ -13208,6 +14884,9 @@ theorem encodeBody_length_lt (message : ServerMessage) : (encodeBody message).le
     omega
   | signOffTraderOutMessage inner =>
     simp only [ServerMessagePayload.encode, SignOffTraderOutMessage.encode_length]
+    omega
+  | signOffRequestOutMessage inner =>
+    simp only [ServerMessagePayload.encode, SignOffRequestOutMessage.encode_length]
     omega
   | errorResponseOutMessage inner =>
     simp only [ServerMessagePayload.encode, ErrorResponseOutMessage.encode_length]
@@ -13248,6 +14927,24 @@ theorem encodeBody_length_lt (message : ServerMessage) : (encodeBody message).le
   | spdOrdLimitUpdateOutMessage inner =>
     simp only [ServerMessagePayload.encode, SpdOrdLimitUpdateOutMessage.encode_length]
     omega
+  | bcastContMsgMessage inner =>
+    simp only [ServerMessagePayload.encode, BcastContMsgMessage.encode_length]
+    omega
+  | ctrlMsgToTraderMessage inner =>
+    simp only [ServerMessagePayload.encode, CtrlMsgToTraderMessage.encode_length]
+    omega
+  | userTrdModCxlStatusChgOutMessage inner =>
+    simp only [ServerMessagePayload.encode, UserTrdModCxlStatusChgOutMessage.encode_length]
+    omega
+  | custMbaQtyInqOutMessage inner =>
+    simp only [ServerMessagePayload.encode, CustMbaQtyInqOutMessage.encode_length]
+    omega
+  | custMbaValueInqOutMessage inner =>
+    simp only [ServerMessagePayload.encode, CustMbaValueInqOutMessage.encode_length]
+    omega
+  | custMbaWapInqOutMessage inner =>
+    simp only [ServerMessagePayload.encode, CustMbaWapInqOutMessage.encode_length]
+    omega
   | headerRecordMessage inner =>
     simp only [ServerMessagePayload.encode, HeaderRecordMessage.encode_length]
     omega
@@ -13275,8 +14972,11 @@ theorem encodeBody_length_lt (message : ServerMessage) : (encodeBody message).le
   | secureBoxRegistrationReMessage inner =>
     simp only [ServerMessagePayload.encode, SecureBoxRegistrationReMessage.encode_length]
     omega
-  | secureBoxRegistrationReMessage23009 inner =>
-    simp only [ServerMessagePayload.encode, SecureBoxRegistrationReMessage.encode_length]
+  | secureBoxRegistrationResponseOutMessage inner =>
+    simp only [ServerMessagePayload.encode, SecureBoxRegistrationResponseOutMessage.encode_length]
+    omega
+  | bcastFailoverContMsgMessage inner =>
+    simp only [ServerMessagePayload.encode, BcastFailoverContMsgMessage.encode_length]
     omega
 
 /-- Size rule: Message Length counts the bytes after it plus 40, so it is written from the body and checked on decode; Transaction Code, Log Time, Alpha Char, Trader Id, Error Code, Header Timestamp, Time Stamp 1, Time Stamp 2 are read ahead of it -/

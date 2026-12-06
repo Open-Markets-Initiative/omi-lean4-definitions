@@ -1264,6 +1264,48 @@ def decode (bytes : List UInt8) : Option (SystemInformationRequestMessage × Lis
 
 end SystemInformationRequestMessage
 
+/-- Sign Off Request Message: 0 bytes -/
+structure SignOffRequestMessage where
+  deriving DecidableEq, Repr
+
+namespace SignOffRequestMessage
+
+def encode (_ : SignOffRequestMessage) : List UInt8 :=
+  []
+
+def decode (bytes : List UInt8) : Option (SignOffRequestMessage × List UInt8) :=
+  some (⟨⟩, bytes)
+
+@[simp] theorem encode_length (message : SignOffRequestMessage) : (encode message).length = 0 := by
+  simp [encode]
+
+@[simp] theorem decode_encode (message : SignOffRequestMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  simp [decode, encode]
+
+end SignOffRequestMessage
+
+/-- Heartbeat Message: 0 bytes -/
+structure HeartbeatMessage where
+  deriving DecidableEq, Repr
+
+namespace HeartbeatMessage
+
+def encode (_ : HeartbeatMessage) : List UInt8 :=
+  []
+
+def decode (bytes : List UInt8) : Option (HeartbeatMessage × List UInt8) :=
+  some (⟨⟩, bytes)
+
+@[simp] theorem encode_length (message : HeartbeatMessage) : (encode message).length = 0 := by
+  simp [encode]
+
+@[simp] theorem decode_encode (message : HeartbeatMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  simp [decode, encode]
+
+end HeartbeatMessage
+
 /-- Any Client Message Payload, selected by Transaction Code -/
 inductive ClientMessagePayload where
   | branchOrderValueLimitUpdateInMessage (message : BranchOrderValueLimitUpdateInMessage) -- 5716
@@ -1289,6 +1331,8 @@ inductive ClientMessagePayload where
   | userUnlockRequestMessage (message : UserUnlockRequestMessage) -- 5424
   | userOrderValueLimitUpdateInMessage (message : UserOrderValueLimitUpdateInMessage) -- 5719
   | systemInformationRequestMessage (message : SystemInformationRequestMessage) -- 1600
+  | signOffRequestMessage (message : SignOffRequestMessage) -- 2320
+  | heartbeatMessage (message : HeartbeatMessage) -- 23506
   deriving DecidableEq, Repr
 
 namespace ClientMessagePayload
@@ -1318,6 +1362,8 @@ def tag : ClientMessagePayload → BitVec 16
   | .userUnlockRequestMessage _ => 5424
   | .userOrderValueLimitUpdateInMessage _ => 5719
   | .systemInformationRequestMessage _ => 1600
+  | .signOffRequestMessage _ => 2320
+  | .heartbeatMessage _ => 23506
 
 def encode : ClientMessagePayload → List UInt8
   | .branchOrderValueLimitUpdateInMessage message => BranchOrderValueLimitUpdateInMessage.encode message
@@ -1343,6 +1389,8 @@ def encode : ClientMessagePayload → List UInt8
   | .userUnlockRequestMessage message => UserUnlockRequestMessage.encode message
   | .userOrderValueLimitUpdateInMessage message => UserOrderValueLimitUpdateInMessage.encode message
   | .systemInformationRequestMessage message => SystemInformationRequestMessage.encode message
+  | .signOffRequestMessage message => SignOffRequestMessage.encode message
+  | .heartbeatMessage message => HeartbeatMessage.encode message
 
 /-- The most bytes any message's encoding can take -/
 theorem encode_length_le (message : ClientMessagePayload) : (encode message).length ≤ 250 := by
@@ -1416,6 +1464,12 @@ theorem encode_length_le (message : ClientMessagePayload) : (encode message).len
   | systemInformationRequestMessage inner =>
     simp only [encode, SystemInformationRequestMessage.encode_length]
     omega
+  | signOffRequestMessage inner =>
+    simp only [encode, SignOffRequestMessage.encode_length]
+    omega
+  | heartbeatMessage inner =>
+    simp only [encode, HeartbeatMessage.encode_length]
+    omega
 
 def decode (tag : BitVec 16) (bytes : List UInt8) : Option (ClientMessagePayload × List UInt8) :=
   if tag = 5716 then (BranchOrderValueLimitUpdateInMessage.decode bytes).map fun (message, rest) => (.branchOrderValueLimitUpdateInMessage message, rest)
@@ -1441,6 +1495,8 @@ def decode (tag : BitVec 16) (bytes : List UInt8) : Option (ClientMessagePayload
   else if tag = 5424 then (UserUnlockRequestMessage.decode bytes).map fun (message, rest) => (.userUnlockRequestMessage message, rest)
   else if tag = 5719 then (UserOrderValueLimitUpdateInMessage.decode bytes).map fun (message, rest) => (.userOrderValueLimitUpdateInMessage message, rest)
   else if tag = 1600 then (SystemInformationRequestMessage.decode bytes).map fun (message, rest) => (.systemInformationRequestMessage message, rest)
+  else if tag = 2320 then (SignOffRequestMessage.decode bytes).map fun (message, rest) => (.signOffRequestMessage message, rest)
+  else if tag = 23506 then (HeartbeatMessage.decode bytes).map fun (message, rest) => (.heartbeatMessage message, rest)
   else none
 
 @[simp] theorem decode_encode (message : ClientMessagePayload) (rest : List UInt8) :
@@ -1548,6 +1604,12 @@ theorem encodeBody_length_lt (message : ClientMessage) : (encodeBody message).le
     omega
   | systemInformationRequestMessage inner =>
     simp only [ClientMessagePayload.encode, SystemInformationRequestMessage.encode_length]
+    omega
+  | signOffRequestMessage inner =>
+    simp only [ClientMessagePayload.encode, SignOffRequestMessage.encode_length]
+    omega
+  | heartbeatMessage inner =>
+    simp only [ClientMessagePayload.encode, HeartbeatMessage.encode_length]
     omega
 
 /-- Size rule: Message Length counts the bytes after it plus 40, so it is written from the body and checked on decode; Transaction Code, Log Time, Alpha Char, Trader Id, Error Code, Header Timestamp, Time Stamp 1, Time Stamp 2 are read ahead of it -/

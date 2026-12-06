@@ -4849,11 +4849,14 @@ inductive ServerMessagePayload where
   | orderModificationConfirmationMessage (message : OrderModificationConfirmationMessage) -- 2074
   | orderModificationConfirmationMessage2085 (message : OrderModificationConfirmationMessage) -- 2085
   | orderResponseMessage (message : OrderResponseMessage) -- 2001
+  | orderResponseMessage2008 (message : OrderResponseMessage) -- 2008
+  | orderResponseMessage2009 (message : OrderResponseMessage) -- 2009
   | orderResponseMessage2012 (message : OrderResponseMessage) -- 2012
   | orderResponseMessage2041 (message : OrderResponseMessage) -- 2041
   | orderResponseMessage2042 (message : OrderResponseMessage) -- 2042
   | orderResponseMessage2071 (message : OrderResponseMessage) -- 2071
   | orderResponseMessage2072 (message : OrderResponseMessage) -- 2072
+  | orderResponseMessage2076 (message : OrderResponseMessage) -- 2076
   | orderResponseMessage2087 (message : OrderResponseMessage) -- 2087
   | orderResponseMessage2088 (message : OrderResponseMessage) -- 2088
   | orderResponseMessage2089 (message : OrderResponseMessage) -- 2089
@@ -4944,11 +4947,14 @@ def tag : ServerMessagePayload → BitVec 16
   | .orderModificationConfirmationMessage _ => 2074
   | .orderModificationConfirmationMessage2085 _ => 2085
   | .orderResponseMessage _ => 2001
+  | .orderResponseMessage2008 _ => 2008
+  | .orderResponseMessage2009 _ => 2009
   | .orderResponseMessage2012 _ => 2012
   | .orderResponseMessage2041 _ => 2041
   | .orderResponseMessage2042 _ => 2042
   | .orderResponseMessage2071 _ => 2071
   | .orderResponseMessage2072 _ => 2072
+  | .orderResponseMessage2076 _ => 2076
   | .orderResponseMessage2087 _ => 2087
   | .orderResponseMessage2088 _ => 2088
   | .orderResponseMessage2089 _ => 2089
@@ -5035,11 +5041,14 @@ def encode : ServerMessagePayload → List UInt8
   | .orderModificationConfirmationMessage message => OrderModificationConfirmationMessage.encode message
   | .orderModificationConfirmationMessage2085 message => OrderModificationConfirmationMessage.encode message
   | .orderResponseMessage message => OrderResponseMessage.encode message
+  | .orderResponseMessage2008 message => OrderResponseMessage.encode message
+  | .orderResponseMessage2009 message => OrderResponseMessage.encode message
   | .orderResponseMessage2012 message => OrderResponseMessage.encode message
   | .orderResponseMessage2041 message => OrderResponseMessage.encode message
   | .orderResponseMessage2042 message => OrderResponseMessage.encode message
   | .orderResponseMessage2071 message => OrderResponseMessage.encode message
   | .orderResponseMessage2072 message => OrderResponseMessage.encode message
+  | .orderResponseMessage2076 message => OrderResponseMessage.encode message
   | .orderResponseMessage2087 message => OrderResponseMessage.encode message
   | .orderResponseMessage2088 message => OrderResponseMessage.encode message
   | .orderResponseMessage2089 message => OrderResponseMessage.encode message
@@ -5127,11 +5136,14 @@ def decode (tag : BitVec 16) (bytes : List UInt8) : Option ServerMessagePayload 
   else if tag = 2074 then (OrderModificationConfirmationMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.orderModificationConfirmationMessage message) else none
   else if tag = 2085 then (OrderModificationConfirmationMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.orderModificationConfirmationMessage2085 message) else none
   else if tag = 2001 then (OrderResponseMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.orderResponseMessage message) else none
+  else if tag = 2008 then (OrderResponseMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.orderResponseMessage2008 message) else none
+  else if tag = 2009 then (OrderResponseMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.orderResponseMessage2009 message) else none
   else if tag = 2012 then (OrderResponseMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.orderResponseMessage2012 message) else none
   else if tag = 2041 then (OrderResponseMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.orderResponseMessage2041 message) else none
   else if tag = 2042 then (OrderResponseMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.orderResponseMessage2042 message) else none
   else if tag = 2071 then (OrderResponseMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.orderResponseMessage2071 message) else none
   else if tag = 2072 then (OrderResponseMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.orderResponseMessage2072 message) else none
+  else if tag = 2076 then (OrderResponseMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.orderResponseMessage2076 message) else none
   else if tag = 2087 then (OrderResponseMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.orderResponseMessage2087 message) else none
   else if tag = 2088 then (OrderResponseMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.orderResponseMessage2088 message) else none
   else if tag = 2089 then (OrderResponseMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.orderResponseMessage2089 message) else none
@@ -5221,11 +5233,14 @@ theorem decode_encode (message : ServerMessagePayload) :
   | orderModificationConfirmationMessage message => simp [decode, encode, tag, OrderModificationConfirmationMessage.decode_encode_nil]
   | orderModificationConfirmationMessage2085 message => simp [decode, encode, tag, OrderModificationConfirmationMessage.decode_encode_nil]
   | orderResponseMessage message => simp [decode, encode, tag, OrderResponseMessage.decode_encode_nil]
+  | orderResponseMessage2008 message => simp [decode, encode, tag, OrderResponseMessage.decode_encode_nil]
+  | orderResponseMessage2009 message => simp [decode, encode, tag, OrderResponseMessage.decode_encode_nil]
   | orderResponseMessage2012 message => simp [decode, encode, tag, OrderResponseMessage.decode_encode_nil]
   | orderResponseMessage2041 message => simp [decode, encode, tag, OrderResponseMessage.decode_encode_nil]
   | orderResponseMessage2042 message => simp [decode, encode, tag, OrderResponseMessage.decode_encode_nil]
   | orderResponseMessage2071 message => simp [decode, encode, tag, OrderResponseMessage.decode_encode_nil]
   | orderResponseMessage2072 message => simp [decode, encode, tag, OrderResponseMessage.decode_encode_nil]
+  | orderResponseMessage2076 message => simp [decode, encode, tag, OrderResponseMessage.decode_encode_nil]
   | orderResponseMessage2087 message => simp [decode, encode, tag, OrderResponseMessage.decode_encode_nil]
   | orderResponseMessage2088 message => simp [decode, encode, tag, OrderResponseMessage.decode_encode_nil]
   | orderResponseMessage2089 message => simp [decode, encode, tag, OrderResponseMessage.decode_encode_nil]

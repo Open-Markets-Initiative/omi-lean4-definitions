@@ -53,6 +53,9 @@ constructor of its own over the one record, so the code read is the code written
 
 Note: Local Database Data is not framed: its length Message Length is not an integer it reads
 
+Note: Report Statistics Body is selected by more than one code: each is a constructor of its own
+over the one record, so the code read is the code written back
+
 Note: Server Message's body has no bound its 2 byte Message Length must fit, so every message
 carries the proof its own encoding fits: the record is its body with that proof, checked as the
 frame is read
@@ -2920,6 +2923,586 @@ theorem decode_encode (message : UpdateLocalDatabaseDataMessage) : decode (encod
 
 end UpdateLocalDatabaseDataMessage
 
+/-- Contingency Broadcast Message: 204 bytes -/
+structure ContingencyBroadcastMessage where
+  streamNumber : BitVec 16
+  outageStatus : BitVec 16
+  reserved200 : Alpha 200
+  deriving DecidableEq, Repr
+
+namespace ContingencyBroadcastMessage
+
+def encode (message : ContingencyBroadcastMessage) : List UInt8 :=
+  encodeUInt 2 message.streamNumber
+    ++ (encodeUInt 2 message.outageStatus
+    ++ (Alpha.encode message.reserved200))
+
+def decode (bytes : List UInt8) : Option (ContingencyBroadcastMessage × List UInt8) := do
+  let (streamNumber, bytes) ← decodeUInt 2 bytes
+  let (outageStatus, bytes) ← decodeUInt 2 bytes
+  let (reserved200, bytes) ← Alpha.decode 200 bytes
+  pure ({ streamNumber, outageStatus, reserved200 }, bytes)
+
+@[simp] theorem encode_length (message : ContingencyBroadcastMessage) : (encode message).length = 204 := by
+  unfold encode
+  simp only [List.length_append, encodeUInt_length, Alpha.encode_length]
+
+theorem encode_length_pos (message : ContingencyBroadcastMessage) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : ContingencyBroadcastMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [Alpha.decode_encode, some_bind]
+  rfl
+
+/-- Decoded as the whole of a frame: nothing follows -/
+theorem decode_encode_nil (message : ContingencyBroadcastMessage) : decode (encode message) = some (message, []) :=
+  List.append_nil (encode message) ▸ decode_encode message []
+
+end ContingencyBroadcastMessage
+
+/-- Report Header Body: 64 bytes -/
+structure ReportHeaderBody where
+  reportDate : BitVec 32
+  userType : BitVec 16
+  brokerId : Alpha 5
+  brokerNameChar25 : Alpha 25
+  traderNumber : BitVec 16
+  traderName : Alpha 26
+  deriving DecidableEq, Repr
+
+namespace ReportHeaderBody
+
+def encode (message : ReportHeaderBody) : List UInt8 :=
+  encodeUInt 4 message.reportDate
+    ++ (encodeUInt 2 message.userType
+    ++ (Alpha.encode message.brokerId
+    ++ (Alpha.encode message.brokerNameChar25
+    ++ (encodeUInt 2 message.traderNumber
+    ++ (Alpha.encode message.traderName)))))
+
+def decode (bytes : List UInt8) : Option (ReportHeaderBody × List UInt8) := do
+  let (reportDate, bytes) ← decodeUInt 4 bytes
+  let (userType, bytes) ← decodeUInt 2 bytes
+  let (brokerId, bytes) ← Alpha.decode 5 bytes
+  let (brokerNameChar25, bytes) ← Alpha.decode 25 bytes
+  let (traderNumber, bytes) ← decodeUInt 2 bytes
+  let (traderName, bytes) ← Alpha.decode 26 bytes
+  pure ({ reportDate, userType, brokerId, brokerNameChar25, traderNumber, traderName }, bytes)
+
+@[simp] theorem encode_length (message : ReportHeaderBody) : (encode message).length = 64 := by
+  unfold encode
+  simp only [List.length_append, encodeUInt_length, Alpha.encode_length]
+
+theorem encode_length_pos (message : ReportHeaderBody) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : ReportHeaderBody) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [Alpha.decode_encode, some_bind]
+  rfl
+
+end ReportHeaderBody
+
+/-- Market Statistics Data: 62 bytes -/
+structure MarketStatisticsData where
+  secInfo : SecInfo
+  marketType : BitVec 16
+  openPrice : BitVec 32
+  highPrice : BitVec 32
+  lowPrice : BitVec 32
+  closingPrice : BitVec 32
+  totalQuantityTraded : BitVec 64
+  totalValueTraded : Alpha 8
+  previousClosePrice : BitVec 32
+  fiftyTwoWeekHigh : BitVec 32
+  fiftyTwoWeekLow : BitVec 32
+  corporateActionIndicator : Alpha 4
+  deriving DecidableEq, Repr
+
+namespace MarketStatisticsData
+
+def encode (message : MarketStatisticsData) : List UInt8 :=
+  SecInfo.encode message.secInfo
+    ++ (encodeUInt 2 message.marketType
+    ++ (encodeUInt 4 message.openPrice
+    ++ (encodeUInt 4 message.highPrice
+    ++ (encodeUInt 4 message.lowPrice
+    ++ (encodeUInt 4 message.closingPrice
+    ++ (encodeUInt 8 message.totalQuantityTraded
+    ++ (Alpha.encode message.totalValueTraded
+    ++ (encodeUInt 4 message.previousClosePrice
+    ++ (encodeUInt 4 message.fiftyTwoWeekHigh
+    ++ (encodeUInt 4 message.fiftyTwoWeekLow
+    ++ (Alpha.encode message.corporateActionIndicator)))))))))))
+
+def decode (bytes : List UInt8) : Option (MarketStatisticsData × List UInt8) := do
+  let (secInfo, bytes) ← SecInfo.decode bytes
+  let (marketType, bytes) ← decodeUInt 2 bytes
+  let (openPrice, bytes) ← decodeUInt 4 bytes
+  let (highPrice, bytes) ← decodeUInt 4 bytes
+  let (lowPrice, bytes) ← decodeUInt 4 bytes
+  let (closingPrice, bytes) ← decodeUInt 4 bytes
+  let (totalQuantityTraded, bytes) ← decodeUInt 8 bytes
+  let (totalValueTraded, bytes) ← Alpha.decode 8 bytes
+  let (previousClosePrice, bytes) ← decodeUInt 4 bytes
+  let (fiftyTwoWeekHigh, bytes) ← decodeUInt 4 bytes
+  let (fiftyTwoWeekLow, bytes) ← decodeUInt 4 bytes
+  let (corporateActionIndicator, bytes) ← Alpha.decode 4 bytes
+  pure ({ secInfo, marketType, openPrice, highPrice, lowPrice, closingPrice, totalQuantityTraded, totalValueTraded, previousClosePrice, fiftyTwoWeekHigh, fiftyTwoWeekLow, corporateActionIndicator }, bytes)
+
+@[simp] theorem encode_length (message : MarketStatisticsData) : (encode message).length = 62 := by
+  unfold encode
+  simp only [List.length_append, SecInfo.encode_length, encodeUInt_length, Alpha.encode_length]
+
+theorem encode_length_pos (message : MarketStatisticsData) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : MarketStatisticsData) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, SecInfo.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [Alpha.decode_encode, some_bind]
+  rfl
+
+end MarketStatisticsData
+
+/-- Report Statistics Body: 437 bytes -/
+structure ReportStatisticsBody where
+  reserved1 : Alpha 1
+  numberOfRecords : BitVec 16
+  marketStatisticsData : Exact 7 MarketStatisticsData
+  deriving DecidableEq, Repr
+
+namespace ReportStatisticsBody
+
+def encode (message : ReportStatisticsBody) : List UInt8 :=
+  Alpha.encode message.reserved1
+    ++ (encodeUInt 2 message.numberOfRecords
+    ++ (encodeMany MarketStatisticsData.encode message.marketStatisticsData.val))
+
+def decode (bytes : List UInt8) : Option (ReportStatisticsBody × List UInt8) := do
+  let (reserved1, bytes) ← Alpha.decode 1 bytes
+  let (numberOfRecords, bytes) ← decodeUInt 2 bytes
+  let (marketStatisticsData_, bytes) ← decodeMany MarketStatisticsData.decode 7 bytes
+  if fits_marketStatisticsData : marketStatisticsData_.length = 7 then
+    pure ({ reserved1, numberOfRecords, marketStatisticsData := ⟨marketStatisticsData_, fits_marketStatisticsData⟩ }, bytes)
+  else none
+
+@[simp] theorem encode_length (message : ReportStatisticsBody) : (encode message).length = 437 := by
+  unfold encode
+  simp only [List.length_append, Alpha.encode_length, encodeUInt_length, encodeMany_length_const MarketStatisticsData.encode 62 MarketStatisticsData.encode_length, message.marketStatisticsData.length_eq]
+
+theorem encode_length_pos (message : ReportStatisticsBody) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : ReportStatisticsBody) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [decodeMany_exact 7 MarketStatisticsData.encode MarketStatisticsData.decode MarketStatisticsData.decode_encode, some_bind]
+  dsimp only
+  rw [dite_eq_left message.marketStatisticsData.length_eq]
+  rfl
+
+end ReportStatisticsBody
+
+/-- Report Trailer Body: 5 bytes -/
+structure ReportTrailerBody where
+  numberOfRecordsLong4 : BitVec 32
+  reserved1 : Alpha 1
+  deriving DecidableEq, Repr
+
+namespace ReportTrailerBody
+
+def encode (message : ReportTrailerBody) : List UInt8 :=
+  encodeUInt 4 message.numberOfRecordsLong4
+    ++ (Alpha.encode message.reserved1)
+
+def decode (bytes : List UInt8) : Option (ReportTrailerBody × List UInt8) := do
+  let (numberOfRecordsLong4, bytes) ← decodeUInt 4 bytes
+  let (reserved1, bytes) ← Alpha.decode 1 bytes
+  pure ({ numberOfRecordsLong4, reserved1 }, bytes)
+
+@[simp] theorem encode_length (message : ReportTrailerBody) : (encode message).length = 5 := by
+  unfold encode
+  simp only [List.length_append, encodeUInt_length, Alpha.encode_length]
+
+theorem encode_length_pos (message : ReportTrailerBody) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : ReportTrailerBody) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [Alpha.decode_encode, some_bind]
+  rfl
+
+end ReportTrailerBody
+
+/-- Any Report Body, selected by Message Type -/
+inductive ReportBody where
+  | reportHeaderBody (message : ReportHeaderBody) -- "H" 0x48
+  | reportStatisticsBody (message : ReportStatisticsBody) -- "R" 0x52
+  | reportStatisticsBody68 (message : ReportStatisticsBody) -- "D" 0x44
+  | reportTrailerBody (message : ReportTrailerBody) -- "T" 0x54
+  deriving DecidableEq, Repr
+
+namespace ReportBody
+
+/-- The Message Type each message is sent under -/
+def tag : ReportBody → BitVec 8
+  | .reportHeaderBody _ => 72
+  | .reportStatisticsBody _ => 82
+  | .reportStatisticsBody68 _ => 68
+  | .reportTrailerBody _ => 84
+
+def encode : ReportBody → List UInt8
+  | .reportHeaderBody message => ReportHeaderBody.encode message
+  | .reportStatisticsBody message => ReportStatisticsBody.encode message
+  | .reportStatisticsBody68 message => ReportStatisticsBody.encode message
+  | .reportTrailerBody message => ReportTrailerBody.encode message
+
+/-- The most bytes any message's encoding can take -/
+theorem encode_length_le (message : ReportBody) : (encode message).length ≤ 437 := by
+  cases message with
+  | reportHeaderBody inner =>
+    simp only [encode, ReportHeaderBody.encode_length]
+    omega
+  | reportStatisticsBody inner =>
+    simp only [encode, ReportStatisticsBody.encode_length]
+    omega
+  | reportStatisticsBody68 inner =>
+    simp only [encode, ReportStatisticsBody.encode_length]
+    omega
+  | reportTrailerBody inner =>
+    simp only [encode, ReportTrailerBody.encode_length]
+    omega
+
+def decode (tag : BitVec 8) (bytes : List UInt8) : Option (ReportBody × List UInt8) :=
+  if tag = 72 then (ReportHeaderBody.decode bytes).map fun (message, rest) => (.reportHeaderBody message, rest)
+  else if tag = 82 then (ReportStatisticsBody.decode bytes).map fun (message, rest) => (.reportStatisticsBody message, rest)
+  else if tag = 68 then (ReportStatisticsBody.decode bytes).map fun (message, rest) => (.reportStatisticsBody68 message, rest)
+  else if tag = 84 then (ReportTrailerBody.decode bytes).map fun (message, rest) => (.reportTrailerBody message, rest)
+  else none
+
+@[simp] theorem decode_encode (message : ReportBody) (rest : List UInt8) :
+    decode (tag message) (encode message ++ rest) = some (message, rest) := by
+  cases message <;> simp [decode, encode, tag]
+
+end ReportBody
+
+/-- Market Statistics Report Message -/
+structure MarketStatisticsReportMessage where
+  reportBody : ReportBody
+  deriving DecidableEq, Repr
+
+namespace MarketStatisticsReportMessage
+
+def encode (message : MarketStatisticsReportMessage) : List UInt8 :=
+  encodeUInt 1 (ReportBody.tag message.reportBody)
+    ++ (ReportBody.encode message.reportBody)
+
+def decode (bytes : List UInt8) : Option (MarketStatisticsReportMessage × List UInt8) := do
+  let (messageType, bytes) ← decodeUInt 1 bytes
+  let (reportBody, bytes) ← ReportBody.decode messageType bytes
+  pure ({ reportBody }, bytes)
+
+theorem encode_length_pos (message : MarketStatisticsReportMessage) : (encode message).length > 0 := by
+  unfold encode
+  simp only [encodeUInt_length, List.length_append]
+  omega
+
+/-- The most bytes an encoding can take -/
+theorem encode_length_le (message : MarketStatisticsReportMessage) : (encode message).length ≤ 438 := by
+  unfold encode
+  cases message.reportBody with
+  | reportHeaderBody inner =>
+    simp only [ReportBody.encode, List.length_append, encodeUInt_length, ReportHeaderBody.encode_length]
+    omega
+  | reportStatisticsBody inner =>
+    simp only [ReportBody.encode, List.length_append, encodeUInt_length, ReportStatisticsBody.encode_length]
+    omega
+  | reportStatisticsBody68 inner =>
+    simp only [ReportBody.encode, List.length_append, encodeUInt_length, ReportStatisticsBody.encode_length]
+    omega
+  | reportTrailerBody inner =>
+    simp only [ReportBody.encode, List.length_append, encodeUInt_length, ReportTrailerBody.encode_length]
+    omega
+
+@[simp] theorem decode_encode (message : MarketStatisticsReportMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [ReportBody.decode_encode, some_bind]
+  rfl
+
+/-- Decoded as the whole of a frame: nothing follows -/
+theorem decode_encode_nil (message : MarketStatisticsReportMessage) : decode (encode message) = some (message, []) :=
+  List.append_nil (encode message) ▸ decode_encode message []
+
+end MarketStatisticsReportMessage
+
+/-- Mkt Index: 60 bytes -/
+structure MktIndex where
+  indName : Alpha 24
+  mktIndexPrevClose : BitVec 32
+  mktIndexOpening : BitVec 32
+  mktIndexHigh : BitVec 32
+  mktIndexLow : BitVec 32
+  mktIndexClosing : BitVec 32
+  mktIndexPercent : BitVec 32
+  mktIndexYrHi : BitVec 32
+  mktIndexYrLo : BitVec 32
+  mktIndexStart : BitVec 32
+  deriving DecidableEq, Repr
+
+namespace MktIndex
+
+def encode (message : MktIndex) : List UInt8 :=
+  Alpha.encode message.indName
+    ++ (encodeUInt 4 message.mktIndexPrevClose
+    ++ (encodeUInt 4 message.mktIndexOpening
+    ++ (encodeUInt 4 message.mktIndexHigh
+    ++ (encodeUInt 4 message.mktIndexLow
+    ++ (encodeUInt 4 message.mktIndexClosing
+    ++ (encodeUInt 4 message.mktIndexPercent
+    ++ (encodeUInt 4 message.mktIndexYrHi
+    ++ (encodeUInt 4 message.mktIndexYrLo
+    ++ (encodeUInt 4 message.mktIndexStart)))))))))
+
+def decode (bytes : List UInt8) : Option (MktIndex × List UInt8) := do
+  let (indName, bytes) ← Alpha.decode 24 bytes
+  let (mktIndexPrevClose, bytes) ← decodeUInt 4 bytes
+  let (mktIndexOpening, bytes) ← decodeUInt 4 bytes
+  let (mktIndexHigh, bytes) ← decodeUInt 4 bytes
+  let (mktIndexLow, bytes) ← decodeUInt 4 bytes
+  let (mktIndexClosing, bytes) ← decodeUInt 4 bytes
+  let (mktIndexPercent, bytes) ← decodeUInt 4 bytes
+  let (mktIndexYrHi, bytes) ← decodeUInt 4 bytes
+  let (mktIndexYrLo, bytes) ← decodeUInt 4 bytes
+  let (mktIndexStart, bytes) ← decodeUInt 4 bytes
+  pure ({ indName, mktIndexPrevClose, mktIndexOpening, mktIndexHigh, mktIndexLow, mktIndexClosing, mktIndexPercent, mktIndexYrHi, mktIndexYrLo, mktIndexStart }, bytes)
+
+@[simp] theorem encode_length (message : MktIndex) : (encode message).length = 60 := by
+  unfold encode
+  simp only [List.length_append, Alpha.encode_length, encodeUInt_length]
+
+theorem encode_length_pos (message : MktIndex) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : MktIndex) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [decodeUInt_encodeUInt, some_bind]
+  rfl
+
+end MktIndex
+
+/-- Market Index Body: 423 bytes -/
+structure MarketIndexBody where
+  reserved1 : Alpha 1
+  noOfIndexRecs : BitVec 16
+  mktIndex : Exact 7 MktIndex
+  deriving DecidableEq, Repr
+
+namespace MarketIndexBody
+
+def encode (message : MarketIndexBody) : List UInt8 :=
+  Alpha.encode message.reserved1
+    ++ (encodeUInt 2 message.noOfIndexRecs
+    ++ (encodeMany MktIndex.encode message.mktIndex.val))
+
+def decode (bytes : List UInt8) : Option (MarketIndexBody × List UInt8) := do
+  let (reserved1, bytes) ← Alpha.decode 1 bytes
+  let (noOfIndexRecs, bytes) ← decodeUInt 2 bytes
+  let (mktIndex_, bytes) ← decodeMany MktIndex.decode 7 bytes
+  if fits_mktIndex : mktIndex_.length = 7 then
+    pure ({ reserved1, noOfIndexRecs, mktIndex := ⟨mktIndex_, fits_mktIndex⟩ }, bytes)
+  else none
+
+@[simp] theorem encode_length (message : MarketIndexBody) : (encode message).length = 423 := by
+  unfold encode
+  simp only [List.length_append, Alpha.encode_length, encodeUInt_length, encodeMany_length_const MktIndex.encode 60 MktIndex.encode_length, message.mktIndex.length_eq]
+
+theorem encode_length_pos (message : MarketIndexBody) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : MarketIndexBody) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [decodeMany_exact 7 MktIndex.encode MktIndex.decode MktIndex.decode_encode, some_bind]
+  dsimp only
+  rw [dite_eq_left message.mktIndex.length_eq]
+  rfl
+
+end MarketIndexBody
+
+/-- Any Index Report Body, selected by Msg Type -/
+inductive IndexReportBody where
+  | reportHeaderBody (message : ReportHeaderBody) -- "H" 0x48
+  | marketIndexBody (message : MarketIndexBody) -- "R" 0x52
+  | reportTrailerBody (message : ReportTrailerBody) -- "T" 0x54
+  deriving DecidableEq, Repr
+
+namespace IndexReportBody
+
+/-- The Msg Type each message is sent under -/
+def tag : IndexReportBody → BitVec 8
+  | .reportHeaderBody _ => 72
+  | .marketIndexBody _ => 82
+  | .reportTrailerBody _ => 84
+
+def encode : IndexReportBody → List UInt8
+  | .reportHeaderBody message => ReportHeaderBody.encode message
+  | .marketIndexBody message => MarketIndexBody.encode message
+  | .reportTrailerBody message => ReportTrailerBody.encode message
+
+/-- The most bytes any message's encoding can take -/
+theorem encode_length_le (message : IndexReportBody) : (encode message).length ≤ 423 := by
+  cases message with
+  | reportHeaderBody inner =>
+    simp only [encode, ReportHeaderBody.encode_length]
+    omega
+  | marketIndexBody inner =>
+    simp only [encode, MarketIndexBody.encode_length]
+    omega
+  | reportTrailerBody inner =>
+    simp only [encode, ReportTrailerBody.encode_length]
+    omega
+
+def decode (tag : BitVec 8) (bytes : List UInt8) : Option (IndexReportBody × List UInt8) :=
+  if tag = 72 then (ReportHeaderBody.decode bytes).map fun (message, rest) => (.reportHeaderBody message, rest)
+  else if tag = 82 then (MarketIndexBody.decode bytes).map fun (message, rest) => (.marketIndexBody message, rest)
+  else if tag = 84 then (ReportTrailerBody.decode bytes).map fun (message, rest) => (.reportTrailerBody message, rest)
+  else none
+
+@[simp] theorem decode_encode (message : IndexReportBody) (rest : List UInt8) :
+    decode (tag message) (encode message ++ rest) = some (message, rest) := by
+  cases message <;> simp [decode, encode, tag]
+
+end IndexReportBody
+
+/-- Market Index Report Message -/
+structure MarketIndexReportMessage where
+  indexReportBody : IndexReportBody
+  deriving DecidableEq, Repr
+
+namespace MarketIndexReportMessage
+
+def encode (message : MarketIndexReportMessage) : List UInt8 :=
+  encodeUInt 1 (IndexReportBody.tag message.indexReportBody)
+    ++ (IndexReportBody.encode message.indexReportBody)
+
+def decode (bytes : List UInt8) : Option (MarketIndexReportMessage × List UInt8) := do
+  let (msgType, bytes) ← decodeUInt 1 bytes
+  let (indexReportBody, bytes) ← IndexReportBody.decode msgType bytes
+  pure ({ indexReportBody }, bytes)
+
+theorem encode_length_pos (message : MarketIndexReportMessage) : (encode message).length > 0 := by
+  unfold encode
+  simp only [encodeUInt_length, List.length_append]
+  omega
+
+/-- The most bytes an encoding can take -/
+theorem encode_length_le (message : MarketIndexReportMessage) : (encode message).length ≤ 424 := by
+  unfold encode
+  cases message.indexReportBody with
+  | reportHeaderBody inner =>
+    simp only [IndexReportBody.encode, List.length_append, encodeUInt_length, ReportHeaderBody.encode_length]
+    omega
+  | marketIndexBody inner =>
+    simp only [IndexReportBody.encode, List.length_append, encodeUInt_length, MarketIndexBody.encode_length]
+    omega
+  | reportTrailerBody inner =>
+    simp only [IndexReportBody.encode, List.length_append, encodeUInt_length, ReportTrailerBody.encode_length]
+    omega
+
+@[simp] theorem decode_encode (message : MarketIndexReportMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [IndexReportBody.decode_encode, some_bind]
+  rfl
+
+/-- Decoded as the whole of a frame: nothing follows -/
+theorem decode_encode_nil (message : MarketIndexReportMessage) : decode (encode message) = some (message, []) :=
+  List.append_nil (encode message) ▸ decode_encode message []
+
+end MarketIndexReportMessage
+
 /-- Any Server Message Payload, selected by Transaction Code -/
 inductive ServerMessagePayload where
   | auctionInquiryResponseMessage (message : AuctionInquiryResponseMessage) -- 18017
@@ -2970,6 +3553,9 @@ inductive ServerMessagePayload where
   | trailerRecordMessage (message : TrailerRecordMessage) -- 7031
   | secureBoxRegistrationResponseMessage (message : SecureBoxRegistrationResponseMessage) -- 23009
   | updateLocalDatabaseDataMessage (message : UpdateLocalDatabaseDataMessage) -- 7304
+  | contingencyBroadcastMessage (message : ContingencyBroadcastMessage) -- 5294
+  | marketStatisticsReportMessage (message : MarketStatisticsReportMessage) -- 18201
+  | marketIndexReportMessage (message : MarketIndexReportMessage) -- 1836
   deriving DecidableEq, Repr
 
 namespace ServerMessagePayload
@@ -3024,6 +3610,9 @@ def tag : ServerMessagePayload → BitVec 16
   | .trailerRecordMessage _ => 7031
   | .secureBoxRegistrationResponseMessage _ => 23009
   | .updateLocalDatabaseDataMessage _ => 7304
+  | .contingencyBroadcastMessage _ => 5294
+  | .marketStatisticsReportMessage _ => 18201
+  | .marketIndexReportMessage _ => 1836
 
 def encode : ServerMessagePayload → List UInt8
   | .auctionInquiryResponseMessage message => AuctionInquiryResponseMessage.encode message
@@ -3074,6 +3663,9 @@ def encode : ServerMessagePayload → List UInt8
   | .trailerRecordMessage message => TrailerRecordMessage.encode message
   | .secureBoxRegistrationResponseMessage message => SecureBoxRegistrationResponseMessage.encode message
   | .updateLocalDatabaseDataMessage message => UpdateLocalDatabaseDataMessage.encode message
+  | .contingencyBroadcastMessage message => ContingencyBroadcastMessage.encode message
+  | .marketStatisticsReportMessage message => MarketStatisticsReportMessage.encode message
+  | .marketIndexReportMessage message => MarketIndexReportMessage.encode message
 
 /-- Decoded from the whole of the frame: a message that reads to its end takes it all, any other must leave nothing -/
 def decode (tag : BitVec 16) (bytes : List UInt8) : Option ServerMessagePayload :=
@@ -3125,6 +3717,9 @@ def decode (tag : BitVec 16) (bytes : List UInt8) : Option ServerMessagePayload 
   else if tag = 7031 then (TrailerRecordMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.trailerRecordMessage message) else none
   else if tag = 23009 then (SecureBoxRegistrationResponseMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.secureBoxRegistrationResponseMessage message) else none
   else if tag = 7304 then (UpdateLocalDatabaseDataMessage.decode bytes).map fun message => .updateLocalDatabaseDataMessage message
+  else if tag = 5294 then (ContingencyBroadcastMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.contingencyBroadcastMessage message) else none
+  else if tag = 18201 then (MarketStatisticsReportMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.marketStatisticsReportMessage message) else none
+  else if tag = 1836 then (MarketIndexReportMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.marketIndexReportMessage message) else none
   else none
 
 theorem decode_encode (message : ServerMessagePayload) :
@@ -3178,6 +3773,9 @@ theorem decode_encode (message : ServerMessagePayload) :
   | trailerRecordMessage message => simp [decode, encode, tag, TrailerRecordMessage.decode_encode_nil]
   | secureBoxRegistrationResponseMessage message => simp [decode, encode, tag, SecureBoxRegistrationResponseMessage.decode_encode_nil]
   | updateLocalDatabaseDataMessage message => simp [decode, encode, tag, UpdateLocalDatabaseDataMessage.decode_encode]
+  | contingencyBroadcastMessage message => simp [decode, encode, tag, ContingencyBroadcastMessage.decode_encode_nil]
+  | marketStatisticsReportMessage message => simp [decode, encode, tag, MarketStatisticsReportMessage.decode_encode_nil]
+  | marketIndexReportMessage message => simp [decode, encode, tag, MarketIndexReportMessage.decode_encode_nil]
 
 end ServerMessagePayload
 
