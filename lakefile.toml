@@ -1093,6 +1093,8 @@ roots = [
     "iex.iexequities.deep.IexEquities_Deep_v1_08",
     "iex.iexequities.deepplus.IexEquities_DeepPlus_v1_01",
     "iex.iexequities.deepplus.IexEquities_DeepPlus_v1_05",
+    "iex.iexequities.iextpgapfill.IexEquities_IexTpGapFill_v1_26_Request",
+    "iex.iexequities.iextpgapfill.IexEquities_IexTpGapFill_v1_26_Udp",
     "iex.iexequities.orderentry.IexEquities_OrderEntry_v2_91_Client",
     "iex.iexequities.orderentry.IexEquities_OrderEntry_v2_91_Exchange",
     "iex.iexequities.tops.IexEquities_Tops_v1_56",
