@@ -1294,7 +1294,7 @@ theorem encode_length_pos (message : OrderMassCancelReportMessage) : (encode mes
 
 end OrderMassCancelReportMessage
 
-/-- Quote Request Message: 157 bytes -/
+/-- Quote Request Message: 180 bytes -/
 structure QuoteRequestMessage where
   partitionId : BitVec 8
   sequenceNumber : BitVec 32
@@ -1325,6 +1325,7 @@ structure QuoteRequestMessage where
   autoRfqExecStrategy : BitVec 8
   numOfCompetitors : BitVec 8
   marketMakerRank : BitVec 8
+  reserved23 : Alpha 23
   deriving DecidableEq, Repr
 
 namespace QuoteRequestMessage
@@ -1358,7 +1359,8 @@ def encode (message : QuoteRequestMessage) : List UInt8 :=
     ++ (encodeUIntLE 4 message.expireTimeMilliseconds
     ++ (encodeUInt 1 message.autoRfqExecStrategy
     ++ (encodeUInt 1 message.numOfCompetitors
-    ++ (encodeUInt 1 message.marketMakerRank))))))))))))))))))))))))))))
+    ++ (encodeUInt 1 message.marketMakerRank
+    ++ (Alpha.encode message.reserved23)))))))))))))))))))))))))))))
 
 -- a long run of fields nests deeper than the elaborator's default limit
 set_option maxRecDepth 4096 in
@@ -1392,9 +1394,10 @@ def decode (bytes : List UInt8) : Option (QuoteRequestMessage × List UInt8) := 
   let (autoRfqExecStrategy, bytes) ← decodeUInt 1 bytes
   let (numOfCompetitors, bytes) ← decodeUInt 1 bytes
   let (marketMakerRank, bytes) ← decodeUInt 1 bytes
-  pure ({ partitionId, sequenceNumber, quoteReqId, orderBook, privateQuote, instrumentId, side, orderQuantity, expireTime, marketMakers, contraTrader, contraFirm, rfqId, clientId, investmentDecisionMaker, executingTrader, miFidFlags, partyRoleQualifiers, quoteRequestType, price, rfqExecutionDelay, rfqMinQuotes, accountType, orderCapacity, rfqDiscloseSide, expireTimeMilliseconds, autoRfqExecStrategy, numOfCompetitors, marketMakerRank }, bytes)
+  let (reserved23, bytes) ← Alpha.decode 23 bytes
+  pure ({ partitionId, sequenceNumber, quoteReqId, orderBook, privateQuote, instrumentId, side, orderQuantity, expireTime, marketMakers, contraTrader, contraFirm, rfqId, clientId, investmentDecisionMaker, executingTrader, miFidFlags, partyRoleQualifiers, quoteRequestType, price, rfqExecutionDelay, rfqMinQuotes, accountType, orderCapacity, rfqDiscloseSide, expireTimeMilliseconds, autoRfqExecStrategy, numOfCompetitors, marketMakerRank, reserved23 }, bytes)
 
-@[simp] theorem encode_length (message : QuoteRequestMessage) : (encode message).length = 157 := by
+@[simp] theorem encode_length (message : QuoteRequestMessage) : (encode message).length = 180 := by
   unfold encode
   simp only [List.length_append, encodeUInt_length, encodeUIntLE_length, Alpha.encode_length]
 
@@ -1462,7 +1465,9 @@ set_option maxRecDepth 4096 in
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [decodeUInt_encodeUInt, some_bind]
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [Alpha.decode_encode, some_bind]
   rfl
 
 end QuoteRequestMessage
@@ -1637,7 +1642,7 @@ theorem encode_length_pos (message : QuoteRequestRejectMessage) : (encode messag
 
 end QuoteRequestRejectMessage
 
-/-- Rfq Quote Message: 126 bytes -/
+/-- Rfq Quote Message: 142 bytes -/
 structure RfqQuoteMessage where
   partitionId : BitVec 8
   sequenceNumber : BitVec 32
@@ -1660,6 +1665,7 @@ structure RfqQuoteMessage where
   executingTrader : BitVec 32
   miFidFlags : BitVec 8
   partyRoleQualifiers : BitVec 8
+  reserved16 : Alpha 16
   deriving DecidableEq, Repr
 
 namespace RfqQuoteMessage
@@ -1685,7 +1691,8 @@ def encode (message : RfqQuoteMessage) : List UInt8 :=
     ++ (encodeUIntLE 4 message.investmentDecisionMaker
     ++ (encodeUIntLE 4 message.executingTrader
     ++ (encodeUIntLE 1 message.miFidFlags
-    ++ (encodeUIntLE 1 message.partyRoleQualifiers))))))))))))))))))))
+    ++ (encodeUIntLE 1 message.partyRoleQualifiers
+    ++ (Alpha.encode message.reserved16)))))))))))))))))))))
 
 def decode (bytes : List UInt8) : Option (RfqQuoteMessage × List UInt8) := do
   let (partitionId, bytes) ← decodeUInt 1 bytes
@@ -1709,9 +1716,10 @@ def decode (bytes : List UInt8) : Option (RfqQuoteMessage × List UInt8) := do
   let (executingTrader, bytes) ← decodeUIntLE 4 bytes
   let (miFidFlags, bytes) ← decodeUIntLE 1 bytes
   let (partyRoleQualifiers, bytes) ← decodeUIntLE 1 bytes
-  pure ({ partitionId, sequenceNumber, quoteMsgId, rfqId, instrumentId, bidPrice, bidQuantity, offerPrice, offerQuantity, autoCancel, marketMaker, marketMakerFirm, bidId, offerId, capacity, clearingAccount, clientId, investmentDecisionMaker, executingTrader, miFidFlags, partyRoleQualifiers }, bytes)
+  let (reserved16, bytes) ← Alpha.decode 16 bytes
+  pure ({ partitionId, sequenceNumber, quoteMsgId, rfqId, instrumentId, bidPrice, bidQuantity, offerPrice, offerQuantity, autoCancel, marketMaker, marketMakerFirm, bidId, offerId, capacity, clearingAccount, clientId, investmentDecisionMaker, executingTrader, miFidFlags, partyRoleQualifiers, reserved16 }, bytes)
 
-@[simp] theorem encode_length (message : RfqQuoteMessage) : (encode message).length = 126 := by
+@[simp] theorem encode_length (message : RfqQuoteMessage) : (encode message).length = 142 := by
   unfold encode
   simp only [List.length_append, encodeUInt_length, encodeUIntLE_length, Alpha.encode_length]
 
@@ -1762,7 +1770,9 @@ theorem encode_length_pos (message : RfqQuoteMessage) : (encode message).length 
   dsimp only
   rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
-  rw [decodeUIntLE_encodeUIntLE, some_bind]
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [Alpha.decode_encode, some_bind]
   rfl
 
 end RfqQuoteMessage
@@ -2238,7 +2248,7 @@ def encode : Payload → List UInt8
   | .businessRejectMessage message => BusinessRejectMessage.encode message
 
 /-- The most bytes any message's encoding can take -/
-theorem encode_length_le (message : Payload) : (encode message).length ≤ 157 := by
+theorem encode_length_le (message : Payload) : (encode message).length ≤ 180 := by
   cases message with
   | logonMessage inner =>
     simp only [encode, LogonMessage.encode_length]

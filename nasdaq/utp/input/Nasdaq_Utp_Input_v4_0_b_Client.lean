@@ -2185,10 +2185,6 @@ theorem encode_length_le (message : InboundQuoteMessagesMessage) : (encode messa
   rw [InboundQuoteMessagesMessagePayload.decode_encode, some_bind]
   rfl
 
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : InboundQuoteMessagesMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
-
 end InboundQuoteMessagesMessage
 
 /-- Regular Trade Report Message: 69 bytes -/
@@ -3129,10 +3125,6 @@ theorem encode_length_le (message : InboundTradeMessagesMessage) : (encode messa
   rw [InboundTradeMessagesMessagePayload.decode_encode, some_bind]
   rfl
 
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : InboundTradeMessagesMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
-
 end InboundTradeMessagesMessage
 
 /-- General Administrative Message -/
@@ -3141,8 +3133,7 @@ structure GeneralAdministrativeMessage where
   timestamp1 : BitVec 64
   feedSequence : BitVec 64
   partToken : BitVec 64
-  textLen : BitVec 16
-  text : Capped 65535
+  text : Bounded 2 UInt8
   deriving DecidableEq, Repr
 
 namespace GeneralAdministrativeMessage
@@ -3152,18 +3143,18 @@ def encode (message : GeneralAdministrativeMessage) : List UInt8 :=
     ++ (encodeUInt 8 message.timestamp1
     ++ (encodeUInt 8 message.feedSequence
     ++ (encodeUInt 8 message.partToken
-    ++ (encodeUInt 2 message.textLen
-    ++ (message.text.val)))))
+    ++ (encodeUInt 2 (BitVec.ofNat (8 * 2) message.text.val.length)
+    ++ (encodeMany Byte.encode message.text.val)))))
 
-def decode (bytes : List UInt8) : Option GeneralAdministrativeMessage := do
+def decode (bytes : List UInt8) : Option (GeneralAdministrativeMessage × List UInt8) := do
   let (orig, bytes) ← Alpha.decode 2 bytes
   let (timestamp1, bytes) ← decodeUInt 8 bytes
   let (feedSequence, bytes) ← decodeUInt 8 bytes
   let (partToken, bytes) ← decodeUInt 8 bytes
   let (textLen, bytes) ← decodeUInt 2 bytes
-  let text_ := bytes
-  if fits_text : text_.length ≤ 65535 then
-    pure { orig, timestamp1, feedSequence, partToken, textLen, text := ⟨text_, fits_text⟩ }
+  let (text_, bytes) ← decodeMany Byte.decode textLen.toNat bytes
+  if fits_text : text_.length < 256 ^ 2 then
+    pure ({ orig, timestamp1, feedSequence, partToken, text := ⟨text_, fits_text⟩ }, bytes)
   else none
 
 theorem encode_length_pos (message : GeneralAdministrativeMessage) : (encode message).length > 0 := by
@@ -3173,24 +3164,27 @@ theorem encode_length_pos (message : GeneralAdministrativeMessage) : (encode mes
 
 /-- The most bytes an encoding can take -/
 theorem encode_length_le (message : GeneralAdministrativeMessage) : (encode message).length ≤ 65563 := by
-  have bound_text := message.text.length_le
+  have bound_text := message.text.length_lt
   unfold encode
-  simp only [List.length_append, ← Nat.add_assoc, Alpha.encode_length, encodeUInt_length]
+  simp only [List.length_append, ← Nat.add_assoc, Alpha.encode_length, encodeUInt_length, encodeMany_length_const Byte.encode 1 Byte.encode_length]
   omega
 
-theorem decode_encode (message : GeneralAdministrativeMessage) : decode (encode message) = some message := by
+@[simp] theorem decode_encode (message : GeneralAdministrativeMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
   unfold decode encode
-  rw [Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
   dsimp only
-  rw [decodeUInt_encodeUInt, some_bind]
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [decodeUInt_encodeUInt, some_bind]
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [decodeUInt_encodeUInt, some_bind]
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [decodeUInt_encodeUInt, some_bind]
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [dite_eq_left message.text.length_le]
+  rw [decodeMany_bounded 2 Byte.encode Byte.decode Byte.decode_encode, some_bind]
+  dsimp only
+  rw [dite_eq_left message.text.length_lt]
   rfl
 
 end GeneralAdministrativeMessage
@@ -3263,10 +3257,6 @@ theorem encode_length_pos (message : TradingActionMessage) : (encode message).le
   rw [Alpha.decode_encode, some_bind]
   rfl
 
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : TradingActionMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
-
 end TradingActionMessage
 
 /-- Market Center Trading Action Message: 46 bytes -/
@@ -3326,10 +3316,6 @@ theorem encode_length_pos (message : MarketCenterTradingActionMessage) : (encode
   dsimp only
   rw [decodeUInt_encodeUInt, some_bind]
   rfl
-
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : MarketCenterTradingActionMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
 
 end MarketCenterTradingActionMessage
 
@@ -3396,10 +3382,6 @@ theorem encode_length_pos (message : MarketCenterMassTradingActionMessage) : (en
   rw [decodeUInt_encodeUInt, some_bind]
   rfl
 
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : MarketCenterMassTradingActionMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
-
 end MarketCenterMassTradingActionMessage
 
 /-- Reg Sho Short Sale Price Test Restricted Indicator Message: 38 bytes -/
@@ -3454,10 +3436,6 @@ theorem encode_length_pos (message : RegShoShortSalePriceTestRestrictedIndicator
   dsimp only
   rw [Action.decode_encode, some_bind]
   rfl
-
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : RegShoShortSalePriceTestRestrictedIndicatorMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
 
 end RegShoShortSalePriceTestRestrictedIndicatorMessage
 
@@ -3514,10 +3492,6 @@ theorem encode_length_pos (message : OpeningReferenceMidpointPriceMessage) : (en
   rw [decodeUInt_encodeUInt, some_bind]
   rfl
 
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : OpeningReferenceMidpointPriceMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
-
 end OpeningReferenceMidpointPriceMessage
 
 /-- T 1 Adjusted Closing Price Message: 45 bytes -/
@@ -3573,10 +3547,6 @@ theorem encode_length_pos (message : T1AdjustedClosingPriceMessage) : (encode me
   rw [decodeUInt_encodeUInt, some_bind]
   rfl
 
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : T1AdjustedClosingPriceMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
-
 end T1AdjustedClosingPriceMessage
 
 /-- Market Open Message: 26 bytes -/
@@ -3622,10 +3592,6 @@ theorem encode_length_pos (message : MarketOpenMessage) : (encode message).lengt
   rw [decodeUInt_encodeUInt, some_bind]
   rfl
 
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : MarketOpenMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
-
 end MarketOpenMessage
 
 /-- Market Closed Message: 26 bytes -/
@@ -3670,10 +3636,6 @@ theorem encode_length_pos (message : MarketClosedMessage) : (encode message).len
   dsimp only
   rw [decodeUInt_encodeUInt, some_bind]
   rfl
-
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : MarketClosedMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
 
 end MarketClosedMessage
 
@@ -3749,10 +3711,6 @@ theorem encode_length_pos (message : AuctionCollarMessage) : (encode message).le
   dsimp only
   rw [Alpha.decode_encode, some_bind]
   rfl
-
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : AuctionCollarMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
 
 end AuctionCollarMessage
 
@@ -3832,33 +3790,22 @@ theorem encode_length_le (message : InboundAdministrativeMessagesMessagePayload)
     simp only [encode, AuctionCollarMessage.encode_length]
     omega
 
-/-- Decoded from the whole of the frame: a message that reads to its end takes it all, any other must leave nothing -/
-def decode (tag : BitVec 8) (bytes : List UInt8) : Option InboundAdministrativeMessagesMessagePayload :=
-  if tag = 65 then (GeneralAdministrativeMessage.decode bytes).map fun message => .generalAdministrativeMessage message
-  else if tag = 79 then (TradingActionMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.tradingActionMessage message) else none
-  else if tag = 74 then (MarketCenterTradingActionMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.marketCenterTradingActionMessage message) else none
-  else if tag = 85 then (MarketCenterMassTradingActionMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.marketCenterMassTradingActionMessage message) else none
-  else if tag = 86 then (RegShoShortSalePriceTestRestrictedIndicatorMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.regShoShortSalePriceTestRestrictedIndicatorMessage message) else none
-  else if tag = 77 then (OpeningReferenceMidpointPriceMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.openingReferenceMidpointPriceMessage message) else none
-  else if tag = 78 then (T1AdjustedClosingPriceMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.t1AdjustedClosingPriceMessage message) else none
-  else if tag = 88 then (MarketOpenMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.marketOpenMessage message) else none
-  else if tag = 89 then (MarketClosedMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.marketClosedMessage message) else none
-  else if tag = 69 then (AuctionCollarMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.auctionCollarMessage message) else none
+def decode (tag : BitVec 8) (bytes : List UInt8) : Option (InboundAdministrativeMessagesMessagePayload × List UInt8) :=
+  if tag = 65 then (GeneralAdministrativeMessage.decode bytes).map fun (message, rest) => (.generalAdministrativeMessage message, rest)
+  else if tag = 79 then (TradingActionMessage.decode bytes).map fun (message, rest) => (.tradingActionMessage message, rest)
+  else if tag = 74 then (MarketCenterTradingActionMessage.decode bytes).map fun (message, rest) => (.marketCenterTradingActionMessage message, rest)
+  else if tag = 85 then (MarketCenterMassTradingActionMessage.decode bytes).map fun (message, rest) => (.marketCenterMassTradingActionMessage message, rest)
+  else if tag = 86 then (RegShoShortSalePriceTestRestrictedIndicatorMessage.decode bytes).map fun (message, rest) => (.regShoShortSalePriceTestRestrictedIndicatorMessage message, rest)
+  else if tag = 77 then (OpeningReferenceMidpointPriceMessage.decode bytes).map fun (message, rest) => (.openingReferenceMidpointPriceMessage message, rest)
+  else if tag = 78 then (T1AdjustedClosingPriceMessage.decode bytes).map fun (message, rest) => (.t1AdjustedClosingPriceMessage message, rest)
+  else if tag = 88 then (MarketOpenMessage.decode bytes).map fun (message, rest) => (.marketOpenMessage message, rest)
+  else if tag = 89 then (MarketClosedMessage.decode bytes).map fun (message, rest) => (.marketClosedMessage message, rest)
+  else if tag = 69 then (AuctionCollarMessage.decode bytes).map fun (message, rest) => (.auctionCollarMessage message, rest)
   else none
 
-theorem decode_encode (message : InboundAdministrativeMessagesMessagePayload) :
-    decode (tag message) (encode message) = some message := by
-  cases message with
-  | generalAdministrativeMessage message => simp [decode, encode, tag, GeneralAdministrativeMessage.decode_encode]
-  | tradingActionMessage message => simp [decode, encode, tag, TradingActionMessage.decode_encode_nil]
-  | marketCenterTradingActionMessage message => simp [decode, encode, tag, MarketCenterTradingActionMessage.decode_encode_nil]
-  | marketCenterMassTradingActionMessage message => simp [decode, encode, tag, MarketCenterMassTradingActionMessage.decode_encode_nil]
-  | regShoShortSalePriceTestRestrictedIndicatorMessage message => simp [decode, encode, tag, RegShoShortSalePriceTestRestrictedIndicatorMessage.decode_encode_nil]
-  | openingReferenceMidpointPriceMessage message => simp [decode, encode, tag, OpeningReferenceMidpointPriceMessage.decode_encode_nil]
-  | t1AdjustedClosingPriceMessage message => simp [decode, encode, tag, T1AdjustedClosingPriceMessage.decode_encode_nil]
-  | marketOpenMessage message => simp [decode, encode, tag, MarketOpenMessage.decode_encode_nil]
-  | marketClosedMessage message => simp [decode, encode, tag, MarketClosedMessage.decode_encode_nil]
-  | auctionCollarMessage message => simp [decode, encode, tag, AuctionCollarMessage.decode_encode_nil]
+@[simp] theorem decode_encode (message : InboundAdministrativeMessagesMessagePayload) (rest : List UInt8) :
+    decode (tag message) (encode message ++ rest) = some (message, rest) := by
+  cases message <;> simp [decode, encode, tag]
 
 end InboundAdministrativeMessagesMessagePayload
 
@@ -3873,10 +3820,10 @@ def encode (message : InboundAdministrativeMessagesMessage) : List UInt8 :=
   encodeUInt 1 (InboundAdministrativeMessagesMessagePayload.tag message.inboundAdministrativeMessagesMessagePayload)
     ++ (InboundAdministrativeMessagesMessagePayload.encode message.inboundAdministrativeMessagesMessagePayload)
 
-def decode (bytes : List UInt8) : Option InboundAdministrativeMessagesMessage := do
+def decode (bytes : List UInt8) : Option (InboundAdministrativeMessagesMessage × List UInt8) := do
   let (inboundAdministrativeMessagesMessageType, bytes) ← decodeUInt 1 bytes
-  let inboundAdministrativeMessagesMessagePayload ← InboundAdministrativeMessagesMessagePayload.decode inboundAdministrativeMessagesMessageType bytes
-  pure { inboundAdministrativeMessagesMessagePayload }
+  let (inboundAdministrativeMessagesMessagePayload, bytes) ← InboundAdministrativeMessagesMessagePayload.decode inboundAdministrativeMessagesMessageType bytes
+  pure ({ inboundAdministrativeMessagesMessagePayload }, bytes)
 
 theorem encode_length_pos (message : InboundAdministrativeMessagesMessage) : (encode message).length > 0 := by
   unfold encode
@@ -3919,9 +3866,10 @@ theorem encode_length_le (message : InboundAdministrativeMessagesMessage) : (enc
     simp only [InboundAdministrativeMessagesMessagePayload.encode, List.length_append, encodeUInt_length, AuctionCollarMessage.encode_length]
     omega
 
-theorem decode_encode (message : InboundAdministrativeMessagesMessage) : decode (encode message) = some message := by
+@[simp] theorem decode_encode (message : InboundAdministrativeMessagesMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
   unfold decode encode
-  rw [decodeUInt_encodeUInt, some_bind]
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
   rw [InboundAdministrativeMessagesMessagePayload.decode_encode, some_bind]
   rfl
@@ -4156,18 +4104,13 @@ theorem encode_length_le (message : InboundControlMessagesMessage) : (encode mes
   rw [InboundControlMessagesMessagePayload.decode_encode, some_bind]
   rfl
 
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : InboundControlMessagesMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
-
 end InboundControlMessagesMessage
 
 /-- Return General Administrative Message -/
 structure ReturnGeneralAdministrativeMessage where
   orig : Alpha 2
   sipTime : BitVec 64
-  textLen : BitVec 16
-  text : Capped 65535
+  text : Bounded 2 UInt8
   deriving DecidableEq, Repr
 
 namespace ReturnGeneralAdministrativeMessage
@@ -4175,16 +4118,16 @@ namespace ReturnGeneralAdministrativeMessage
 def encode (message : ReturnGeneralAdministrativeMessage) : List UInt8 :=
   Alpha.encode message.orig
     ++ (encodeUInt 8 message.sipTime
-    ++ (encodeUInt 2 message.textLen
-    ++ (message.text.val)))
+    ++ (encodeUInt 2 (BitVec.ofNat (8 * 2) message.text.val.length)
+    ++ (encodeMany Byte.encode message.text.val)))
 
-def decode (bytes : List UInt8) : Option ReturnGeneralAdministrativeMessage := do
+def decode (bytes : List UInt8) : Option (ReturnGeneralAdministrativeMessage × List UInt8) := do
   let (orig, bytes) ← Alpha.decode 2 bytes
   let (sipTime, bytes) ← decodeUInt 8 bytes
   let (textLen, bytes) ← decodeUInt 2 bytes
-  let text_ := bytes
-  if fits_text : text_.length ≤ 65535 then
-    pure { orig, sipTime, textLen, text := ⟨text_, fits_text⟩ }
+  let (text_, bytes) ← decodeMany Byte.decode textLen.toNat bytes
+  if fits_text : text_.length < 256 ^ 2 then
+    pure ({ orig, sipTime, text := ⟨text_, fits_text⟩ }, bytes)
   else none
 
 theorem encode_length_pos (message : ReturnGeneralAdministrativeMessage) : (encode message).length > 0 := by
@@ -4194,20 +4137,23 @@ theorem encode_length_pos (message : ReturnGeneralAdministrativeMessage) : (enco
 
 /-- The most bytes an encoding can take -/
 theorem encode_length_le (message : ReturnGeneralAdministrativeMessage) : (encode message).length ≤ 65547 := by
-  have bound_text := message.text.length_le
+  have bound_text := message.text.length_lt
   unfold encode
-  simp only [List.length_append, ← Nat.add_assoc, Alpha.encode_length, encodeUInt_length]
+  simp only [List.length_append, ← Nat.add_assoc, Alpha.encode_length, encodeUInt_length, encodeMany_length_const Byte.encode 1 Byte.encode_length]
   omega
 
-theorem decode_encode (message : ReturnGeneralAdministrativeMessage) : decode (encode message) = some message := by
+@[simp] theorem decode_encode (message : ReturnGeneralAdministrativeMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
   unfold decode encode
-  rw [Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
   dsimp only
-  rw [decodeUInt_encodeUInt, some_bind]
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [decodeUInt_encodeUInt, some_bind]
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
-  rw [dite_eq_left message.text.length_le]
+  rw [decodeMany_bounded 2 Byte.encode Byte.decode Byte.decode_encode, some_bind]
+  dsimp only
+  rw [dite_eq_left message.text.length_lt]
   rfl
 
 end ReturnGeneralAdministrativeMessage
@@ -4260,10 +4206,6 @@ theorem encode_length_pos (message : ReturnMarketCenterTradingActionAcknowledgem
   rw [decodeUInt_encodeUInt, some_bind]
   rfl
 
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : ReturnMarketCenterTradingActionAcknowledgementMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
-
 end ReturnMarketCenterTradingActionAcknowledgementMessage
 
 /-- Return Market Open Message: 10 bytes -/
@@ -4299,10 +4241,6 @@ theorem encode_length_pos (message : ReturnMarketOpenMessage) : (encode message)
   rw [decodeUInt_encodeUInt, some_bind]
   rfl
 
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : ReturnMarketOpenMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
-
 end ReturnMarketOpenMessage
 
 /-- Return Market Closed Message: 10 bytes -/
@@ -4337,10 +4275,6 @@ theorem encode_length_pos (message : ReturnMarketClosedMessage) : (encode messag
   dsimp only
   rw [decodeUInt_encodeUInt, some_bind]
   rfl
-
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : ReturnMarketClosedMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
 
 end ReturnMarketClosedMessage
 
@@ -4397,10 +4331,6 @@ theorem encode_length_pos (message : RejectMessage) : (encode message).length > 
   rw [SyntaxViolation.decode_encode, some_bind]
   rfl
 
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : RejectMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
-
 end RejectMessage
 
 /-- Sequence Acknowledgement Message: 26 bytes -/
@@ -4445,10 +4375,6 @@ theorem encode_length_pos (message : SequenceAcknowledgementMessage) : (encode m
   dsimp only
   rw [decodeUInt_encodeUInt, some_bind]
   rfl
-
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : SequenceAcknowledgementMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
 
 end SequenceAcknowledgementMessage
 
@@ -4715,10 +4641,6 @@ theorem encode_length_le (message : ParticipantInputWarningMessage) : (encode me
   rw [OlAttachmenTypeChoice.decode_encode, some_bind]
   rfl
 
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : ParticipantInputWarningMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
-
 end ParticipantInputWarningMessage
 
 /-- Any Return Administrative Messages Message Payload, selected by Return Administrative Messages Message Type -/
@@ -4780,27 +4702,19 @@ theorem encode_length_le (message : ReturnAdministrativeMessagesMessagePayload) 
     simp only [encode]
     omega
 
-/-- Decoded from the whole of the frame: a message that reads to its end takes it all, any other must leave nothing -/
-def decode (tag : BitVec 8) (bytes : List UInt8) : Option ReturnAdministrativeMessagesMessagePayload :=
-  if tag = 65 then (ReturnGeneralAdministrativeMessage.decode bytes).map fun message => .returnGeneralAdministrativeMessage message
-  else if tag = 74 then (ReturnMarketCenterTradingActionAcknowledgementMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.returnMarketCenterTradingActionAcknowledgementMessage message) else none
-  else if tag = 88 then (ReturnMarketOpenMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.returnMarketOpenMessage message) else none
-  else if tag = 89 then (ReturnMarketClosedMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.returnMarketClosedMessage message) else none
-  else if tag = 82 then (RejectMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.rejectMessage message) else none
-  else if tag = 75 then (SequenceAcknowledgementMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.sequenceAcknowledgementMessage message) else none
-  else if tag = 87 then (ParticipantInputWarningMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.participantInputWarningMessage message) else none
+def decode (tag : BitVec 8) (bytes : List UInt8) : Option (ReturnAdministrativeMessagesMessagePayload × List UInt8) :=
+  if tag = 65 then (ReturnGeneralAdministrativeMessage.decode bytes).map fun (message, rest) => (.returnGeneralAdministrativeMessage message, rest)
+  else if tag = 74 then (ReturnMarketCenterTradingActionAcknowledgementMessage.decode bytes).map fun (message, rest) => (.returnMarketCenterTradingActionAcknowledgementMessage message, rest)
+  else if tag = 88 then (ReturnMarketOpenMessage.decode bytes).map fun (message, rest) => (.returnMarketOpenMessage message, rest)
+  else if tag = 89 then (ReturnMarketClosedMessage.decode bytes).map fun (message, rest) => (.returnMarketClosedMessage message, rest)
+  else if tag = 82 then (RejectMessage.decode bytes).map fun (message, rest) => (.rejectMessage message, rest)
+  else if tag = 75 then (SequenceAcknowledgementMessage.decode bytes).map fun (message, rest) => (.sequenceAcknowledgementMessage message, rest)
+  else if tag = 87 then (ParticipantInputWarningMessage.decode bytes).map fun (message, rest) => (.participantInputWarningMessage message, rest)
   else none
 
-theorem decode_encode (message : ReturnAdministrativeMessagesMessagePayload) :
-    decode (tag message) (encode message) = some message := by
-  cases message with
-  | returnGeneralAdministrativeMessage message => simp [decode, encode, tag, ReturnGeneralAdministrativeMessage.decode_encode]
-  | returnMarketCenterTradingActionAcknowledgementMessage message => simp [decode, encode, tag, ReturnMarketCenterTradingActionAcknowledgementMessage.decode_encode_nil]
-  | returnMarketOpenMessage message => simp [decode, encode, tag, ReturnMarketOpenMessage.decode_encode_nil]
-  | returnMarketClosedMessage message => simp [decode, encode, tag, ReturnMarketClosedMessage.decode_encode_nil]
-  | rejectMessage message => simp [decode, encode, tag, RejectMessage.decode_encode_nil]
-  | sequenceAcknowledgementMessage message => simp [decode, encode, tag, SequenceAcknowledgementMessage.decode_encode_nil]
-  | participantInputWarningMessage message => simp [decode, encode, tag, ParticipantInputWarningMessage.decode_encode_nil]
+@[simp] theorem decode_encode (message : ReturnAdministrativeMessagesMessagePayload) (rest : List UInt8) :
+    decode (tag message) (encode message ++ rest) = some (message, rest) := by
+  cases message <;> simp [decode, encode, tag]
 
 end ReturnAdministrativeMessagesMessagePayload
 
@@ -4815,10 +4729,10 @@ def encode (message : ReturnAdministrativeMessagesMessage) : List UInt8 :=
   encodeUInt 1 (ReturnAdministrativeMessagesMessagePayload.tag message.returnAdministrativeMessagesMessagePayload)
     ++ (ReturnAdministrativeMessagesMessagePayload.encode message.returnAdministrativeMessagesMessagePayload)
 
-def decode (bytes : List UInt8) : Option ReturnAdministrativeMessagesMessage := do
+def decode (bytes : List UInt8) : Option (ReturnAdministrativeMessagesMessage × List UInt8) := do
   let (returnAdministrativeMessagesMessageType, bytes) ← decodeUInt 1 bytes
-  let returnAdministrativeMessagesMessagePayload ← ReturnAdministrativeMessagesMessagePayload.decode returnAdministrativeMessagesMessageType bytes
-  pure { returnAdministrativeMessagesMessagePayload }
+  let (returnAdministrativeMessagesMessagePayload, bytes) ← ReturnAdministrativeMessagesMessagePayload.decode returnAdministrativeMessagesMessageType bytes
+  pure ({ returnAdministrativeMessagesMessagePayload }, bytes)
 
 theorem encode_length_pos (message : ReturnAdministrativeMessagesMessage) : (encode message).length > 0 := by
   unfold encode
@@ -4853,9 +4767,10 @@ theorem encode_length_le (message : ReturnAdministrativeMessagesMessage) : (enco
     simp only [ReturnAdministrativeMessagesMessagePayload.encode, List.length_append, encodeUInt_length]
     omega
 
-theorem decode_encode (message : ReturnAdministrativeMessagesMessage) : decode (encode message) = some message := by
+@[simp] theorem decode_encode (message : ReturnAdministrativeMessagesMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
   unfold decode encode
-  rw [decodeUInt_encodeUInt, some_bind]
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
   rw [ReturnAdministrativeMessagesMessagePayload.decode_encode, some_bind]
   rfl
@@ -5135,10 +5050,6 @@ theorem encode_length_le (message : ReturnControlMessagesMessage) : (encode mess
   rw [ReturnControlMessagesMessagePayload.decode_encode, some_bind]
   rfl
 
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : ReturnControlMessagesMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
-
 end ReturnControlMessagesMessage
 
 /-- Any Category Payload, selected by Message Category -/
@@ -5198,25 +5109,18 @@ theorem encode_length_le (message : CategoryPayload) : (encode message).length �
     simp only [encode]
     omega
 
-/-- Decoded from the whole of the frame: a message that reads to its end takes it all, any other must leave nothing -/
-def decode (tag : BitVec 8) (bytes : List UInt8) : Option CategoryPayload :=
-  if tag = 81 then (InboundQuoteMessagesMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.inboundQuoteMessagesMessage message) else none
-  else if tag = 84 then (InboundTradeMessagesMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.inboundTradeMessagesMessage message) else none
-  else if tag = 65 then (InboundAdministrativeMessagesMessage.decode bytes).map fun message => .inboundAdministrativeMessagesMessage message
-  else if tag = 67 then (InboundControlMessagesMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.inboundControlMessagesMessage message) else none
-  else if tag = 97 then (ReturnAdministrativeMessagesMessage.decode bytes).map fun message => .returnAdministrativeMessagesMessage message
-  else if tag = 99 then (ReturnControlMessagesMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.returnControlMessagesMessage message) else none
+def decode (tag : BitVec 8) (bytes : List UInt8) : Option (CategoryPayload × List UInt8) :=
+  if tag = 81 then (InboundQuoteMessagesMessage.decode bytes).map fun (message, rest) => (.inboundQuoteMessagesMessage message, rest)
+  else if tag = 84 then (InboundTradeMessagesMessage.decode bytes).map fun (message, rest) => (.inboundTradeMessagesMessage message, rest)
+  else if tag = 65 then (InboundAdministrativeMessagesMessage.decode bytes).map fun (message, rest) => (.inboundAdministrativeMessagesMessage message, rest)
+  else if tag = 67 then (InboundControlMessagesMessage.decode bytes).map fun (message, rest) => (.inboundControlMessagesMessage message, rest)
+  else if tag = 97 then (ReturnAdministrativeMessagesMessage.decode bytes).map fun (message, rest) => (.returnAdministrativeMessagesMessage message, rest)
+  else if tag = 99 then (ReturnControlMessagesMessage.decode bytes).map fun (message, rest) => (.returnControlMessagesMessage message, rest)
   else none
 
-theorem decode_encode (message : CategoryPayload) :
-    decode (tag message) (encode message) = some message := by
-  cases message with
-  | inboundQuoteMessagesMessage message => simp [decode, encode, tag, InboundQuoteMessagesMessage.decode_encode_nil]
-  | inboundTradeMessagesMessage message => simp [decode, encode, tag, InboundTradeMessagesMessage.decode_encode_nil]
-  | inboundAdministrativeMessagesMessage message => simp [decode, encode, tag, InboundAdministrativeMessagesMessage.decode_encode]
-  | inboundControlMessagesMessage message => simp [decode, encode, tag, InboundControlMessagesMessage.decode_encode_nil]
-  | returnAdministrativeMessagesMessage message => simp [decode, encode, tag, ReturnAdministrativeMessagesMessage.decode_encode]
-  | returnControlMessagesMessage message => simp [decode, encode, tag, ReturnControlMessagesMessage.decode_encode_nil]
+@[simp] theorem decode_encode (message : CategoryPayload) (rest : List UInt8) :
+    decode (tag message) (encode message ++ rest) = some (message, rest) := by
+  cases message <;> simp [decode, encode, tag]
 
 end CategoryPayload
 
@@ -5233,11 +5137,11 @@ def encode (message : UnsequencedDataPacket) : List UInt8 :=
     ++ (encodeUInt 1 (CategoryPayload.tag message.categoryPayload)
     ++ (CategoryPayload.encode message.categoryPayload))
 
-def decode (bytes : List UInt8) : Option UnsequencedDataPacket := do
+def decode (bytes : List UInt8) : Option (UnsequencedDataPacket × List UInt8) := do
   let (version, bytes) ← Alpha.decode 1 bytes
   let (messageCategory, bytes) ← decodeUInt 1 bytes
-  let categoryPayload ← CategoryPayload.decode messageCategory bytes
-  pure { version, categoryPayload }
+  let (categoryPayload, bytes) ← CategoryPayload.decode messageCategory bytes
+  pure ({ version, categoryPayload }, bytes)
 
 theorem encode_length_pos (message : UnsequencedDataPacket) : (encode message).length > 0 := by
   unfold encode
@@ -5273,14 +5177,19 @@ theorem encode_length_le (message : UnsequencedDataPacket) : (encode message).le
     simp only [CategoryPayload.encode, List.length_append, ← Nat.add_assoc, Alpha.encode_length, encodeUInt_length]
     omega
 
-theorem decode_encode (message : UnsequencedDataPacket) : decode (encode message) = some message := by
+@[simp] theorem decode_encode (message : UnsequencedDataPacket) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
   unfold decode encode
-  rw [Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
   dsimp only
-  rw [decodeUInt_encodeUInt, some_bind]
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
   rw [CategoryPayload.decode_encode, some_bind]
   rfl
+
+/-- Decoded as the whole of a frame: nothing follows -/
+theorem decode_encode_nil (message : UnsequencedDataPacket) : decode (encode message) = some (message, []) :=
+  List.append_nil (encode message) ▸ decode_encode message []
 
 end UnsequencedDataPacket
 
@@ -5461,7 +5370,7 @@ theorem encode_length_le (message : ClientTcpPayload) : (encode message).length 
 
 /-- Decoded from the whole of the frame: a message that reads to its end takes it all, any other must leave nothing -/
 def decode (tag : BitVec 8) (bytes : List UInt8) : Option ClientTcpPayload :=
-  if tag = 85 then (UnsequencedDataPacket.decode bytes).map fun message => .unsequencedDataPacket message
+  if tag = 85 then (UnsequencedDataPacket.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.unsequencedDataPacket message) else none
   else if tag = 43 then (DebugPacket.decode bytes).map fun message => .debugPacket message
   else if tag = 76 then (LoginRequestPacket.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.loginRequestPacket message) else none
   else if tag = 82 then (ClientHeartbeatPacket.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.clientHeartbeatPacket message) else none
@@ -5471,7 +5380,7 @@ def decode (tag : BitVec 8) (bytes : List UInt8) : Option ClientTcpPayload :=
 theorem decode_encode (message : ClientTcpPayload) :
     decode (tag message) (encode message) = some message := by
   cases message with
-  | unsequencedDataPacket message => simp [decode, encode, tag, UnsequencedDataPacket.decode_encode]
+  | unsequencedDataPacket message => simp [decode, encode, tag, UnsequencedDataPacket.decode_encode_nil]
   | debugPacket message => simp [decode, encode, tag, DebugPacket.decode_encode]
   | loginRequestPacket message => simp [decode, encode, tag, LoginRequestPacket.decode_encode_nil]
   | clientHeartbeatPacket message => simp [decode, encode, tag, ClientHeartbeatPacket.decode_encode_nil]
