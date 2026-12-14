@@ -702,7 +702,11 @@ structure ExecutionReportNew where
   triggeringInstructionTriggerType : Option (Terminated 1)  -- tag 1100
   triggeringInstructionTriggerAction : Option (Terminated 1)  -- tag 1101
   triggeringInstructionTriggerPrice : Option (Terminated 1)  -- tag 1102
+  triggeringInstructionTriggerTradingSessionID : Option (Terminated 1)  -- tag 1113
   triggeringInstructionTriggerSymbol : Option (Terminated 1)  -- tag 1103
+  triggeringInstructionTriggerSecurityID : Option (Terminated 1)  -- tag 1104
+  triggeringInstructionTriggerSecurityIDSource : Option (Terminated 1)  -- tag 1105
+  triggeringInstructionTriggerPriceDirection : Option (Terminated 1)  -- tag 1109
   tradingSessionID : Option (Terminated 1)  -- tag 336
   timeInForce : Terminated 1  -- tag 59
   expireDate : Option (Terminated 1)  -- tag 432
@@ -733,7 +737,11 @@ def ExecutionReportNew.parts (record : ExecutionReportNew) : List Part :=
    Part.optional [49, 49, 48, 48] record.triggeringInstructionTriggerType,
    Part.optional [49, 49, 48, 49] record.triggeringInstructionTriggerAction,
    Part.optional [49, 49, 48, 50] record.triggeringInstructionTriggerPrice,
+   Part.optional [49, 49, 49, 51] record.triggeringInstructionTriggerTradingSessionID,
    Part.optional [49, 49, 48, 51] record.triggeringInstructionTriggerSymbol,
+   Part.optional [49, 49, 48, 52] record.triggeringInstructionTriggerSecurityID,
+   Part.optional [49, 49, 48, 53] record.triggeringInstructionTriggerSecurityIDSource,
+   Part.optional [49, 49, 48, 57] record.triggeringInstructionTriggerPriceDirection,
    Part.optional [51, 51, 54] record.tradingSessionID,
    Part.required [53, 57] record.timeInForce,
    Part.optional [52, 51, 50] record.expireDate,
@@ -751,7 +759,7 @@ def ExecutionReportNew.parts (record : ExecutionReportNew) : List Part :=
    Part.optional [50, 49, 49, 49, 54] record.sMPID]
 
 def ExecutionReportNew.tags : List (List (List UInt8)) :=
-  [[52, 53, 51] :: NoPartyIDs.members, [[49]], [[53, 50, 56]], [[52, 56]], [[50, 50]], [[53, 52]], [[51, 56]], [[52, 48]], [[52, 52]], [[50, 49, 49, 48, 49]], [[49, 49, 48, 48]], [[49, 49, 48, 49]], [[49, 49, 48, 50]], [[49, 49, 48, 51]], [[51, 51, 54]], [[53, 57]], [[52, 51, 50]], [[49, 56]], [[55, 48]], [[55, 57, 55]], [[49, 48, 56, 57]], [[49, 48, 57, 52]], [[49, 49, 49]], [[49, 49, 57]], [[50, 48, 48, 49, 53]], [[50, 48, 49, 57, 57]], [[50, 49, 49, 49, 52]], [[50, 49, 49, 49, 53]], [[50, 49, 49, 49, 54]]]
+  [[52, 53, 51] :: NoPartyIDs.members, [[49]], [[53, 50, 56]], [[52, 56]], [[50, 50]], [[53, 52]], [[51, 56]], [[52, 48]], [[52, 52]], [[50, 49, 49, 48, 49]], [[49, 49, 48, 48]], [[49, 49, 48, 49]], [[49, 49, 48, 50]], [[49, 49, 49, 51]], [[49, 49, 48, 51]], [[49, 49, 48, 52]], [[49, 49, 48, 53]], [[49, 49, 48, 57]], [[51, 51, 54]], [[53, 57]], [[52, 51, 50]], [[49, 56]], [[55, 48]], [[55, 57, 55]], [[49, 48, 56, 57]], [[49, 48, 57, 52]], [[49, 49, 49]], [[49, 49, 57]], [[50, 48, 48, 49, 53]], [[50, 48, 49, 57, 57]], [[50, 49, 49, 49, 52]], [[50, 49, 49, 49, 53]], [[50, 49, 49, 49, 54]]]
 
 theorem ExecutionReportNew.shape (record : ExecutionReportNew) : record.parts.map Part.tags = ExecutionReportNew.tags := rfl
 
@@ -769,7 +777,11 @@ def ExecutionReportNew.decode (tokens : List Token) : Option ExecutionReportNew 
   let triggeringInstructionTriggerType ← readOptional [49, 49, 48, 48] tokens
   let triggeringInstructionTriggerAction ← readOptional [49, 49, 48, 49] tokens
   let triggeringInstructionTriggerPrice ← readOptional [49, 49, 48, 50] tokens
+  let triggeringInstructionTriggerTradingSessionID ← readOptional [49, 49, 49, 51] tokens
   let triggeringInstructionTriggerSymbol ← readOptional [49, 49, 48, 51] tokens
+  let triggeringInstructionTriggerSecurityID ← readOptional [49, 49, 48, 52] tokens
+  let triggeringInstructionTriggerSecurityIDSource ← readOptional [49, 49, 48, 53] tokens
+  let triggeringInstructionTriggerPriceDirection ← readOptional [49, 49, 48, 57] tokens
   let tradingSessionID ← readOptional [51, 51, 54] tokens
   let timeInForce ← readRequired [53, 57] tokens
   let expireDate ← readOptional [52, 51, 50] tokens
@@ -785,7 +797,7 @@ def ExecutionReportNew.decode (tokens : List Token) : Option ExecutionReportNew 
   let sMPLevel ← readOptional [50, 49, 49, 49, 52] tokens
   let sMPMethod ← readOptional [50, 49, 49, 49, 53] tokens
   let sMPID ← readOptional [50, 49, 49, 49, 54] tokens
-  pure { noPartyIDs, account, orderCapacity, instrumentSecurityID, instrumentSecurityIDSource, side, orderQtyDataOrderQty, ordType, price, underlyingColPx, triggeringInstructionTriggerType, triggeringInstructionTriggerAction, triggeringInstructionTriggerPrice, triggeringInstructionTriggerSymbol, tradingSessionID, timeInForce, expireDate, execInst, allocID, copyMsgIndicator, matchIncrement, pegPriceType, maxFloor, settlCurrAmt, optionPremiumAmt, openCloseIndicator, sMPLevel, sMPMethod, sMPID }
+  pure { noPartyIDs, account, orderCapacity, instrumentSecurityID, instrumentSecurityIDSource, side, orderQtyDataOrderQty, ordType, price, underlyingColPx, triggeringInstructionTriggerType, triggeringInstructionTriggerAction, triggeringInstructionTriggerPrice, triggeringInstructionTriggerTradingSessionID, triggeringInstructionTriggerSymbol, triggeringInstructionTriggerSecurityID, triggeringInstructionTriggerSecurityIDSource, triggeringInstructionTriggerPriceDirection, tradingSessionID, timeInForce, expireDate, execInst, allocID, copyMsgIndicator, matchIncrement, pegPriceType, maxFloor, settlCurrAmt, optionPremiumAmt, openCloseIndicator, sMPLevel, sMPMethod, sMPID }
 
 theorem ExecutionReportNew.decode_agrees (record : ExecutionReportNew) (tokens : List Token)
     (agrees : ∀ tags ∈ ExecutionReportNew.tags, select tags tokens = select tags (encodeParts record.parts)) :
@@ -817,39 +829,47 @@ theorem ExecutionReportNew.decode_agrees (record : ExecutionReportNew) (tokens :
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 11 (by decide +kernel)))
   have triggeringInstructionTriggerPrice := readOptional_part [49, 49, 48, 50] record.triggeringInstructionTriggerPrice tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 12 (by decide +kernel)))
-  have triggeringInstructionTriggerSymbol := readOptional_part [49, 49, 48, 51] record.triggeringInstructionTriggerSymbol tokens
+  have triggeringInstructionTriggerTradingSessionID := readOptional_part [49, 49, 49, 51] record.triggeringInstructionTriggerTradingSessionID tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 13 (by decide +kernel)))
-  have tradingSessionID := readOptional_part [51, 51, 54] record.tradingSessionID tokens
+  have triggeringInstructionTriggerSymbol := readOptional_part [49, 49, 48, 51] record.triggeringInstructionTriggerSymbol tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 14 (by decide +kernel)))
-  have timeInForce := readRequired_part [53, 57] record.timeInForce tokens
+  have triggeringInstructionTriggerSecurityID := readOptional_part [49, 49, 48, 52] record.triggeringInstructionTriggerSecurityID tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 15 (by decide +kernel)))
-  have expireDate := readOptional_part [52, 51, 50] record.expireDate tokens
+  have triggeringInstructionTriggerSecurityIDSource := readOptional_part [49, 49, 48, 53] record.triggeringInstructionTriggerSecurityIDSource tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 16 (by decide +kernel)))
-  have execInst := readOptional_part [49, 56] record.execInst tokens
+  have triggeringInstructionTriggerPriceDirection := readOptional_part [49, 49, 48, 57] record.triggeringInstructionTriggerPriceDirection tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 17 (by decide +kernel)))
-  have allocID := readOptional_part [55, 48] record.allocID tokens
+  have tradingSessionID := readOptional_part [51, 51, 54] record.tradingSessionID tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 18 (by decide +kernel)))
-  have copyMsgIndicator := readOptional_part [55, 57, 55] record.copyMsgIndicator tokens
+  have timeInForce := readRequired_part [53, 57] record.timeInForce tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 19 (by decide +kernel)))
-  have matchIncrement := readOptional_part [49, 48, 56, 57] record.matchIncrement tokens
+  have expireDate := readOptional_part [52, 51, 50] record.expireDate tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 20 (by decide +kernel)))
-  have pegPriceType := readOptional_part [49, 48, 57, 52] record.pegPriceType tokens
+  have execInst := readOptional_part [49, 56] record.execInst tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 21 (by decide +kernel)))
-  have maxFloor := readOptional_part [49, 49, 49] record.maxFloor tokens
+  have allocID := readOptional_part [55, 48] record.allocID tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 22 (by decide +kernel)))
-  have settlCurrAmt := readOptional_part [49, 49, 57] record.settlCurrAmt tokens
+  have copyMsgIndicator := readOptional_part [55, 57, 55] record.copyMsgIndicator tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 23 (by decide +kernel)))
-  have optionPremiumAmt := readOptional_part [50, 48, 48, 49, 53] record.optionPremiumAmt tokens
+  have matchIncrement := readOptional_part [49, 48, 56, 57] record.matchIncrement tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 24 (by decide +kernel)))
-  have openCloseIndicator := readOptional_part [50, 48, 49, 57, 57] record.openCloseIndicator tokens
+  have pegPriceType := readOptional_part [49, 48, 57, 52] record.pegPriceType tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 25 (by decide +kernel)))
-  have sMPLevel := readOptional_part [50, 49, 49, 49, 52] record.sMPLevel tokens
+  have maxFloor := readOptional_part [49, 49, 49] record.maxFloor tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 26 (by decide +kernel)))
-  have sMPMethod := readOptional_part [50, 49, 49, 49, 53] record.sMPMethod tokens
+  have settlCurrAmt := readOptional_part [49, 49, 57] record.settlCurrAmt tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 27 (by decide +kernel)))
-  have sMPID := readOptional_part [50, 49, 49, 49, 54] record.sMPID tokens
+  have optionPremiumAmt := readOptional_part [50, 48, 48, 49, 53] record.optionPremiumAmt tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 28 (by decide +kernel)))
-  simp only [ExecutionReportNew.decode, noPartyIDs, account, orderCapacity, instrumentSecurityID, instrumentSecurityIDSource, side, orderQtyDataOrderQty, ordType, price, underlyingColPx, triggeringInstructionTriggerType, triggeringInstructionTriggerAction, triggeringInstructionTriggerPrice, triggeringInstructionTriggerSymbol, tradingSessionID, timeInForce, expireDate, execInst, allocID, copyMsgIndicator, matchIncrement, pegPriceType, maxFloor, settlCurrAmt, optionPremiumAmt, openCloseIndicator, sMPLevel, sMPMethod, sMPID, some_bind] <;> rfl
+  have openCloseIndicator := readOptional_part [50, 48, 49, 57, 57] record.openCloseIndicator tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 29 (by decide +kernel)))
+  have sMPLevel := readOptional_part [50, 49, 49, 49, 52] record.sMPLevel tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 30 (by decide +kernel)))
+  have sMPMethod := readOptional_part [50, 49, 49, 49, 53] record.sMPMethod tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 31 (by decide +kernel)))
+  have sMPID := readOptional_part [50, 49, 49, 49, 54] record.sMPID tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 32 (by decide +kernel)))
+  simp only [ExecutionReportNew.decode, noPartyIDs, account, orderCapacity, instrumentSecurityID, instrumentSecurityIDSource, side, orderQtyDataOrderQty, ordType, price, underlyingColPx, triggeringInstructionTriggerType, triggeringInstructionTriggerAction, triggeringInstructionTriggerPrice, triggeringInstructionTriggerTradingSessionID, triggeringInstructionTriggerSymbol, triggeringInstructionTriggerSecurityID, triggeringInstructionTriggerSecurityIDSource, triggeringInstructionTriggerPriceDirection, tradingSessionID, timeInForce, expireDate, execInst, allocID, copyMsgIndicator, matchIncrement, pegPriceType, maxFloor, settlCurrAmt, optionPremiumAmt, openCloseIndicator, sMPLevel, sMPMethod, sMPID, some_bind] <;> rfl
 
 theorem ExecutionReportNew.taken (record : ExecutionReportNew) : Paired pairing (encodeParts record.parts) :=
   paired_cons pairing _ _ (paired_group pairing [52, 53, 51] NoPartyIDs.members NoPartyIDs.encode NoPartyIDs.within (by decide) (by decide) NoPartyIDs.taken record.noPartyIDs)
@@ -865,23 +885,27 @@ theorem ExecutionReportNew.taken (record : ExecutionReportNew) : Paired pairing 
             (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 48] record.triggeringInstructionTriggerType (by decide) (by decide))
              (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 49] record.triggeringInstructionTriggerAction (by decide) (by decide))
               (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 50] record.triggeringInstructionTriggerPrice (by decide) (by decide))
-               (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 51] record.triggeringInstructionTriggerSymbol (by decide) (by decide))
-                (paired_cons pairing _ _ (paired_optional pairing [51, 51, 54] record.tradingSessionID (by decide) (by decide))
-                 (paired_cons pairing _ _ (paired_required pairing [53, 57] record.timeInForce (by decide) (by decide))
-                  (paired_cons pairing _ _ (paired_optional pairing [52, 51, 50] record.expireDate (by decide) (by decide))
-                   (paired_cons pairing _ _ (paired_optional pairing [49, 56] record.execInst (by decide) (by decide))
-                    (paired_cons pairing _ _ (paired_optional pairing [55, 48] record.allocID (by decide) (by decide))
-                     (paired_cons pairing _ _ (paired_optional pairing [55, 57, 55] record.copyMsgIndicator (by decide) (by decide))
-                      (paired_cons pairing _ _ (paired_optional pairing [49, 48, 56, 57] record.matchIncrement (by decide) (by decide))
-                       (paired_cons pairing _ _ (paired_optional pairing [49, 48, 57, 52] record.pegPriceType (by decide) (by decide))
-                        (paired_cons pairing _ _ (paired_optional pairing [49, 49, 49] record.maxFloor (by decide) (by decide))
-                         (paired_cons pairing _ _ (paired_optional pairing [49, 49, 57] record.settlCurrAmt (by decide) (by decide))
-                          (paired_cons pairing _ _ (paired_optional pairing [50, 48, 48, 49, 53] record.optionPremiumAmt (by decide) (by decide))
-                           (paired_cons pairing _ _ (paired_optional pairing [50, 48, 49, 57, 57] record.openCloseIndicator (by decide) (by decide))
-                            (paired_cons pairing _ _ (paired_optional pairing [50, 49, 49, 49, 52] record.sMPLevel (by decide) (by decide))
-                             (paired_cons pairing _ _ (paired_optional pairing [50, 49, 49, 49, 53] record.sMPMethod (by decide) (by decide))
-                              (paired_cons pairing _ _ (paired_optional pairing [50, 49, 49, 49, 54] record.sMPID (by decide) (by decide))
-                               (paired_none pairing)))))))))))))))))))))))))))))
+               (paired_cons pairing _ _ (paired_optional pairing [49, 49, 49, 51] record.triggeringInstructionTriggerTradingSessionID (by decide) (by decide))
+                (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 51] record.triggeringInstructionTriggerSymbol (by decide) (by decide))
+                 (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 52] record.triggeringInstructionTriggerSecurityID (by decide) (by decide))
+                  (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 53] record.triggeringInstructionTriggerSecurityIDSource (by decide) (by decide))
+                   (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 57] record.triggeringInstructionTriggerPriceDirection (by decide) (by decide))
+                    (paired_cons pairing _ _ (paired_optional pairing [51, 51, 54] record.tradingSessionID (by decide) (by decide))
+                     (paired_cons pairing _ _ (paired_required pairing [53, 57] record.timeInForce (by decide) (by decide))
+                      (paired_cons pairing _ _ (paired_optional pairing [52, 51, 50] record.expireDate (by decide) (by decide))
+                       (paired_cons pairing _ _ (paired_optional pairing [49, 56] record.execInst (by decide) (by decide))
+                        (paired_cons pairing _ _ (paired_optional pairing [55, 48] record.allocID (by decide) (by decide))
+                         (paired_cons pairing _ _ (paired_optional pairing [55, 57, 55] record.copyMsgIndicator (by decide) (by decide))
+                          (paired_cons pairing _ _ (paired_optional pairing [49, 48, 56, 57] record.matchIncrement (by decide) (by decide))
+                           (paired_cons pairing _ _ (paired_optional pairing [49, 48, 57, 52] record.pegPriceType (by decide) (by decide))
+                            (paired_cons pairing _ _ (paired_optional pairing [49, 49, 49] record.maxFloor (by decide) (by decide))
+                             (paired_cons pairing _ _ (paired_optional pairing [49, 49, 57] record.settlCurrAmt (by decide) (by decide))
+                              (paired_cons pairing _ _ (paired_optional pairing [50, 48, 48, 49, 53] record.optionPremiumAmt (by decide) (by decide))
+                               (paired_cons pairing _ _ (paired_optional pairing [50, 48, 49, 57, 57] record.openCloseIndicator (by decide) (by decide))
+                                (paired_cons pairing _ _ (paired_optional pairing [50, 49, 49, 49, 52] record.sMPLevel (by decide) (by decide))
+                                 (paired_cons pairing _ _ (paired_optional pairing [50, 49, 49, 49, 53] record.sMPMethod (by decide) (by decide))
+                                  (paired_cons pairing _ _ (paired_optional pairing [50, 49, 49, 49, 54] record.sMPID (by decide) (by decide))
+                                   (paired_none pairing)))))))))))))))))))))))))))))))))
 
 structure ExecutionReportCanceled where
   noPartyIDs : List NoPartyIDs  -- tag 453
@@ -1047,7 +1071,12 @@ structure ExecutionReportRejected where
   triggeringInstructionTriggerType : Option (Terminated 1)  -- tag 1100
   triggeringInstructionTriggerAction : Option (Terminated 1)  -- tag 1101
   triggeringInstructionTriggerPrice : Option (Terminated 1)  -- tag 1102
+  triggeringInstructionTriggerTradingSessionID : Option (Terminated 1)  -- tag 1113
   triggeringInstructionTriggerSymbol : Option (Terminated 1)  -- tag 1103
+  triggeringInstructionTriggerSecurityID : Option (Terminated 1)  -- tag 1104
+  triggeringInstructionTriggerSecurityIDSource : Option (Terminated 1)  -- tag 1105
+  triggeringInstructionTriggerPriceType : Option (Terminated 1)  -- tag 1107
+  triggeringInstructionTriggerPriceDirection : Option (Terminated 1)  -- tag 1109
   tradingSessionID : Option (Terminated 1)  -- tag 336
   timeInForce : Terminated 1  -- tag 59
   expireDate : Option (Terminated 1)  -- tag 432
@@ -1080,7 +1109,12 @@ def ExecutionReportRejected.parts (record : ExecutionReportRejected) : List Part
    Part.optional [49, 49, 48, 48] record.triggeringInstructionTriggerType,
    Part.optional [49, 49, 48, 49] record.triggeringInstructionTriggerAction,
    Part.optional [49, 49, 48, 50] record.triggeringInstructionTriggerPrice,
+   Part.optional [49, 49, 49, 51] record.triggeringInstructionTriggerTradingSessionID,
    Part.optional [49, 49, 48, 51] record.triggeringInstructionTriggerSymbol,
+   Part.optional [49, 49, 48, 52] record.triggeringInstructionTriggerSecurityID,
+   Part.optional [49, 49, 48, 53] record.triggeringInstructionTriggerSecurityIDSource,
+   Part.optional [49, 49, 48, 55] record.triggeringInstructionTriggerPriceType,
+   Part.optional [49, 49, 48, 57] record.triggeringInstructionTriggerPriceDirection,
    Part.optional [51, 51, 54] record.tradingSessionID,
    Part.required [53, 57] record.timeInForce,
    Part.optional [52, 51, 50] record.expireDate,
@@ -1097,7 +1131,7 @@ def ExecutionReportRejected.parts (record : ExecutionReportRejected) : List Part
    Part.optional [50, 49, 49, 49, 54] record.sMPID]
 
 def ExecutionReportRejected.tags : List (List (List UInt8)) :=
-  [[[49, 48, 51]], [[53, 56]], [[52, 49]], [52, 53, 51] :: NoPartyIDs.members, [[49]], [[53, 50, 56]], [[52, 56]], [[50, 50]], [[53, 52]], [[51, 56]], [[52, 48]], [[52, 52]], [[50, 49, 49, 48, 49]], [[49, 49, 48, 48]], [[49, 49, 48, 49]], [[49, 49, 48, 50]], [[49, 49, 48, 51]], [[51, 51, 54]], [[53, 57]], [[52, 51, 50]], [[49, 56]], [[55, 48]], [[55, 57, 55]], [[49, 48, 56, 57]], [[49, 49, 49]], [[49, 49, 57]], [[50, 48, 48, 49, 53]], [[50, 48, 49, 57, 57]], [[50, 49, 49, 49, 52]], [[50, 49, 49, 49, 53]], [[50, 49, 49, 49, 54]]]
+  [[[49, 48, 51]], [[53, 56]], [[52, 49]], [52, 53, 51] :: NoPartyIDs.members, [[49]], [[53, 50, 56]], [[52, 56]], [[50, 50]], [[53, 52]], [[51, 56]], [[52, 48]], [[52, 52]], [[50, 49, 49, 48, 49]], [[49, 49, 48, 48]], [[49, 49, 48, 49]], [[49, 49, 48, 50]], [[49, 49, 49, 51]], [[49, 49, 48, 51]], [[49, 49, 48, 52]], [[49, 49, 48, 53]], [[49, 49, 48, 55]], [[49, 49, 48, 57]], [[51, 51, 54]], [[53, 57]], [[52, 51, 50]], [[49, 56]], [[55, 48]], [[55, 57, 55]], [[49, 48, 56, 57]], [[49, 49, 49]], [[49, 49, 57]], [[50, 48, 48, 49, 53]], [[50, 48, 49, 57, 57]], [[50, 49, 49, 49, 52]], [[50, 49, 49, 49, 53]], [[50, 49, 49, 49, 54]]]
 
 theorem ExecutionReportRejected.shape (record : ExecutionReportRejected) : record.parts.map Part.tags = ExecutionReportRejected.tags := rfl
 
@@ -1118,7 +1152,12 @@ def ExecutionReportRejected.decode (tokens : List Token) : Option ExecutionRepor
   let triggeringInstructionTriggerType ← readOptional [49, 49, 48, 48] tokens
   let triggeringInstructionTriggerAction ← readOptional [49, 49, 48, 49] tokens
   let triggeringInstructionTriggerPrice ← readOptional [49, 49, 48, 50] tokens
+  let triggeringInstructionTriggerTradingSessionID ← readOptional [49, 49, 49, 51] tokens
   let triggeringInstructionTriggerSymbol ← readOptional [49, 49, 48, 51] tokens
+  let triggeringInstructionTriggerSecurityID ← readOptional [49, 49, 48, 52] tokens
+  let triggeringInstructionTriggerSecurityIDSource ← readOptional [49, 49, 48, 53] tokens
+  let triggeringInstructionTriggerPriceType ← readOptional [49, 49, 48, 55] tokens
+  let triggeringInstructionTriggerPriceDirection ← readOptional [49, 49, 48, 57] tokens
   let tradingSessionID ← readOptional [51, 51, 54] tokens
   let timeInForce ← readRequired [53, 57] tokens
   let expireDate ← readOptional [52, 51, 50] tokens
@@ -1133,7 +1172,7 @@ def ExecutionReportRejected.decode (tokens : List Token) : Option ExecutionRepor
   let sMPLevel ← readOptional [50, 49, 49, 49, 52] tokens
   let sMPMethod ← readOptional [50, 49, 49, 49, 53] tokens
   let sMPID ← readOptional [50, 49, 49, 49, 54] tokens
-  pure { ordRejReason, text, origClOrdID, noPartyIDs, account, orderCapacity, instrumentSecurityID, instrumentSecurityIDSource, side, orderQtyDataOrderQty, ordType, price, underlyingColPx, triggeringInstructionTriggerType, triggeringInstructionTriggerAction, triggeringInstructionTriggerPrice, triggeringInstructionTriggerSymbol, tradingSessionID, timeInForce, expireDate, execInst, allocID, copyMsgIndicator, matchIncrement, maxFloor, settlCurrAmt, optionPremiumAmt, openCloseIndicator, sMPLevel, sMPMethod, sMPID }
+  pure { ordRejReason, text, origClOrdID, noPartyIDs, account, orderCapacity, instrumentSecurityID, instrumentSecurityIDSource, side, orderQtyDataOrderQty, ordType, price, underlyingColPx, triggeringInstructionTriggerType, triggeringInstructionTriggerAction, triggeringInstructionTriggerPrice, triggeringInstructionTriggerTradingSessionID, triggeringInstructionTriggerSymbol, triggeringInstructionTriggerSecurityID, triggeringInstructionTriggerSecurityIDSource, triggeringInstructionTriggerPriceType, triggeringInstructionTriggerPriceDirection, tradingSessionID, timeInForce, expireDate, execInst, allocID, copyMsgIndicator, matchIncrement, maxFloor, settlCurrAmt, optionPremiumAmt, openCloseIndicator, sMPLevel, sMPMethod, sMPID }
 
 theorem ExecutionReportRejected.decode_agrees (record : ExecutionReportRejected) (tokens : List Token)
     (agrees : ∀ tags ∈ ExecutionReportRejected.tags, select tags tokens = select tags (encodeParts record.parts)) :
@@ -1171,37 +1210,47 @@ theorem ExecutionReportRejected.decode_agrees (record : ExecutionReportRejected)
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 14 (by decide +kernel)))
   have triggeringInstructionTriggerPrice := readOptional_part [49, 49, 48, 50] record.triggeringInstructionTriggerPrice tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 15 (by decide +kernel)))
-  have triggeringInstructionTriggerSymbol := readOptional_part [49, 49, 48, 51] record.triggeringInstructionTriggerSymbol tokens
+  have triggeringInstructionTriggerTradingSessionID := readOptional_part [49, 49, 49, 51] record.triggeringInstructionTriggerTradingSessionID tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 16 (by decide +kernel)))
-  have tradingSessionID := readOptional_part [51, 51, 54] record.tradingSessionID tokens
+  have triggeringInstructionTriggerSymbol := readOptional_part [49, 49, 48, 51] record.triggeringInstructionTriggerSymbol tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 17 (by decide +kernel)))
-  have timeInForce := readRequired_part [53, 57] record.timeInForce tokens
+  have triggeringInstructionTriggerSecurityID := readOptional_part [49, 49, 48, 52] record.triggeringInstructionTriggerSecurityID tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 18 (by decide +kernel)))
-  have expireDate := readOptional_part [52, 51, 50] record.expireDate tokens
+  have triggeringInstructionTriggerSecurityIDSource := readOptional_part [49, 49, 48, 53] record.triggeringInstructionTriggerSecurityIDSource tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 19 (by decide +kernel)))
-  have execInst := readOptional_part [49, 56] record.execInst tokens
+  have triggeringInstructionTriggerPriceType := readOptional_part [49, 49, 48, 55] record.triggeringInstructionTriggerPriceType tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 20 (by decide +kernel)))
-  have allocID := readOptional_part [55, 48] record.allocID tokens
+  have triggeringInstructionTriggerPriceDirection := readOptional_part [49, 49, 48, 57] record.triggeringInstructionTriggerPriceDirection tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 21 (by decide +kernel)))
-  have copyMsgIndicator := readOptional_part [55, 57, 55] record.copyMsgIndicator tokens
+  have tradingSessionID := readOptional_part [51, 51, 54] record.tradingSessionID tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 22 (by decide +kernel)))
-  have matchIncrement := readOptional_part [49, 48, 56, 57] record.matchIncrement tokens
+  have timeInForce := readRequired_part [53, 57] record.timeInForce tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 23 (by decide +kernel)))
-  have maxFloor := readOptional_part [49, 49, 49] record.maxFloor tokens
+  have expireDate := readOptional_part [52, 51, 50] record.expireDate tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 24 (by decide +kernel)))
-  have settlCurrAmt := readOptional_part [49, 49, 57] record.settlCurrAmt tokens
+  have execInst := readOptional_part [49, 56] record.execInst tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 25 (by decide +kernel)))
-  have optionPremiumAmt := readOptional_part [50, 48, 48, 49, 53] record.optionPremiumAmt tokens
+  have allocID := readOptional_part [55, 48] record.allocID tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 26 (by decide +kernel)))
-  have openCloseIndicator := readOptional_part [50, 48, 49, 57, 57] record.openCloseIndicator tokens
+  have copyMsgIndicator := readOptional_part [55, 57, 55] record.copyMsgIndicator tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 27 (by decide +kernel)))
-  have sMPLevel := readOptional_part [50, 49, 49, 49, 52] record.sMPLevel tokens
+  have matchIncrement := readOptional_part [49, 48, 56, 57] record.matchIncrement tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 28 (by decide +kernel)))
-  have sMPMethod := readOptional_part [50, 49, 49, 49, 53] record.sMPMethod tokens
+  have maxFloor := readOptional_part [49, 49, 49] record.maxFloor tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 29 (by decide +kernel)))
-  have sMPID := readOptional_part [50, 49, 49, 49, 54] record.sMPID tokens
+  have settlCurrAmt := readOptional_part [49, 49, 57] record.settlCurrAmt tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 30 (by decide +kernel)))
-  simp only [ExecutionReportRejected.decode, ordRejReason, text, origClOrdID, noPartyIDs, account, orderCapacity, instrumentSecurityID, instrumentSecurityIDSource, side, orderQtyDataOrderQty, ordType, price, underlyingColPx, triggeringInstructionTriggerType, triggeringInstructionTriggerAction, triggeringInstructionTriggerPrice, triggeringInstructionTriggerSymbol, tradingSessionID, timeInForce, expireDate, execInst, allocID, copyMsgIndicator, matchIncrement, maxFloor, settlCurrAmt, optionPremiumAmt, openCloseIndicator, sMPLevel, sMPMethod, sMPID, some_bind] <;> rfl
+  have optionPremiumAmt := readOptional_part [50, 48, 48, 49, 53] record.optionPremiumAmt tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 31 (by decide +kernel)))
+  have openCloseIndicator := readOptional_part [50, 48, 49, 57, 57] record.openCloseIndicator tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 32 (by decide +kernel)))
+  have sMPLevel := readOptional_part [50, 49, 49, 49, 52] record.sMPLevel tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 33 (by decide +kernel)))
+  have sMPMethod := readOptional_part [50, 49, 49, 49, 53] record.sMPMethod tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 34 (by decide +kernel)))
+  have sMPID := readOptional_part [50, 49, 49, 49, 54] record.sMPID tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 35 (by decide +kernel)))
+  simp only [ExecutionReportRejected.decode, ordRejReason, text, origClOrdID, noPartyIDs, account, orderCapacity, instrumentSecurityID, instrumentSecurityIDSource, side, orderQtyDataOrderQty, ordType, price, underlyingColPx, triggeringInstructionTriggerType, triggeringInstructionTriggerAction, triggeringInstructionTriggerPrice, triggeringInstructionTriggerTradingSessionID, triggeringInstructionTriggerSymbol, triggeringInstructionTriggerSecurityID, triggeringInstructionTriggerSecurityIDSource, triggeringInstructionTriggerPriceType, triggeringInstructionTriggerPriceDirection, tradingSessionID, timeInForce, expireDate, execInst, allocID, copyMsgIndicator, matchIncrement, maxFloor, settlCurrAmt, optionPremiumAmt, openCloseIndicator, sMPLevel, sMPMethod, sMPID, some_bind] <;> rfl
 
 theorem ExecutionReportRejected.taken (record : ExecutionReportRejected) : Paired pairing (encodeParts record.parts) :=
   paired_cons pairing _ _ (paired_required pairing [49, 48, 51] record.ordRejReason (by decide) (by decide))
@@ -1220,22 +1269,27 @@ theorem ExecutionReportRejected.taken (record : ExecutionReportRejected) : Paire
                (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 48] record.triggeringInstructionTriggerType (by decide) (by decide))
                 (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 49] record.triggeringInstructionTriggerAction (by decide) (by decide))
                  (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 50] record.triggeringInstructionTriggerPrice (by decide) (by decide))
-                  (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 51] record.triggeringInstructionTriggerSymbol (by decide) (by decide))
-                   (paired_cons pairing _ _ (paired_optional pairing [51, 51, 54] record.tradingSessionID (by decide) (by decide))
-                    (paired_cons pairing _ _ (paired_required pairing [53, 57] record.timeInForce (by decide) (by decide))
-                     (paired_cons pairing _ _ (paired_optional pairing [52, 51, 50] record.expireDate (by decide) (by decide))
-                      (paired_cons pairing _ _ (paired_optional pairing [49, 56] record.execInst (by decide) (by decide))
-                       (paired_cons pairing _ _ (paired_optional pairing [55, 48] record.allocID (by decide) (by decide))
-                        (paired_cons pairing _ _ (paired_optional pairing [55, 57, 55] record.copyMsgIndicator (by decide) (by decide))
-                         (paired_cons pairing _ _ (paired_optional pairing [49, 48, 56, 57] record.matchIncrement (by decide) (by decide))
-                          (paired_cons pairing _ _ (paired_optional pairing [49, 49, 49] record.maxFloor (by decide) (by decide))
-                           (paired_cons pairing _ _ (paired_optional pairing [49, 49, 57] record.settlCurrAmt (by decide) (by decide))
-                            (paired_cons pairing _ _ (paired_optional pairing [50, 48, 48, 49, 53] record.optionPremiumAmt (by decide) (by decide))
-                             (paired_cons pairing _ _ (paired_optional pairing [50, 48, 49, 57, 57] record.openCloseIndicator (by decide) (by decide))
-                              (paired_cons pairing _ _ (paired_optional pairing [50, 49, 49, 49, 52] record.sMPLevel (by decide) (by decide))
-                               (paired_cons pairing _ _ (paired_optional pairing [50, 49, 49, 49, 53] record.sMPMethod (by decide) (by decide))
-                                (paired_cons pairing _ _ (paired_optional pairing [50, 49, 49, 49, 54] record.sMPID (by decide) (by decide))
-                                 (paired_none pairing)))))))))))))))))))))))))))))))
+                  (paired_cons pairing _ _ (paired_optional pairing [49, 49, 49, 51] record.triggeringInstructionTriggerTradingSessionID (by decide) (by decide))
+                   (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 51] record.triggeringInstructionTriggerSymbol (by decide) (by decide))
+                    (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 52] record.triggeringInstructionTriggerSecurityID (by decide) (by decide))
+                     (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 53] record.triggeringInstructionTriggerSecurityIDSource (by decide) (by decide))
+                      (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 55] record.triggeringInstructionTriggerPriceType (by decide) (by decide))
+                       (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 57] record.triggeringInstructionTriggerPriceDirection (by decide) (by decide))
+                        (paired_cons pairing _ _ (paired_optional pairing [51, 51, 54] record.tradingSessionID (by decide) (by decide))
+                         (paired_cons pairing _ _ (paired_required pairing [53, 57] record.timeInForce (by decide) (by decide))
+                          (paired_cons pairing _ _ (paired_optional pairing [52, 51, 50] record.expireDate (by decide) (by decide))
+                           (paired_cons pairing _ _ (paired_optional pairing [49, 56] record.execInst (by decide) (by decide))
+                            (paired_cons pairing _ _ (paired_optional pairing [55, 48] record.allocID (by decide) (by decide))
+                             (paired_cons pairing _ _ (paired_optional pairing [55, 57, 55] record.copyMsgIndicator (by decide) (by decide))
+                              (paired_cons pairing _ _ (paired_optional pairing [49, 48, 56, 57] record.matchIncrement (by decide) (by decide))
+                               (paired_cons pairing _ _ (paired_optional pairing [49, 49, 49] record.maxFloor (by decide) (by decide))
+                                (paired_cons pairing _ _ (paired_optional pairing [49, 49, 57] record.settlCurrAmt (by decide) (by decide))
+                                 (paired_cons pairing _ _ (paired_optional pairing [50, 48, 48, 49, 53] record.optionPremiumAmt (by decide) (by decide))
+                                  (paired_cons pairing _ _ (paired_optional pairing [50, 48, 49, 57, 57] record.openCloseIndicator (by decide) (by decide))
+                                   (paired_cons pairing _ _ (paired_optional pairing [50, 49, 49, 49, 52] record.sMPLevel (by decide) (by decide))
+                                    (paired_cons pairing _ _ (paired_optional pairing [50, 49, 49, 49, 53] record.sMPMethod (by decide) (by decide))
+                                     (paired_cons pairing _ _ (paired_optional pairing [50, 49, 49, 49, 54] record.sMPID (by decide) (by decide))
+                                      (paired_none pairing))))))))))))))))))))))))))))))))))))
 
 structure ExecutionReportRestated where
   noPartyIDs : List NoPartyIDs  -- tag 453
@@ -1251,7 +1305,12 @@ structure ExecutionReportRestated where
   triggeringInstructionTriggerType : Option (Terminated 1)  -- tag 1100
   triggeringInstructionTriggerAction : Option (Terminated 1)  -- tag 1101
   triggeringInstructionTriggerPrice : Option (Terminated 1)  -- tag 1102
+  triggeringInstructionTriggerTradingSessionID : Option (Terminated 1)  -- tag 1113
   triggeringInstructionTriggerSymbol : Option (Terminated 1)  -- tag 1103
+  triggeringInstructionTriggerSecurityID : Option (Terminated 1)  -- tag 1104
+  triggeringInstructionTriggerSecurityIDSource : Option (Terminated 1)  -- tag 1105
+  triggeringInstructionTriggerPriceType : Option (Terminated 1)  -- tag 1107
+  triggeringInstructionTriggerPriceDirection : Option (Terminated 1)  -- tag 1109
   tradingSessionID : Option (Terminated 1)  -- tag 336
   timeInForce : Terminated 1  -- tag 59
   expireDate : Option (Terminated 1)  -- tag 432
@@ -1286,7 +1345,12 @@ def ExecutionReportRestated.parts (record : ExecutionReportRestated) : List Part
    Part.optional [49, 49, 48, 48] record.triggeringInstructionTriggerType,
    Part.optional [49, 49, 48, 49] record.triggeringInstructionTriggerAction,
    Part.optional [49, 49, 48, 50] record.triggeringInstructionTriggerPrice,
+   Part.optional [49, 49, 49, 51] record.triggeringInstructionTriggerTradingSessionID,
    Part.optional [49, 49, 48, 51] record.triggeringInstructionTriggerSymbol,
+   Part.optional [49, 49, 48, 52] record.triggeringInstructionTriggerSecurityID,
+   Part.optional [49, 49, 48, 53] record.triggeringInstructionTriggerSecurityIDSource,
+   Part.optional [49, 49, 48, 55] record.triggeringInstructionTriggerPriceType,
+   Part.optional [49, 49, 48, 57] record.triggeringInstructionTriggerPriceDirection,
    Part.optional [51, 51, 54] record.tradingSessionID,
    Part.required [53, 57] record.timeInForce,
    Part.optional [52, 51, 50] record.expireDate,
@@ -1308,7 +1372,7 @@ def ExecutionReportRestated.parts (record : ExecutionReportRestated) : List Part
    Part.optional [50, 49, 49, 48, 48] record.lastUnderlyingPx]
 
 def ExecutionReportRestated.tags : List (List (List UInt8)) :=
-  [[52, 53, 51] :: NoPartyIDs.members, [[49]], [[53, 50, 56]], [[52, 56]], [[50, 50]], [[53, 52]], [[51, 56]], [[52, 48]], [[52, 52]], [[50, 49, 49, 48, 49]], [[49, 49, 48, 48]], [[49, 49, 48, 49]], [[49, 49, 48, 50]], [[49, 49, 48, 51]], [[51, 51, 54]], [[53, 57]], [[52, 51, 50]], [[49, 56]], [[51, 55, 56]], [[55, 48]], [[49, 49, 57]], [[50, 48, 48, 49, 53]], [[55, 57, 55]], [[49, 48, 56, 57]], [[49, 49, 49]], [[50, 48, 49, 57, 57]], [[50, 49, 49, 49, 52]], [[50, 49, 49, 49, 53]], [[50, 49, 49, 49, 54]], [[56, 56, 48]], [[51, 50]], [[51, 49]], [[50, 49, 49, 48, 48]]]
+  [[52, 53, 51] :: NoPartyIDs.members, [[49]], [[53, 50, 56]], [[52, 56]], [[50, 50]], [[53, 52]], [[51, 56]], [[52, 48]], [[52, 52]], [[50, 49, 49, 48, 49]], [[49, 49, 48, 48]], [[49, 49, 48, 49]], [[49, 49, 48, 50]], [[49, 49, 49, 51]], [[49, 49, 48, 51]], [[49, 49, 48, 52]], [[49, 49, 48, 53]], [[49, 49, 48, 55]], [[49, 49, 48, 57]], [[51, 51, 54]], [[53, 57]], [[52, 51, 50]], [[49, 56]], [[51, 55, 56]], [[55, 48]], [[49, 49, 57]], [[50, 48, 48, 49, 53]], [[55, 57, 55]], [[49, 48, 56, 57]], [[49, 49, 49]], [[50, 48, 49, 57, 57]], [[50, 49, 49, 49, 52]], [[50, 49, 49, 49, 53]], [[50, 49, 49, 49, 54]], [[56, 56, 48]], [[51, 50]], [[51, 49]], [[50, 49, 49, 48, 48]]]
 
 theorem ExecutionReportRestated.shape (record : ExecutionReportRestated) : record.parts.map Part.tags = ExecutionReportRestated.tags := rfl
 
@@ -1326,7 +1390,12 @@ def ExecutionReportRestated.decode (tokens : List Token) : Option ExecutionRepor
   let triggeringInstructionTriggerType ← readOptional [49, 49, 48, 48] tokens
   let triggeringInstructionTriggerAction ← readOptional [49, 49, 48, 49] tokens
   let triggeringInstructionTriggerPrice ← readOptional [49, 49, 48, 50] tokens
+  let triggeringInstructionTriggerTradingSessionID ← readOptional [49, 49, 49, 51] tokens
   let triggeringInstructionTriggerSymbol ← readOptional [49, 49, 48, 51] tokens
+  let triggeringInstructionTriggerSecurityID ← readOptional [49, 49, 48, 52] tokens
+  let triggeringInstructionTriggerSecurityIDSource ← readOptional [49, 49, 48, 53] tokens
+  let triggeringInstructionTriggerPriceType ← readOptional [49, 49, 48, 55] tokens
+  let triggeringInstructionTriggerPriceDirection ← readOptional [49, 49, 48, 57] tokens
   let tradingSessionID ← readOptional [51, 51, 54] tokens
   let timeInForce ← readRequired [53, 57] tokens
   let expireDate ← readOptional [52, 51, 50] tokens
@@ -1346,7 +1415,7 @@ def ExecutionReportRestated.decode (tokens : List Token) : Option ExecutionRepor
   let lastQty ← readRequired [51, 50] tokens
   let lastPx ← readRequired [51, 49] tokens
   let lastUnderlyingPx ← readOptional [50, 49, 49, 48, 48] tokens
-  pure { noPartyIDs, account, orderCapacity, instrumentSecurityID, instrumentSecurityIDSource, side, orderQtyDataOrderQty, ordType, price, underlyingColPx, triggeringInstructionTriggerType, triggeringInstructionTriggerAction, triggeringInstructionTriggerPrice, triggeringInstructionTriggerSymbol, tradingSessionID, timeInForce, expireDate, execInst, execRestatementReason, allocID, settlCurrAmt, optionPremiumAmt, copyMsgIndicator, matchIncrement, maxFloor, openCloseIndicator, sMPLevel, sMPMethod, sMPID, trdMatchID, lastQty, lastPx, lastUnderlyingPx }
+  pure { noPartyIDs, account, orderCapacity, instrumentSecurityID, instrumentSecurityIDSource, side, orderQtyDataOrderQty, ordType, price, underlyingColPx, triggeringInstructionTriggerType, triggeringInstructionTriggerAction, triggeringInstructionTriggerPrice, triggeringInstructionTriggerTradingSessionID, triggeringInstructionTriggerSymbol, triggeringInstructionTriggerSecurityID, triggeringInstructionTriggerSecurityIDSource, triggeringInstructionTriggerPriceType, triggeringInstructionTriggerPriceDirection, tradingSessionID, timeInForce, expireDate, execInst, execRestatementReason, allocID, settlCurrAmt, optionPremiumAmt, copyMsgIndicator, matchIncrement, maxFloor, openCloseIndicator, sMPLevel, sMPMethod, sMPID, trdMatchID, lastQty, lastPx, lastUnderlyingPx }
 
 theorem ExecutionReportRestated.decode_agrees (record : ExecutionReportRestated) (tokens : List Token)
     (agrees : ∀ tags ∈ ExecutionReportRestated.tags, select tags tokens = select tags (encodeParts record.parts)) :
@@ -1378,47 +1447,57 @@ theorem ExecutionReportRestated.decode_agrees (record : ExecutionReportRestated)
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 11 (by decide +kernel)))
   have triggeringInstructionTriggerPrice := readOptional_part [49, 49, 48, 50] record.triggeringInstructionTriggerPrice tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 12 (by decide +kernel)))
-  have triggeringInstructionTriggerSymbol := readOptional_part [49, 49, 48, 51] record.triggeringInstructionTriggerSymbol tokens
+  have triggeringInstructionTriggerTradingSessionID := readOptional_part [49, 49, 49, 51] record.triggeringInstructionTriggerTradingSessionID tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 13 (by decide +kernel)))
-  have tradingSessionID := readOptional_part [51, 51, 54] record.tradingSessionID tokens
+  have triggeringInstructionTriggerSymbol := readOptional_part [49, 49, 48, 51] record.triggeringInstructionTriggerSymbol tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 14 (by decide +kernel)))
-  have timeInForce := readRequired_part [53, 57] record.timeInForce tokens
+  have triggeringInstructionTriggerSecurityID := readOptional_part [49, 49, 48, 52] record.triggeringInstructionTriggerSecurityID tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 15 (by decide +kernel)))
-  have expireDate := readOptional_part [52, 51, 50] record.expireDate tokens
+  have triggeringInstructionTriggerSecurityIDSource := readOptional_part [49, 49, 48, 53] record.triggeringInstructionTriggerSecurityIDSource tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 16 (by decide +kernel)))
-  have execInst := readOptional_part [49, 56] record.execInst tokens
+  have triggeringInstructionTriggerPriceType := readOptional_part [49, 49, 48, 55] record.triggeringInstructionTriggerPriceType tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 17 (by decide +kernel)))
-  have execRestatementReason := readRequired_part [51, 55, 56] record.execRestatementReason tokens
+  have triggeringInstructionTriggerPriceDirection := readOptional_part [49, 49, 48, 57] record.triggeringInstructionTriggerPriceDirection tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 18 (by decide +kernel)))
-  have allocID := readOptional_part [55, 48] record.allocID tokens
+  have tradingSessionID := readOptional_part [51, 51, 54] record.tradingSessionID tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 19 (by decide +kernel)))
-  have settlCurrAmt := readOptional_part [49, 49, 57] record.settlCurrAmt tokens
+  have timeInForce := readRequired_part [53, 57] record.timeInForce tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 20 (by decide +kernel)))
-  have optionPremiumAmt := readOptional_part [50, 48, 48, 49, 53] record.optionPremiumAmt tokens
+  have expireDate := readOptional_part [52, 51, 50] record.expireDate tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 21 (by decide +kernel)))
-  have copyMsgIndicator := readOptional_part [55, 57, 55] record.copyMsgIndicator tokens
+  have execInst := readOptional_part [49, 56] record.execInst tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 22 (by decide +kernel)))
-  have matchIncrement := readOptional_part [49, 48, 56, 57] record.matchIncrement tokens
+  have execRestatementReason := readRequired_part [51, 55, 56] record.execRestatementReason tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 23 (by decide +kernel)))
-  have maxFloor := readOptional_part [49, 49, 49] record.maxFloor tokens
+  have allocID := readOptional_part [55, 48] record.allocID tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 24 (by decide +kernel)))
-  have openCloseIndicator := readOptional_part [50, 48, 49, 57, 57] record.openCloseIndicator tokens
+  have settlCurrAmt := readOptional_part [49, 49, 57] record.settlCurrAmt tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 25 (by decide +kernel)))
-  have sMPLevel := readOptional_part [50, 49, 49, 49, 52] record.sMPLevel tokens
+  have optionPremiumAmt := readOptional_part [50, 48, 48, 49, 53] record.optionPremiumAmt tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 26 (by decide +kernel)))
-  have sMPMethod := readOptional_part [50, 49, 49, 49, 53] record.sMPMethod tokens
+  have copyMsgIndicator := readOptional_part [55, 57, 55] record.copyMsgIndicator tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 27 (by decide +kernel)))
-  have sMPID := readOptional_part [50, 49, 49, 49, 54] record.sMPID tokens
+  have matchIncrement := readOptional_part [49, 48, 56, 57] record.matchIncrement tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 28 (by decide +kernel)))
-  have trdMatchID := readRequired_part [56, 56, 48] record.trdMatchID tokens
+  have maxFloor := readOptional_part [49, 49, 49] record.maxFloor tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 29 (by decide +kernel)))
-  have lastQty := readRequired_part [51, 50] record.lastQty tokens
+  have openCloseIndicator := readOptional_part [50, 48, 49, 57, 57] record.openCloseIndicator tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 30 (by decide +kernel)))
-  have lastPx := readRequired_part [51, 49] record.lastPx tokens
+  have sMPLevel := readOptional_part [50, 49, 49, 49, 52] record.sMPLevel tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 31 (by decide +kernel)))
-  have lastUnderlyingPx := readOptional_part [50, 49, 49, 48, 48] record.lastUnderlyingPx tokens
+  have sMPMethod := readOptional_part [50, 49, 49, 49, 53] record.sMPMethod tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 32 (by decide +kernel)))
-  simp only [ExecutionReportRestated.decode, noPartyIDs, account, orderCapacity, instrumentSecurityID, instrumentSecurityIDSource, side, orderQtyDataOrderQty, ordType, price, underlyingColPx, triggeringInstructionTriggerType, triggeringInstructionTriggerAction, triggeringInstructionTriggerPrice, triggeringInstructionTriggerSymbol, tradingSessionID, timeInForce, expireDate, execInst, execRestatementReason, allocID, settlCurrAmt, optionPremiumAmt, copyMsgIndicator, matchIncrement, maxFloor, openCloseIndicator, sMPLevel, sMPMethod, sMPID, trdMatchID, lastQty, lastPx, lastUnderlyingPx, some_bind] <;> rfl
+  have sMPID := readOptional_part [50, 49, 49, 49, 54] record.sMPID tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 33 (by decide +kernel)))
+  have trdMatchID := readRequired_part [56, 56, 48] record.trdMatchID tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 34 (by decide +kernel)))
+  have lastQty := readRequired_part [51, 50] record.lastQty tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 35 (by decide +kernel)))
+  have lastPx := readRequired_part [51, 49] record.lastPx tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 36 (by decide +kernel)))
+  have lastUnderlyingPx := readOptional_part [50, 49, 49, 48, 48] record.lastUnderlyingPx tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 37 (by decide +kernel)))
+  simp only [ExecutionReportRestated.decode, noPartyIDs, account, orderCapacity, instrumentSecurityID, instrumentSecurityIDSource, side, orderQtyDataOrderQty, ordType, price, underlyingColPx, triggeringInstructionTriggerType, triggeringInstructionTriggerAction, triggeringInstructionTriggerPrice, triggeringInstructionTriggerTradingSessionID, triggeringInstructionTriggerSymbol, triggeringInstructionTriggerSecurityID, triggeringInstructionTriggerSecurityIDSource, triggeringInstructionTriggerPriceType, triggeringInstructionTriggerPriceDirection, tradingSessionID, timeInForce, expireDate, execInst, execRestatementReason, allocID, settlCurrAmt, optionPremiumAmt, copyMsgIndicator, matchIncrement, maxFloor, openCloseIndicator, sMPLevel, sMPMethod, sMPID, trdMatchID, lastQty, lastPx, lastUnderlyingPx, some_bind] <;> rfl
 
 theorem ExecutionReportRestated.taken (record : ExecutionReportRestated) : Paired pairing (encodeParts record.parts) :=
   paired_cons pairing _ _ (paired_group pairing [52, 53, 51] NoPartyIDs.members NoPartyIDs.encode NoPartyIDs.within (by decide) (by decide) NoPartyIDs.taken record.noPartyIDs)
@@ -1434,27 +1513,32 @@ theorem ExecutionReportRestated.taken (record : ExecutionReportRestated) : Paire
             (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 48] record.triggeringInstructionTriggerType (by decide) (by decide))
              (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 49] record.triggeringInstructionTriggerAction (by decide) (by decide))
               (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 50] record.triggeringInstructionTriggerPrice (by decide) (by decide))
-               (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 51] record.triggeringInstructionTriggerSymbol (by decide) (by decide))
-                (paired_cons pairing _ _ (paired_optional pairing [51, 51, 54] record.tradingSessionID (by decide) (by decide))
-                 (paired_cons pairing _ _ (paired_required pairing [53, 57] record.timeInForce (by decide) (by decide))
-                  (paired_cons pairing _ _ (paired_optional pairing [52, 51, 50] record.expireDate (by decide) (by decide))
-                   (paired_cons pairing _ _ (paired_optional pairing [49, 56] record.execInst (by decide) (by decide))
-                    (paired_cons pairing _ _ (paired_required pairing [51, 55, 56] record.execRestatementReason (by decide) (by decide))
-                     (paired_cons pairing _ _ (paired_optional pairing [55, 48] record.allocID (by decide) (by decide))
-                      (paired_cons pairing _ _ (paired_optional pairing [49, 49, 57] record.settlCurrAmt (by decide) (by decide))
-                       (paired_cons pairing _ _ (paired_optional pairing [50, 48, 48, 49, 53] record.optionPremiumAmt (by decide) (by decide))
-                        (paired_cons pairing _ _ (paired_optional pairing [55, 57, 55] record.copyMsgIndicator (by decide) (by decide))
-                         (paired_cons pairing _ _ (paired_optional pairing [49, 48, 56, 57] record.matchIncrement (by decide) (by decide))
-                          (paired_cons pairing _ _ (paired_optional pairing [49, 49, 49] record.maxFloor (by decide) (by decide))
-                           (paired_cons pairing _ _ (paired_optional pairing [50, 48, 49, 57, 57] record.openCloseIndicator (by decide) (by decide))
-                            (paired_cons pairing _ _ (paired_optional pairing [50, 49, 49, 49, 52] record.sMPLevel (by decide) (by decide))
-                             (paired_cons pairing _ _ (paired_optional pairing [50, 49, 49, 49, 53] record.sMPMethod (by decide) (by decide))
-                              (paired_cons pairing _ _ (paired_optional pairing [50, 49, 49, 49, 54] record.sMPID (by decide) (by decide))
-                               (paired_cons pairing _ _ (paired_required pairing [56, 56, 48] record.trdMatchID (by decide) (by decide))
-                                (paired_cons pairing _ _ (paired_required pairing [51, 50] record.lastQty (by decide) (by decide))
-                                 (paired_cons pairing _ _ (paired_required pairing [51, 49] record.lastPx (by decide) (by decide))
-                                  (paired_cons pairing _ _ (paired_optional pairing [50, 49, 49, 48, 48] record.lastUnderlyingPx (by decide) (by decide))
-                                   (paired_none pairing)))))))))))))))))))))))))))))))))
+               (paired_cons pairing _ _ (paired_optional pairing [49, 49, 49, 51] record.triggeringInstructionTriggerTradingSessionID (by decide) (by decide))
+                (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 51] record.triggeringInstructionTriggerSymbol (by decide) (by decide))
+                 (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 52] record.triggeringInstructionTriggerSecurityID (by decide) (by decide))
+                  (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 53] record.triggeringInstructionTriggerSecurityIDSource (by decide) (by decide))
+                   (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 55] record.triggeringInstructionTriggerPriceType (by decide) (by decide))
+                    (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 57] record.triggeringInstructionTriggerPriceDirection (by decide) (by decide))
+                     (paired_cons pairing _ _ (paired_optional pairing [51, 51, 54] record.tradingSessionID (by decide) (by decide))
+                      (paired_cons pairing _ _ (paired_required pairing [53, 57] record.timeInForce (by decide) (by decide))
+                       (paired_cons pairing _ _ (paired_optional pairing [52, 51, 50] record.expireDate (by decide) (by decide))
+                        (paired_cons pairing _ _ (paired_optional pairing [49, 56] record.execInst (by decide) (by decide))
+                         (paired_cons pairing _ _ (paired_required pairing [51, 55, 56] record.execRestatementReason (by decide) (by decide))
+                          (paired_cons pairing _ _ (paired_optional pairing [55, 48] record.allocID (by decide) (by decide))
+                           (paired_cons pairing _ _ (paired_optional pairing [49, 49, 57] record.settlCurrAmt (by decide) (by decide))
+                            (paired_cons pairing _ _ (paired_optional pairing [50, 48, 48, 49, 53] record.optionPremiumAmt (by decide) (by decide))
+                             (paired_cons pairing _ _ (paired_optional pairing [55, 57, 55] record.copyMsgIndicator (by decide) (by decide))
+                              (paired_cons pairing _ _ (paired_optional pairing [49, 48, 56, 57] record.matchIncrement (by decide) (by decide))
+                               (paired_cons pairing _ _ (paired_optional pairing [49, 49, 49] record.maxFloor (by decide) (by decide))
+                                (paired_cons pairing _ _ (paired_optional pairing [50, 48, 49, 57, 57] record.openCloseIndicator (by decide) (by decide))
+                                 (paired_cons pairing _ _ (paired_optional pairing [50, 49, 49, 49, 52] record.sMPLevel (by decide) (by decide))
+                                  (paired_cons pairing _ _ (paired_optional pairing [50, 49, 49, 49, 53] record.sMPMethod (by decide) (by decide))
+                                   (paired_cons pairing _ _ (paired_optional pairing [50, 49, 49, 49, 54] record.sMPID (by decide) (by decide))
+                                    (paired_cons pairing _ _ (paired_required pairing [56, 56, 48] record.trdMatchID (by decide) (by decide))
+                                     (paired_cons pairing _ _ (paired_required pairing [51, 50] record.lastQty (by decide) (by decide))
+                                      (paired_cons pairing _ _ (paired_required pairing [51, 49] record.lastPx (by decide) (by decide))
+                                       (paired_cons pairing _ _ (paired_optional pairing [50, 49, 49, 48, 48] record.lastUnderlyingPx (by decide) (by decide))
+                                        (paired_none pairing))))))))))))))))))))))))))))))))))))))
 
 structure ExecutionReportSuspended where
   noPartyIDs : List NoPartyIDs  -- tag 453
@@ -1469,7 +1553,12 @@ structure ExecutionReportSuspended where
   triggeringInstructionTriggerType : Option (Terminated 1)  -- tag 1100
   triggeringInstructionTriggerAction : Option (Terminated 1)  -- tag 1101
   triggeringInstructionTriggerPrice : Option (Terminated 1)  -- tag 1102
+  triggeringInstructionTriggerTradingSessionID : Option (Terminated 1)  -- tag 1113
   triggeringInstructionTriggerSymbol : Option (Terminated 1)  -- tag 1103
+  triggeringInstructionTriggerSecurityID : Option (Terminated 1)  -- tag 1104
+  triggeringInstructionTriggerSecurityIDSource : Option (Terminated 1)  -- tag 1105
+  triggeringInstructionTriggerPriceType : Option (Terminated 1)  -- tag 1107
+  triggeringInstructionTriggerPriceDirection : Option (Terminated 1)  -- tag 1109
   tradingSessionID : Option (Terminated 1)  -- tag 336
   timeInForce : Terminated 1  -- tag 59
   expireDate : Option (Terminated 1)  -- tag 432
@@ -1496,7 +1585,12 @@ def ExecutionReportSuspended.parts (record : ExecutionReportSuspended) : List Pa
    Part.optional [49, 49, 48, 48] record.triggeringInstructionTriggerType,
    Part.optional [49, 49, 48, 49] record.triggeringInstructionTriggerAction,
    Part.optional [49, 49, 48, 50] record.triggeringInstructionTriggerPrice,
+   Part.optional [49, 49, 49, 51] record.triggeringInstructionTriggerTradingSessionID,
    Part.optional [49, 49, 48, 51] record.triggeringInstructionTriggerSymbol,
+   Part.optional [49, 49, 48, 52] record.triggeringInstructionTriggerSecurityID,
+   Part.optional [49, 49, 48, 53] record.triggeringInstructionTriggerSecurityIDSource,
+   Part.optional [49, 49, 48, 55] record.triggeringInstructionTriggerPriceType,
+   Part.optional [49, 49, 48, 57] record.triggeringInstructionTriggerPriceDirection,
    Part.optional [51, 51, 54] record.tradingSessionID,
    Part.required [53, 57] record.timeInForce,
    Part.optional [52, 51, 50] record.expireDate,
@@ -1511,7 +1605,7 @@ def ExecutionReportSuspended.parts (record : ExecutionReportSuspended) : List Pa
    Part.optional [50, 49, 49, 49, 54] record.sMPID]
 
 def ExecutionReportSuspended.tags : List (List (List UInt8)) :=
-  [[52, 53, 51] :: NoPartyIDs.members, [[49]], [[53, 50, 56]], [[52, 56]], [[50, 50]], [[51, 56]], [[52, 48]], [[52, 52]], [[50, 49, 49, 48, 49]], [[49, 49, 48, 48]], [[49, 49, 48, 49]], [[49, 49, 48, 50]], [[49, 49, 48, 51]], [[51, 51, 54]], [[53, 57]], [[52, 51, 50]], [[49, 56]], [[55, 48]], [[55, 57, 55]], [[49, 49, 49]], [[49, 48, 56, 57]], [[50, 48, 49, 57, 57]], [[50, 49, 49, 49, 52]], [[50, 49, 49, 49, 53]], [[50, 49, 49, 49, 54]]]
+  [[52, 53, 51] :: NoPartyIDs.members, [[49]], [[53, 50, 56]], [[52, 56]], [[50, 50]], [[51, 56]], [[52, 48]], [[52, 52]], [[50, 49, 49, 48, 49]], [[49, 49, 48, 48]], [[49, 49, 48, 49]], [[49, 49, 48, 50]], [[49, 49, 49, 51]], [[49, 49, 48, 51]], [[49, 49, 48, 52]], [[49, 49, 48, 53]], [[49, 49, 48, 55]], [[49, 49, 48, 57]], [[51, 51, 54]], [[53, 57]], [[52, 51, 50]], [[49, 56]], [[55, 48]], [[55, 57, 55]], [[49, 49, 49]], [[49, 48, 56, 57]], [[50, 48, 49, 57, 57]], [[50, 49, 49, 49, 52]], [[50, 49, 49, 49, 53]], [[50, 49, 49, 49, 54]]]
 
 theorem ExecutionReportSuspended.shape (record : ExecutionReportSuspended) : record.parts.map Part.tags = ExecutionReportSuspended.tags := rfl
 
@@ -1528,7 +1622,12 @@ def ExecutionReportSuspended.decode (tokens : List Token) : Option ExecutionRepo
   let triggeringInstructionTriggerType ← readOptional [49, 49, 48, 48] tokens
   let triggeringInstructionTriggerAction ← readOptional [49, 49, 48, 49] tokens
   let triggeringInstructionTriggerPrice ← readOptional [49, 49, 48, 50] tokens
+  let triggeringInstructionTriggerTradingSessionID ← readOptional [49, 49, 49, 51] tokens
   let triggeringInstructionTriggerSymbol ← readOptional [49, 49, 48, 51] tokens
+  let triggeringInstructionTriggerSecurityID ← readOptional [49, 49, 48, 52] tokens
+  let triggeringInstructionTriggerSecurityIDSource ← readOptional [49, 49, 48, 53] tokens
+  let triggeringInstructionTriggerPriceType ← readOptional [49, 49, 48, 55] tokens
+  let triggeringInstructionTriggerPriceDirection ← readOptional [49, 49, 48, 57] tokens
   let tradingSessionID ← readOptional [51, 51, 54] tokens
   let timeInForce ← readRequired [53, 57] tokens
   let expireDate ← readOptional [52, 51, 50] tokens
@@ -1541,7 +1640,7 @@ def ExecutionReportSuspended.decode (tokens : List Token) : Option ExecutionRepo
   let sMPLevel ← readOptional [50, 49, 49, 49, 52] tokens
   let sMPMethod ← readOptional [50, 49, 49, 49, 53] tokens
   let sMPID ← readOptional [50, 49, 49, 49, 54] tokens
-  pure { noPartyIDs, account, orderCapacity, instrumentSecurityID, instrumentSecurityIDSource, orderQtyDataOrderQty, ordType, price, underlyingColPx, triggeringInstructionTriggerType, triggeringInstructionTriggerAction, triggeringInstructionTriggerPrice, triggeringInstructionTriggerSymbol, tradingSessionID, timeInForce, expireDate, execInst, allocID, copyMsgIndicator, maxFloor, matchIncrement, openCloseIndicator, sMPLevel, sMPMethod, sMPID }
+  pure { noPartyIDs, account, orderCapacity, instrumentSecurityID, instrumentSecurityIDSource, orderQtyDataOrderQty, ordType, price, underlyingColPx, triggeringInstructionTriggerType, triggeringInstructionTriggerAction, triggeringInstructionTriggerPrice, triggeringInstructionTriggerTradingSessionID, triggeringInstructionTriggerSymbol, triggeringInstructionTriggerSecurityID, triggeringInstructionTriggerSecurityIDSource, triggeringInstructionTriggerPriceType, triggeringInstructionTriggerPriceDirection, tradingSessionID, timeInForce, expireDate, execInst, allocID, copyMsgIndicator, maxFloor, matchIncrement, openCloseIndicator, sMPLevel, sMPMethod, sMPID }
 
 theorem ExecutionReportSuspended.decode_agrees (record : ExecutionReportSuspended) (tokens : List Token)
     (agrees : ∀ tags ∈ ExecutionReportSuspended.tags, select tags tokens = select tags (encodeParts record.parts)) :
@@ -1571,33 +1670,43 @@ theorem ExecutionReportSuspended.decode_agrees (record : ExecutionReportSuspende
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 10 (by decide +kernel)))
   have triggeringInstructionTriggerPrice := readOptional_part [49, 49, 48, 50] record.triggeringInstructionTriggerPrice tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 11 (by decide +kernel)))
-  have triggeringInstructionTriggerSymbol := readOptional_part [49, 49, 48, 51] record.triggeringInstructionTriggerSymbol tokens
+  have triggeringInstructionTriggerTradingSessionID := readOptional_part [49, 49, 49, 51] record.triggeringInstructionTriggerTradingSessionID tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 12 (by decide +kernel)))
-  have tradingSessionID := readOptional_part [51, 51, 54] record.tradingSessionID tokens
+  have triggeringInstructionTriggerSymbol := readOptional_part [49, 49, 48, 51] record.triggeringInstructionTriggerSymbol tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 13 (by decide +kernel)))
-  have timeInForce := readRequired_part [53, 57] record.timeInForce tokens
+  have triggeringInstructionTriggerSecurityID := readOptional_part [49, 49, 48, 52] record.triggeringInstructionTriggerSecurityID tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 14 (by decide +kernel)))
-  have expireDate := readOptional_part [52, 51, 50] record.expireDate tokens
+  have triggeringInstructionTriggerSecurityIDSource := readOptional_part [49, 49, 48, 53] record.triggeringInstructionTriggerSecurityIDSource tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 15 (by decide +kernel)))
-  have execInst := readOptional_part [49, 56] record.execInst tokens
+  have triggeringInstructionTriggerPriceType := readOptional_part [49, 49, 48, 55] record.triggeringInstructionTriggerPriceType tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 16 (by decide +kernel)))
-  have allocID := readOptional_part [55, 48] record.allocID tokens
+  have triggeringInstructionTriggerPriceDirection := readOptional_part [49, 49, 48, 57] record.triggeringInstructionTriggerPriceDirection tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 17 (by decide +kernel)))
-  have copyMsgIndicator := readOptional_part [55, 57, 55] record.copyMsgIndicator tokens
+  have tradingSessionID := readOptional_part [51, 51, 54] record.tradingSessionID tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 18 (by decide +kernel)))
-  have maxFloor := readOptional_part [49, 49, 49] record.maxFloor tokens
+  have timeInForce := readRequired_part [53, 57] record.timeInForce tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 19 (by decide +kernel)))
-  have matchIncrement := readOptional_part [49, 48, 56, 57] record.matchIncrement tokens
+  have expireDate := readOptional_part [52, 51, 50] record.expireDate tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 20 (by decide +kernel)))
-  have openCloseIndicator := readOptional_part [50, 48, 49, 57, 57] record.openCloseIndicator tokens
+  have execInst := readOptional_part [49, 56] record.execInst tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 21 (by decide +kernel)))
-  have sMPLevel := readOptional_part [50, 49, 49, 49, 52] record.sMPLevel tokens
+  have allocID := readOptional_part [55, 48] record.allocID tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 22 (by decide +kernel)))
-  have sMPMethod := readOptional_part [50, 49, 49, 49, 53] record.sMPMethod tokens
+  have copyMsgIndicator := readOptional_part [55, 57, 55] record.copyMsgIndicator tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 23 (by decide +kernel)))
-  have sMPID := readOptional_part [50, 49, 49, 49, 54] record.sMPID tokens
+  have maxFloor := readOptional_part [49, 49, 49] record.maxFloor tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 24 (by decide +kernel)))
-  simp only [ExecutionReportSuspended.decode, noPartyIDs, account, orderCapacity, instrumentSecurityID, instrumentSecurityIDSource, orderQtyDataOrderQty, ordType, price, underlyingColPx, triggeringInstructionTriggerType, triggeringInstructionTriggerAction, triggeringInstructionTriggerPrice, triggeringInstructionTriggerSymbol, tradingSessionID, timeInForce, expireDate, execInst, allocID, copyMsgIndicator, maxFloor, matchIncrement, openCloseIndicator, sMPLevel, sMPMethod, sMPID, some_bind] <;> rfl
+  have matchIncrement := readOptional_part [49, 48, 56, 57] record.matchIncrement tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 25 (by decide +kernel)))
+  have openCloseIndicator := readOptional_part [50, 48, 49, 57, 57] record.openCloseIndicator tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 26 (by decide +kernel)))
+  have sMPLevel := readOptional_part [50, 49, 49, 49, 52] record.sMPLevel tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 27 (by decide +kernel)))
+  have sMPMethod := readOptional_part [50, 49, 49, 49, 53] record.sMPMethod tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 28 (by decide +kernel)))
+  have sMPID := readOptional_part [50, 49, 49, 49, 54] record.sMPID tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 29 (by decide +kernel)))
+  simp only [ExecutionReportSuspended.decode, noPartyIDs, account, orderCapacity, instrumentSecurityID, instrumentSecurityIDSource, orderQtyDataOrderQty, ordType, price, underlyingColPx, triggeringInstructionTriggerType, triggeringInstructionTriggerAction, triggeringInstructionTriggerPrice, triggeringInstructionTriggerTradingSessionID, triggeringInstructionTriggerSymbol, triggeringInstructionTriggerSecurityID, triggeringInstructionTriggerSecurityIDSource, triggeringInstructionTriggerPriceType, triggeringInstructionTriggerPriceDirection, tradingSessionID, timeInForce, expireDate, execInst, allocID, copyMsgIndicator, maxFloor, matchIncrement, openCloseIndicator, sMPLevel, sMPMethod, sMPID, some_bind] <;> rfl
 
 theorem ExecutionReportSuspended.taken (record : ExecutionReportSuspended) : Paired pairing (encodeParts record.parts) :=
   paired_cons pairing _ _ (paired_group pairing [52, 53, 51] NoPartyIDs.members NoPartyIDs.encode NoPartyIDs.within (by decide) (by decide) NoPartyIDs.taken record.noPartyIDs)
@@ -1612,20 +1721,25 @@ theorem ExecutionReportSuspended.taken (record : ExecutionReportSuspended) : Pai
            (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 48] record.triggeringInstructionTriggerType (by decide) (by decide))
             (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 49] record.triggeringInstructionTriggerAction (by decide) (by decide))
              (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 50] record.triggeringInstructionTriggerPrice (by decide) (by decide))
-              (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 51] record.triggeringInstructionTriggerSymbol (by decide) (by decide))
-               (paired_cons pairing _ _ (paired_optional pairing [51, 51, 54] record.tradingSessionID (by decide) (by decide))
-                (paired_cons pairing _ _ (paired_required pairing [53, 57] record.timeInForce (by decide) (by decide))
-                 (paired_cons pairing _ _ (paired_optional pairing [52, 51, 50] record.expireDate (by decide) (by decide))
-                  (paired_cons pairing _ _ (paired_optional pairing [49, 56] record.execInst (by decide) (by decide))
-                   (paired_cons pairing _ _ (paired_optional pairing [55, 48] record.allocID (by decide) (by decide))
-                    (paired_cons pairing _ _ (paired_optional pairing [55, 57, 55] record.copyMsgIndicator (by decide) (by decide))
-                     (paired_cons pairing _ _ (paired_optional pairing [49, 49, 49] record.maxFloor (by decide) (by decide))
-                      (paired_cons pairing _ _ (paired_optional pairing [49, 48, 56, 57] record.matchIncrement (by decide) (by decide))
-                       (paired_cons pairing _ _ (paired_optional pairing [50, 48, 49, 57, 57] record.openCloseIndicator (by decide) (by decide))
-                        (paired_cons pairing _ _ (paired_optional pairing [50, 49, 49, 49, 52] record.sMPLevel (by decide) (by decide))
-                         (paired_cons pairing _ _ (paired_optional pairing [50, 49, 49, 49, 53] record.sMPMethod (by decide) (by decide))
-                          (paired_cons pairing _ _ (paired_optional pairing [50, 49, 49, 49, 54] record.sMPID (by decide) (by decide))
-                           (paired_none pairing)))))))))))))))))))))))))
+              (paired_cons pairing _ _ (paired_optional pairing [49, 49, 49, 51] record.triggeringInstructionTriggerTradingSessionID (by decide) (by decide))
+               (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 51] record.triggeringInstructionTriggerSymbol (by decide) (by decide))
+                (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 52] record.triggeringInstructionTriggerSecurityID (by decide) (by decide))
+                 (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 53] record.triggeringInstructionTriggerSecurityIDSource (by decide) (by decide))
+                  (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 55] record.triggeringInstructionTriggerPriceType (by decide) (by decide))
+                   (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48, 57] record.triggeringInstructionTriggerPriceDirection (by decide) (by decide))
+                    (paired_cons pairing _ _ (paired_optional pairing [51, 51, 54] record.tradingSessionID (by decide) (by decide))
+                     (paired_cons pairing _ _ (paired_required pairing [53, 57] record.timeInForce (by decide) (by decide))
+                      (paired_cons pairing _ _ (paired_optional pairing [52, 51, 50] record.expireDate (by decide) (by decide))
+                       (paired_cons pairing _ _ (paired_optional pairing [49, 56] record.execInst (by decide) (by decide))
+                        (paired_cons pairing _ _ (paired_optional pairing [55, 48] record.allocID (by decide) (by decide))
+                         (paired_cons pairing _ _ (paired_optional pairing [55, 57, 55] record.copyMsgIndicator (by decide) (by decide))
+                          (paired_cons pairing _ _ (paired_optional pairing [49, 49, 49] record.maxFloor (by decide) (by decide))
+                           (paired_cons pairing _ _ (paired_optional pairing [49, 48, 56, 57] record.matchIncrement (by decide) (by decide))
+                            (paired_cons pairing _ _ (paired_optional pairing [50, 48, 49, 57, 57] record.openCloseIndicator (by decide) (by decide))
+                             (paired_cons pairing _ _ (paired_optional pairing [50, 49, 49, 49, 52] record.sMPLevel (by decide) (by decide))
+                              (paired_cons pairing _ _ (paired_optional pairing [50, 49, 49, 49, 53] record.sMPMethod (by decide) (by decide))
+                               (paired_cons pairing _ _ (paired_optional pairing [50, 49, 49, 49, 54] record.sMPID (by decide) (by decide))
+                                (paired_none pairing))))))))))))))))))))))))))))))
 
 structure ExecutionReportExpired where
   noPartyIDs : List NoPartyIDs  -- tag 453

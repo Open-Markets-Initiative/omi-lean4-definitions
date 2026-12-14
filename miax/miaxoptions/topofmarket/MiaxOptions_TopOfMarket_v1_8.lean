@@ -342,7 +342,7 @@ def OpeningUnderlyingMarketCode.codes : List UInt8 :=
 inductive OpeningUnderlyingMarketCode where
   | nyseAmex -- Nyse Amex
   | nasdaqOmxBx -- Nasdaq Omx Bx
-  | nse -- Nse
+  | nseIndia -- Nse India
   | finraAdf -- Finra Adf
   | marketIndependent -- Market Independent
   | ise -- Ise
@@ -364,7 +364,7 @@ namespace OpeningUnderlyingMarketCode
 def toByte : OpeningUnderlyingMarketCode → UInt8
   | .nyseAmex => 0x41
   | .nasdaqOmxBx => 0x42
-  | .nse => 0x43
+  | .nseIndia => 0x43
   | .finraAdf => 0x44
   | .marketIndependent => 0x45
   | .ise => 0x49
@@ -384,7 +384,7 @@ def toByte : OpeningUnderlyingMarketCode → UInt8
 def listed (byte : UInt8) : OpeningUnderlyingMarketCode :=
   if byte = 0x41 then .nyseAmex
   else if byte = 0x42 then .nasdaqOmxBx
-  else if byte = 0x43 then .nse
+  else if byte = 0x43 then .nseIndia
   else if byte = 0x44 then .finraAdf
   else if byte = 0x45 then .marketIndependent
   else if byte = 0x49 then .ise
@@ -406,7 +406,7 @@ theorem ofByte_toByte (value : OpeningUnderlyingMarketCode) : ofByte value.toByt
   cases value with
   | nyseAmex => decide
   | nasdaqOmxBx => decide
-  | nse => decide
+  | nseIndia => decide
   | finraAdf => decide
   | marketIndependent => decide
   | ise => decide

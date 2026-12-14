@@ -226,6 +226,8 @@ structure NewOrderSingle where
   crossTradeFlag : Option (Terminated 1)  -- tag 9355
   customerType : Option (Terminated 1)  -- tag 20006
   locateBroker : Option (Terminated 1)  -- tag 21002
+  aIQStrategy : Option (Terminated 1)  -- tag 7928
+  aIQGroupID : Option (Terminated 1)  -- tag 22205
 
 def NewOrderSingle.parts (record : NewOrderSingle) : List Part :=
   [Part.required [49, 49] record.clOrdID,
@@ -258,10 +260,12 @@ def NewOrderSingle.parts (record : NewOrderSingle) : List Part :=
    Part.optional [57, 51, 57, 54] record.displayPegDifference,
    Part.optional [57, 51, 53, 53] record.crossTradeFlag,
    Part.optional [50, 48, 48, 48, 54] record.customerType,
-   Part.optional [50, 49, 48, 48, 50] record.locateBroker]
+   Part.optional [50, 49, 48, 48, 50] record.locateBroker,
+   Part.optional [55, 57, 50, 56] record.aIQStrategy,
+   Part.optional [50, 50, 50, 48, 53] record.aIQGroupID]
 
 def NewOrderSingle.tags : List (List (List UInt8)) :=
-  [[[49, 49]], [[50, 49]], [[53, 53]], [[53, 52]], [[50, 48, 49, 48, 55]], [[51, 56]], [[52, 48]], [[52, 52]], [[49, 48, 57]], [[55, 54]], [[49]], [[54, 51]], [[54, 52]], [[49, 56]], [[57, 49, 52, 48]], [[49, 49, 48]], [[49, 49, 49]], [[49, 49, 52]], [[53, 57]], [[52, 55]], [[50, 49, 49]], [[53, 56]], [[49, 50, 54]], [[57, 51, 57, 53]], [[56, 48, 50, 48]], [[57, 51, 57, 49]], [[57, 51, 57, 50]], [[57, 51, 57, 54]], [[57, 51, 53, 53]], [[50, 48, 48, 48, 54]], [[50, 49, 48, 48, 50]]]
+  [[[49, 49]], [[50, 49]], [[53, 53]], [[53, 52]], [[50, 48, 49, 48, 55]], [[51, 56]], [[52, 48]], [[52, 52]], [[49, 48, 57]], [[55, 54]], [[49]], [[54, 51]], [[54, 52]], [[49, 56]], [[57, 49, 52, 48]], [[49, 49, 48]], [[49, 49, 49]], [[49, 49, 52]], [[53, 57]], [[52, 55]], [[50, 49, 49]], [[53, 56]], [[49, 50, 54]], [[57, 51, 57, 53]], [[56, 48, 50, 48]], [[57, 51, 57, 49]], [[57, 51, 57, 50]], [[57, 51, 57, 54]], [[57, 51, 53, 53]], [[50, 48, 48, 48, 54]], [[50, 49, 48, 48, 50]], [[55, 57, 50, 56]], [[50, 50, 50, 48, 53]]]
 
 theorem NewOrderSingle.shape (record : NewOrderSingle) : record.parts.map Part.tags = NewOrderSingle.tags := rfl
 
@@ -297,7 +301,9 @@ def NewOrderSingle.decode (tokens : List Token) : Option NewOrderSingle := do
   let crossTradeFlag ← readOptional [57, 51, 53, 53] tokens
   let customerType ← readOptional [50, 48, 48, 48, 54] tokens
   let locateBroker ← readOptional [50, 49, 48, 48, 50] tokens
-  pure { clOrdID, handlInst, symbol, side, groupId, orderQty, ordType, price, clientID, execBroker, account, settlmntTyp, futSettDate, execInst, displayInst, minQty, maxFloor, locateReqd, timeInForce, rule80A, pegDifference, text, expireTime, marketabilityInstructions, displayRange, displayExecInst, displayPrice, displayPegDifference, crossTradeFlag, customerType, locateBroker }
+  let aIQStrategy ← readOptional [55, 57, 50, 56] tokens
+  let aIQGroupID ← readOptional [50, 50, 50, 48, 53] tokens
+  pure { clOrdID, handlInst, symbol, side, groupId, orderQty, ordType, price, clientID, execBroker, account, settlmntTyp, futSettDate, execInst, displayInst, minQty, maxFloor, locateReqd, timeInForce, rule80A, pegDifference, text, expireTime, marketabilityInstructions, displayRange, displayExecInst, displayPrice, displayPegDifference, crossTradeFlag, customerType, locateBroker, aIQStrategy, aIQGroupID }
 
 theorem NewOrderSingle.decode_agrees (record : NewOrderSingle) (tokens : List Token)
     (agrees : ∀ tags ∈ NewOrderSingle.tags, select tags tokens = select tags (encodeParts record.parts)) :
@@ -365,7 +371,11 @@ theorem NewOrderSingle.decode_agrees (record : NewOrderSingle) (tokens : List To
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 29 (by decide +kernel)))
   have locateBroker := readOptional_part [50, 49, 48, 48, 50] record.locateBroker tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 30 (by decide +kernel)))
-  simp only [NewOrderSingle.decode, clOrdID, handlInst, symbol, side, groupId, orderQty, ordType, price, clientID, execBroker, account, settlmntTyp, futSettDate, execInst, displayInst, minQty, maxFloor, locateReqd, timeInForce, rule80A, pegDifference, text, expireTime, marketabilityInstructions, displayRange, displayExecInst, displayPrice, displayPegDifference, crossTradeFlag, customerType, locateBroker, some_bind] <;> rfl
+  have aIQStrategy := readOptional_part [55, 57, 50, 56] record.aIQStrategy tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 31 (by decide +kernel)))
+  have aIQGroupID := readOptional_part [50, 50, 50, 48, 53] record.aIQGroupID tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 32 (by decide +kernel)))
+  simp only [NewOrderSingle.decode, clOrdID, handlInst, symbol, side, groupId, orderQty, ordType, price, clientID, execBroker, account, settlmntTyp, futSettDate, execInst, displayInst, minQty, maxFloor, locateReqd, timeInForce, rule80A, pegDifference, text, expireTime, marketabilityInstructions, displayRange, displayExecInst, displayPrice, displayPegDifference, crossTradeFlag, customerType, locateBroker, aIQStrategy, aIQGroupID, some_bind] <;> rfl
 
 theorem NewOrderSingle.taken (record : NewOrderSingle) : Paired pairing (encodeParts record.parts) :=
   paired_cons pairing _ _ (paired_required pairing [49, 49] record.clOrdID (by decide) (by decide))
@@ -399,7 +409,9 @@ theorem NewOrderSingle.taken (record : NewOrderSingle) : Paired pairing (encodeP
                               (paired_cons pairing _ _ (paired_optional pairing [57, 51, 53, 53] record.crossTradeFlag (by decide) (by decide))
                                (paired_cons pairing _ _ (paired_optional pairing [50, 48, 48, 48, 54] record.customerType (by decide) (by decide))
                                 (paired_cons pairing _ _ (paired_optional pairing [50, 49, 48, 48, 50] record.locateBroker (by decide) (by decide))
-                                 (paired_none pairing)))))))))))))))))))))))))))))))
+                                 (paired_cons pairing _ _ (paired_optional pairing [55, 57, 50, 56] record.aIQStrategy (by decide) (by decide))
+                                  (paired_cons pairing _ _ (paired_optional pairing [50, 50, 50, 48, 53] record.aIQGroupID (by decide) (by decide))
+                                   (paired_none pairing)))))))))))))))))))))))))))))))))
 
 structure OrderCancelReplaceRequest where
   origClOrdID : Terminated 1  -- tag 41
@@ -420,6 +432,8 @@ structure OrderCancelReplaceRequest where
   account : Option (Terminated 1)  -- tag 1
   minQty : Option (Terminated 1)  -- tag 110
   maxFloor : Option (Terminated 1)  -- tag 111
+  aIQStrategy : Option (Terminated 1)  -- tag 7928
+  aIQGroupID : Option (Terminated 1)  -- tag 22205
 
 def OrderCancelReplaceRequest.parts (record : OrderCancelReplaceRequest) : List Part :=
   [Part.required [52, 49] record.origClOrdID,
@@ -439,10 +453,12 @@ def OrderCancelReplaceRequest.parts (record : OrderCancelReplaceRequest) : List 
    Part.optional [52, 55] record.rule80A,
    Part.optional [49] record.account,
    Part.optional [49, 49, 48] record.minQty,
-   Part.optional [49, 49, 49] record.maxFloor]
+   Part.optional [49, 49, 49] record.maxFloor,
+   Part.optional [55, 57, 50, 56] record.aIQStrategy,
+   Part.optional [50, 50, 50, 48, 53] record.aIQGroupID]
 
 def OrderCancelReplaceRequest.tags : List (List (List UInt8)) :=
-  [[[52, 49]], [[49, 49]], [[50, 49]], [[53, 53]], [[53, 52]], [[51, 56]], [[52, 48]], [[52, 52]], [[49, 49, 52]], [[51, 55]], [[49, 48, 57]], [[49, 56]], [[57, 49, 52, 48]], [[53, 57]], [[52, 55]], [[49]], [[49, 49, 48]], [[49, 49, 49]]]
+  [[[52, 49]], [[49, 49]], [[50, 49]], [[53, 53]], [[53, 52]], [[51, 56]], [[52, 48]], [[52, 52]], [[49, 49, 52]], [[51, 55]], [[49, 48, 57]], [[49, 56]], [[57, 49, 52, 48]], [[53, 57]], [[52, 55]], [[49]], [[49, 49, 48]], [[49, 49, 49]], [[55, 57, 50, 56]], [[50, 50, 50, 48, 53]]]
 
 theorem OrderCancelReplaceRequest.shape (record : OrderCancelReplaceRequest) : record.parts.map Part.tags = OrderCancelReplaceRequest.tags := rfl
 
@@ -465,7 +481,9 @@ def OrderCancelReplaceRequest.decode (tokens : List Token) : Option OrderCancelR
   let account ← readOptional [49] tokens
   let minQty ← readOptional [49, 49, 48] tokens
   let maxFloor ← readOptional [49, 49, 49] tokens
-  pure { origClOrdID, clOrdID, handlInst, symbol, side, orderQty, ordType, price, locateReqd, orderID, clientID, execInst, displayInst, timeInForce, rule80A, account, minQty, maxFloor }
+  let aIQStrategy ← readOptional [55, 57, 50, 56] tokens
+  let aIQGroupID ← readOptional [50, 50, 50, 48, 53] tokens
+  pure { origClOrdID, clOrdID, handlInst, symbol, side, orderQty, ordType, price, locateReqd, orderID, clientID, execInst, displayInst, timeInForce, rule80A, account, minQty, maxFloor, aIQStrategy, aIQGroupID }
 
 theorem OrderCancelReplaceRequest.decode_agrees (record : OrderCancelReplaceRequest) (tokens : List Token)
     (agrees : ∀ tags ∈ OrderCancelReplaceRequest.tags, select tags tokens = select tags (encodeParts record.parts)) :
@@ -507,7 +525,11 @@ theorem OrderCancelReplaceRequest.decode_agrees (record : OrderCancelReplaceRequ
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 16 (by decide +kernel)))
   have maxFloor := readOptional_part [49, 49, 49] record.maxFloor tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 17 (by decide +kernel)))
-  simp only [OrderCancelReplaceRequest.decode, origClOrdID, clOrdID, handlInst, symbol, side, orderQty, ordType, price, locateReqd, orderID, clientID, execInst, displayInst, timeInForce, rule80A, account, minQty, maxFloor, some_bind] <;> rfl
+  have aIQStrategy := readOptional_part [55, 57, 50, 56] record.aIQStrategy tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 18 (by decide +kernel)))
+  have aIQGroupID := readOptional_part [50, 50, 50, 48, 53] record.aIQGroupID tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 19 (by decide +kernel)))
+  simp only [OrderCancelReplaceRequest.decode, origClOrdID, clOrdID, handlInst, symbol, side, orderQty, ordType, price, locateReqd, orderID, clientID, execInst, displayInst, timeInForce, rule80A, account, minQty, maxFloor, aIQStrategy, aIQGroupID, some_bind] <;> rfl
 
 theorem OrderCancelReplaceRequest.taken (record : OrderCancelReplaceRequest) : Paired pairing (encodeParts record.parts) :=
   paired_cons pairing _ _ (paired_required pairing [52, 49] record.origClOrdID (by decide) (by decide))
@@ -528,7 +550,9 @@ theorem OrderCancelReplaceRequest.taken (record : OrderCancelReplaceRequest) : P
                  (paired_cons pairing _ _ (paired_optional pairing [49] record.account (by decide) (by decide))
                   (paired_cons pairing _ _ (paired_optional pairing [49, 49, 48] record.minQty (by decide) (by decide))
                    (paired_cons pairing _ _ (paired_optional pairing [49, 49, 49] record.maxFloor (by decide) (by decide))
-                    (paired_none pairing))))))))))))))))))
+                    (paired_cons pairing _ _ (paired_optional pairing [55, 57, 50, 56] record.aIQStrategy (by decide) (by decide))
+                     (paired_cons pairing _ _ (paired_optional pairing [50, 50, 50, 48, 53] record.aIQGroupID (by decide) (by decide))
+                      (paired_none pairing))))))))))))))))))))
 
 structure OrderCancelRequest where
   origClOrdID : Terminated 1  -- tag 41

@@ -297,6 +297,7 @@ structure NewOrderSingle where
   customerLEI : Option (Terminated 1)  -- tag 8027
   brokerLEI : Option (Terminated 1)  -- tag 8028
   minQtyAggregation : Option (Terminated 1)  -- tag 9110
+  fractionalTradeRelatedIdentification : Option (Terminated 1)  -- tag 9215
   routingInst : Option (Terminated 1)  -- tag 9303
 
 def NewOrderSingle.parts (record : NewOrderSingle) : List Part :=
@@ -336,10 +337,11 @@ def NewOrderSingle.parts (record : NewOrderSingle) : List Part :=
    Part.optional [56, 48, 50, 55] record.customerLEI,
    Part.optional [56, 48, 50, 56] record.brokerLEI,
    Part.optional [57, 49, 49, 48] record.minQtyAggregation,
+   Part.optional [57, 50, 49, 53] record.fractionalTradeRelatedIdentification,
    Part.optional [57, 51, 48, 51] record.routingInst]
 
 def NewOrderSingle.tags : List (List (List UInt8)) :=
-  [[[49]], [[49, 49]], [[49, 56]], [[50, 49]], [[51, 56]], [[52, 48]], [[52, 52]], [[53, 52]], [[53, 53]], [[53, 57]], [[54, 48]], [[49, 48, 48]], [[49, 49, 48]], [[49, 49, 49]], [[49, 50, 54]], [[49, 55, 50, 52]], [[50, 56, 56, 51]], [[54, 55, 53, 48]], [[54, 55, 53, 49]], [[54, 55, 53, 52]], [[54, 55, 53, 53]], [[54, 55, 53, 55]], [[54, 55, 54, 49]], [[54, 55, 54, 51]], [[54, 55, 55, 52]], [[54, 55, 57, 49]], [[55, 55, 49, 51]], [[55, 55, 49, 52]], [[55, 55, 50, 57]], [[55, 55, 51, 55]], [[56, 48, 50, 48]], [[56, 48, 50, 53]], [[56, 48, 50, 54]], [[56, 48, 50, 55]], [[56, 48, 50, 56]], [[57, 49, 49, 48]], [[57, 51, 48, 51]]]
+  [[[49]], [[49, 49]], [[49, 56]], [[50, 49]], [[51, 56]], [[52, 48]], [[52, 52]], [[53, 52]], [[53, 53]], [[53, 57]], [[54, 48]], [[49, 48, 48]], [[49, 49, 48]], [[49, 49, 49]], [[49, 50, 54]], [[49, 55, 50, 52]], [[50, 56, 56, 51]], [[54, 55, 53, 48]], [[54, 55, 53, 49]], [[54, 55, 53, 52]], [[54, 55, 53, 53]], [[54, 55, 53, 55]], [[54, 55, 54, 49]], [[54, 55, 54, 51]], [[54, 55, 55, 52]], [[54, 55, 57, 49]], [[55, 55, 49, 51]], [[55, 55, 49, 52]], [[55, 55, 50, 57]], [[55, 55, 51, 55]], [[56, 48, 50, 48]], [[56, 48, 50, 53]], [[56, 48, 50, 54]], [[56, 48, 50, 55]], [[56, 48, 50, 56]], [[57, 49, 49, 48]], [[57, 50, 49, 53]], [[57, 51, 48, 51]]]
 
 theorem NewOrderSingle.shape (record : NewOrderSingle) : record.parts.map Part.tags = NewOrderSingle.tags := rfl
 
@@ -380,8 +382,9 @@ def NewOrderSingle.decode (tokens : List Token) : Option NewOrderSingle := do
   let customerLEI ← readOptional [56, 48, 50, 55] tokens
   let brokerLEI ← readOptional [56, 48, 50, 56] tokens
   let minQtyAggregation ← readOptional [57, 49, 49, 48] tokens
+  let fractionalTradeRelatedIdentification ← readOptional [57, 50, 49, 53] tokens
   let routingInst ← readOptional [57, 51, 48, 51] tokens
-  pure { account, clOrdID, execInst, handlInst, orderQty, ordType, price, side, symbol, timeInForce, transactTime, exDestination, minQty, maxFloor, expireTime, orderOrigination, routingArrangementIndicator, uMIRAccountType, uMIRUserID, basketTrade, programTrade, jitney, anonymous, uMIRRegulationID, brokerNumber, bypass, noTradeFeat, noTradeKey, shortMarkingExempt, pOComment, displayRange, customerAccount, algorithmID, customerLEI, brokerLEI, minQtyAggregation, routingInst }
+  pure { account, clOrdID, execInst, handlInst, orderQty, ordType, price, side, symbol, timeInForce, transactTime, exDestination, minQty, maxFloor, expireTime, orderOrigination, routingArrangementIndicator, uMIRAccountType, uMIRUserID, basketTrade, programTrade, jitney, anonymous, uMIRRegulationID, brokerNumber, bypass, noTradeFeat, noTradeKey, shortMarkingExempt, pOComment, displayRange, customerAccount, algorithmID, customerLEI, brokerLEI, minQtyAggregation, fractionalTradeRelatedIdentification, routingInst }
 
 theorem NewOrderSingle.decode_agrees (record : NewOrderSingle) (tokens : List Token)
     (agrees : ∀ tags ∈ NewOrderSingle.tags, select tags tokens = select tags (encodeParts record.parts)) :
@@ -459,9 +462,11 @@ theorem NewOrderSingle.decode_agrees (record : NewOrderSingle) (tokens : List To
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 34 (by decide +kernel)))
   have minQtyAggregation := readOptional_part [57, 49, 49, 48] record.minQtyAggregation tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 35 (by decide +kernel)))
-  have routingInst := readOptional_part [57, 51, 48, 51] record.routingInst tokens
+  have fractionalTradeRelatedIdentification := readOptional_part [57, 50, 49, 53] record.fractionalTradeRelatedIdentification tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 36 (by decide +kernel)))
-  simp only [NewOrderSingle.decode, account, clOrdID, execInst, handlInst, orderQty, ordType, price, side, symbol, timeInForce, transactTime, exDestination, minQty, maxFloor, expireTime, orderOrigination, routingArrangementIndicator, uMIRAccountType, uMIRUserID, basketTrade, programTrade, jitney, anonymous, uMIRRegulationID, brokerNumber, bypass, noTradeFeat, noTradeKey, shortMarkingExempt, pOComment, displayRange, customerAccount, algorithmID, customerLEI, brokerLEI, minQtyAggregation, routingInst, some_bind] <;> rfl
+  have routingInst := readOptional_part [57, 51, 48, 51] record.routingInst tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 37 (by decide +kernel)))
+  simp only [NewOrderSingle.decode, account, clOrdID, execInst, handlInst, orderQty, ordType, price, side, symbol, timeInForce, transactTime, exDestination, minQty, maxFloor, expireTime, orderOrigination, routingArrangementIndicator, uMIRAccountType, uMIRUserID, basketTrade, programTrade, jitney, anonymous, uMIRRegulationID, brokerNumber, bypass, noTradeFeat, noTradeKey, shortMarkingExempt, pOComment, displayRange, customerAccount, algorithmID, customerLEI, brokerLEI, minQtyAggregation, fractionalTradeRelatedIdentification, routingInst, some_bind] <;> rfl
 
 theorem NewOrderSingle.taken (record : NewOrderSingle) : Paired pairing (encodeParts record.parts) :=
   paired_cons pairing _ _ (paired_optional pairing [49] record.account (by decide) (by decide))
@@ -500,8 +505,9 @@ theorem NewOrderSingle.taken (record : NewOrderSingle) : Paired pairing (encodeP
                                    (paired_cons pairing _ _ (paired_optional pairing [56, 48, 50, 55] record.customerLEI (by decide) (by decide))
                                     (paired_cons pairing _ _ (paired_optional pairing [56, 48, 50, 56] record.brokerLEI (by decide) (by decide))
                                      (paired_cons pairing _ _ (paired_optional pairing [57, 49, 49, 48] record.minQtyAggregation (by decide) (by decide))
-                                      (paired_cons pairing _ _ (paired_optional pairing [57, 51, 48, 51] record.routingInst (by decide) (by decide))
-                                       (paired_none pairing)))))))))))))))))))))))))))))))))))))
+                                      (paired_cons pairing _ _ (paired_optional pairing [57, 50, 49, 53] record.fractionalTradeRelatedIdentification (by decide) (by decide))
+                                       (paired_cons pairing _ _ (paired_optional pairing [57, 51, 48, 51] record.routingInst (by decide) (by decide))
+                                        (paired_none pairing))))))))))))))))))))))))))))))))))))))
 
 structure OrderCancelRequest where
   clOrdID : Terminated 1  -- tag 11

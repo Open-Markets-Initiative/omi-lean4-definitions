@@ -770,6 +770,7 @@ structure NoRelatedSym where
   noEvents : List NoEvents  -- tag 864
   minPriceIncrement : Terminated 1  -- tag 969
   securityGroup : Terminated 1  -- tag 1151
+  noLegs : Option (Terminated 1)  -- tag 555
   minTradeVol : Option (Terminated 1)  -- tag 562
   priceLimitType : Option (Terminated 1)  -- tag 1306
   lowLimitPrice : Option (Terminated 1)  -- tag 1148
@@ -786,6 +787,7 @@ def NoRelatedSym.parts (record : NoRelatedSym) : List Part :=
    Part.group [56, 54, 52] NoEvents.members NoEvents.encode NoEvents.within record.noEvents,
    Part.required [57, 54, 57] record.minPriceIncrement,
    Part.required [49, 49, 53, 49] record.securityGroup,
+   Part.optional [53, 53, 53] record.noLegs,
    Part.optional [53, 54, 50] record.minTradeVol,
    Part.optional [49, 51, 48, 54] record.priceLimitType,
    Part.optional [49, 49, 52, 56] record.lowLimitPrice,
@@ -793,7 +795,7 @@ def NoRelatedSym.parts (record : NoRelatedSym) : List Part :=
    Part.required [49, 53] record.currency]
 
 def NoRelatedSym.tags : List (List (List UInt8)) :=
-  [[[53, 53]], [[52, 56]], [[50, 50]], [[52, 54, 48]], [[49, 54, 55]], [[50, 51, 49]], [56, 54, 52] :: NoEvents.members, [[57, 54, 57]], [[49, 49, 53, 49]], [[53, 54, 50]], [[49, 51, 48, 54]], [[49, 49, 52, 56]], [[49, 49, 52, 57]], [[49, 53]]]
+  [[[53, 53]], [[52, 56]], [[50, 50]], [[52, 54, 48]], [[49, 54, 55]], [[50, 51, 49]], [56, 54, 52] :: NoEvents.members, [[57, 54, 57]], [[49, 49, 53, 49]], [[53, 53, 53]], [[53, 54, 50]], [[49, 51, 48, 54]], [[49, 49, 52, 56]], [[49, 49, 52, 57]], [[49, 53]]]
 
 theorem NoRelatedSym.shape (record : NoRelatedSym) : record.parts.map Part.tags = NoRelatedSym.tags := rfl
 
@@ -807,12 +809,13 @@ def NoRelatedSym.decode (tokens : List Token) : Option NoRelatedSym := do
   let noEvents ← readGroup [56, 54, 52] [56, 54, 53] NoEvents.members NoEvents.decode tokens
   let minPriceIncrement ← readRequired [57, 54, 57] tokens
   let securityGroup ← readRequired [49, 49, 53, 49] tokens
+  let noLegs ← readOptional [53, 53, 53] tokens
   let minTradeVol ← readOptional [53, 54, 50] tokens
   let priceLimitType ← readOptional [49, 51, 48, 54] tokens
   let lowLimitPrice ← readOptional [49, 49, 52, 56] tokens
   let highLimitPrice ← readOptional [49, 49, 52, 57] tokens
   let currency ← readRequired [49, 53] tokens
-  pure { symbol, securityID, securityIDSource, product, securityType, contractMultiplier, noEvents, minPriceIncrement, securityGroup, minTradeVol, priceLimitType, lowLimitPrice, highLimitPrice, currency }
+  pure { symbol, securityID, securityIDSource, product, securityType, contractMultiplier, noEvents, minPriceIncrement, securityGroup, noLegs, minTradeVol, priceLimitType, lowLimitPrice, highLimitPrice, currency }
 
 theorem NoRelatedSym.decode_agrees (record : NoRelatedSym) (tokens : List Token)
     (agrees : ∀ tags ∈ NoRelatedSym.tags, select tags tokens = select tags (encodeParts record.parts)) :
@@ -836,17 +839,19 @@ theorem NoRelatedSym.decode_agrees (record : NoRelatedSym) (tokens : List Token)
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 7 (by decide +kernel)))
   have securityGroup := readRequired_part [49, 49, 53, 49] record.securityGroup tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 8 (by decide +kernel)))
-  have minTradeVol := readOptional_part [53, 54, 50] record.minTradeVol tokens
+  have noLegs := readOptional_part [53, 53, 53] record.noLegs tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 9 (by decide +kernel)))
-  have priceLimitType := readOptional_part [49, 51, 48, 54] record.priceLimitType tokens
+  have minTradeVol := readOptional_part [53, 54, 50] record.minTradeVol tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 10 (by decide +kernel)))
-  have lowLimitPrice := readOptional_part [49, 49, 52, 56] record.lowLimitPrice tokens
+  have priceLimitType := readOptional_part [49, 51, 48, 54] record.priceLimitType tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 11 (by decide +kernel)))
-  have highLimitPrice := readOptional_part [49, 49, 52, 57] record.highLimitPrice tokens
+  have lowLimitPrice := readOptional_part [49, 49, 52, 56] record.lowLimitPrice tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 12 (by decide +kernel)))
-  have currency := readRequired_part [49, 53] record.currency tokens
+  have highLimitPrice := readOptional_part [49, 49, 52, 57] record.highLimitPrice tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 13 (by decide +kernel)))
-  simp only [NoRelatedSym.decode, symbol, securityID, securityIDSource, product, securityType, contractMultiplier, noEvents, minPriceIncrement, securityGroup, minTradeVol, priceLimitType, lowLimitPrice, highLimitPrice, currency, some_bind] <;> rfl
+  have currency := readRequired_part [49, 53] record.currency tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 14 (by decide +kernel)))
+  simp only [NoRelatedSym.decode, symbol, securityID, securityIDSource, product, securityType, contractMultiplier, noEvents, minPriceIncrement, securityGroup, noLegs, minTradeVol, priceLimitType, lowLimitPrice, highLimitPrice, currency, some_bind] <;> rfl
 
 theorem NoRelatedSym.taken (record : NoRelatedSym) : Paired pairing (encodeParts record.parts) :=
   paired_cons pairing _ _ (paired_required pairing [53, 53] record.symbol (by decide) (by decide))
@@ -858,12 +863,13 @@ theorem NoRelatedSym.taken (record : NoRelatedSym) : Paired pairing (encodeParts
         (paired_cons pairing _ _ (paired_group pairing [56, 54, 52] NoEvents.members NoEvents.encode NoEvents.within (by decide) (by decide) NoEvents.taken record.noEvents)
          (paired_cons pairing _ _ (paired_required pairing [57, 54, 57] record.minPriceIncrement (by decide) (by decide))
           (paired_cons pairing _ _ (paired_required pairing [49, 49, 53, 49] record.securityGroup (by decide) (by decide))
-           (paired_cons pairing _ _ (paired_optional pairing [53, 54, 50] record.minTradeVol (by decide) (by decide))
-            (paired_cons pairing _ _ (paired_optional pairing [49, 51, 48, 54] record.priceLimitType (by decide) (by decide))
-             (paired_cons pairing _ _ (paired_optional pairing [49, 49, 52, 56] record.lowLimitPrice (by decide) (by decide))
-              (paired_cons pairing _ _ (paired_optional pairing [49, 49, 52, 57] record.highLimitPrice (by decide) (by decide))
-               (paired_cons pairing _ _ (paired_required pairing [49, 53] record.currency (by decide) (by decide))
-                (paired_none pairing))))))))))))))
+           (paired_cons pairing _ _ (paired_optional pairing [53, 53, 53] record.noLegs (by decide) (by decide))
+            (paired_cons pairing _ _ (paired_optional pairing [53, 54, 50] record.minTradeVol (by decide) (by decide))
+             (paired_cons pairing _ _ (paired_optional pairing [49, 51, 48, 54] record.priceLimitType (by decide) (by decide))
+              (paired_cons pairing _ _ (paired_optional pairing [49, 49, 52, 56] record.lowLimitPrice (by decide) (by decide))
+               (paired_cons pairing _ _ (paired_optional pairing [49, 49, 52, 57] record.highLimitPrice (by decide) (by decide))
+                (paired_cons pairing _ _ (paired_required pairing [49, 53] record.currency (by decide) (by decide))
+                 (paired_none pairing)))))))))))))))
 
 def NoRelatedSym.members : List (List UInt8) := NoRelatedSym.tags.flatten
 

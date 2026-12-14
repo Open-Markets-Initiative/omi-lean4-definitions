@@ -1,7 +1,7 @@
 import Wire
 
 /-!
-# Moscow Exchange TWIME Spectra Order Entry v9.12.0
+# Moscow Exchange Spectra Order Entry v9.12.0
 
 Generated from the binary model, with the proofs the model's rules call for: every record
 decodes back to what was encoded; a message dispatch selects the message its type names;
