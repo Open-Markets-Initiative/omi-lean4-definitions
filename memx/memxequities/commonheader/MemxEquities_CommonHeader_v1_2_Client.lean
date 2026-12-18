@@ -18,42 +18,59 @@ License: MIT No Attribution
 
 namespace Omi.MemxMemxequitiesCommonheaderTcpV12Client
 
-/-- Login Request Message: 2 bytes -/
+/-- Heartbeat Message: 0 bytes -/
+structure HeartbeatMessage where
+  deriving DecidableEq, Repr
+
+namespace HeartbeatMessage
+
+def encode (_ : HeartbeatMessage) : List UInt8 :=
+  []
+
+def decode (bytes : List UInt8) : Option (HeartbeatMessage × List UInt8) :=
+  some (⟨⟩, bytes)
+
+@[simp] theorem encode_length (message : HeartbeatMessage) : (encode message).length = 0 := by
+  simp [encode]
+
+@[simp] theorem decode_encode (message : HeartbeatMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  simp [decode, encode]
+
+/-- Decoded as the whole of a frame: nothing follows -/
+theorem decode_encode_nil (message : HeartbeatMessage) : decode (encode message) = some (message, []) :=
+  List.append_nil (encode message) ▸ decode_encode message []
+
+end HeartbeatMessage
+
+/-- Login Request Message -/
 structure LoginRequestMessage where
   tokenType : Alpha 1
-  token : Alpha 1
+  token : List UInt8
   deriving DecidableEq, Repr
 
 namespace LoginRequestMessage
 
 def encode (message : LoginRequestMessage) : List UInt8 :=
   Alpha.encode message.tokenType
-    ++ (Alpha.encode message.token)
+    ++ (encodeMany Byte.encode message.token)
 
-def decode (bytes : List UInt8) : Option (LoginRequestMessage × List UInt8) := do
+def decode (bytes : List UInt8) : Option LoginRequestMessage := do
   let (tokenType, bytes) ← Alpha.decode 1 bytes
-  let (token, bytes) ← Alpha.decode 1 bytes
-  pure ({ tokenType, token }, bytes)
-
-@[simp] theorem encode_length (message : LoginRequestMessage) : (encode message).length = 2 := by
-  unfold encode
-  simp only [List.length_append, Alpha.encode_length]
+  let token ← decodeAll Byte.decode bytes.length bytes
+  pure { tokenType, token }
 
 theorem encode_length_pos (message : LoginRequestMessage) : (encode message).length > 0 := by
-  rw [encode_length]
-  decide
+  unfold encode
+  simp only [Alpha.encode_length, List.length_append]
+  omega
 
-@[simp] theorem decode_encode (message : LoginRequestMessage) (rest : List UInt8) :
-    decode (encode message ++ rest) = some (message, rest) := by
+theorem decode_encode (message : LoginRequestMessage) : decode (encode message) = some message := by
   unfold decode encode
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
-  dsimp only
   rw [Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [decodeAll_encodeMany Byte.encode Byte.decode Byte.decode_encode Byte.encode_length_pos message.token _ (encodeMany_length_ge Byte.encode Byte.encode_length_pos message.token), some_bind]
   rfl
-
-/-- Decoded as the whole of a frame: nothing follows -/
-theorem decode_encode_nil (message : LoginRequestMessage) : decode (encode message) = some (message, []) :=
-  List.append_nil (encode message) ▸ decode_encode message []
 
 end LoginRequestMessage
 
@@ -197,6 +214,7 @@ end UnsequencedMessage
 
 /-- Any Client Data, selected by Message Type -/
 inductive ClientData where
+  | heartbeatMessage (message : HeartbeatMessage) -- 0
   | loginRequestMessage (message : LoginRequestMessage) -- 100
   | replayRequestMessage (message : ReplayRequestMessage) -- 101
   | replayAllRequestMessage (message : ReplayAllRequestMessage) -- 102
@@ -208,6 +226,7 @@ namespace ClientData
 
 /-- The Message Type each message is sent under -/
 def tag : ClientData → BitVec 8
+  | .heartbeatMessage _ => 0
   | .loginRequestMessage _ => 100
   | .replayRequestMessage _ => 101
   | .replayAllRequestMessage _ => 102
@@ -215,6 +234,7 @@ def tag : ClientData → BitVec 8
   | .unsequencedMessage _ => 104
 
 def encode : ClientData → List UInt8
+  | .heartbeatMessage message => HeartbeatMessage.encode message
   | .loginRequestMessage message => LoginRequestMessage.encode message
   | .replayRequestMessage message => ReplayRequestMessage.encode message
   | .replayAllRequestMessage message => ReplayAllRequestMessage.encode message
@@ -223,7 +243,8 @@ def encode : ClientData → List UInt8
 
 /-- Decoded from the whole of the frame: a message that reads to its end takes it all, any other must leave nothing -/
 def decode (tag : BitVec 8) (bytes : List UInt8) : Option ClientData :=
-  if tag = 100 then (LoginRequestMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.loginRequestMessage message) else none
+  if tag = 0 then (HeartbeatMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.heartbeatMessage message) else none
+  else if tag = 100 then (LoginRequestMessage.decode bytes).map fun message => .loginRequestMessage message
   else if tag = 101 then (ReplayRequestMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.replayRequestMessage message) else none
   else if tag = 102 then (ReplayAllRequestMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.replayAllRequestMessage message) else none
   else if tag = 103 then (StreamRequestMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.streamRequestMessage message) else none
@@ -233,7 +254,8 @@ def decode (tag : BitVec 8) (bytes : List UInt8) : Option ClientData :=
 theorem decode_encode (message : ClientData) :
     decode (tag message) (encode message) = some message := by
   cases message with
-  | loginRequestMessage message => simp [decode, encode, tag, LoginRequestMessage.decode_encode_nil]
+  | heartbeatMessage message => simp [decode, encode, tag, HeartbeatMessage.decode_encode_nil]
+  | loginRequestMessage message => simp [decode, encode, tag, LoginRequestMessage.decode_encode]
   | replayRequestMessage message => simp [decode, encode, tag, ReplayRequestMessage.decode_encode_nil]
   | replayAllRequestMessage message => simp [decode, encode, tag, ReplayAllRequestMessage.decode_encode_nil]
   | streamRequestMessage message => simp [decode, encode, tag, StreamRequestMessage.decode_encode_nil]

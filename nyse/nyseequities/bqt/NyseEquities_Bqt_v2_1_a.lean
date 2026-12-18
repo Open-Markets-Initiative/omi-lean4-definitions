@@ -16,6 +16,9 @@ Note: Trade Session is a bit field set, proven as its 1 byte integer rather than
 Note: Current Refresh Pkt chooses the Full Refresh Header attached, or none: it is written from the
 choice, and a value it does not list is not decoded
 
+Note: Retail Pricing Indicator is a bit field set, proven as its 1 byte integer rather than bit by
+bit
+
 License: MIT No Attribution
 -/
 
@@ -354,11 +357,11 @@ inductive SecurityStatus where
   | shortSaleRestrictionContinuedDay2 -- Short Sale Restriction Continued Day 2
   | shortSaleRestrictionDeactivated -- Short Sale Restriction Deactivated
   | preOpening -- Pre Opening
-  | earlySession -- Early Session
-  | coreSession -- Core Session
-  | lateSessionNonNyseOnly -- Late Session Non Nyse Only
+  | early -- Early
+  | opened -- Opened
+  | late -- Late
   | closed -- Closed
-  | time -- Time
+  | tTime -- T Time
   | priceIndication -- Price Indication
   | preOpeningPriceIndication -- Pre Opening Price Indication
   | rule15Indication -- Rule 15 Indication
@@ -376,11 +379,11 @@ def toByte : SecurityStatus → UInt8
   | .shortSaleRestrictionContinuedDay2 => 0x43
   | .shortSaleRestrictionDeactivated => 0x44
   | .preOpening => 0x50
-  | .earlySession => 0x45
-  | .coreSession => 0x4F
-  | .lateSessionNonNyseOnly => 0x4C
+  | .early => 0x45
+  | .opened => 0x4F
+  | .late => 0x4C
   | .closed => 0x58
-  | .time => 0x54
+  | .tTime => 0x54
   | .priceIndication => 0x49
   | .preOpeningPriceIndication => 0x47
   | .rule15Indication => 0x52
@@ -396,11 +399,11 @@ def listed (byte : UInt8) : SecurityStatus :=
   else if byte = 0x43 then .shortSaleRestrictionContinuedDay2
   else if byte = 0x44 then .shortSaleRestrictionDeactivated
   else if byte = 0x50 then .preOpening
-  else if byte = 0x45 then .earlySession
-  else if byte = 0x4F then .coreSession
-  else if byte = 0x4C then .lateSessionNonNyseOnly
+  else if byte = 0x45 then .early
+  else if byte = 0x4F then .opened
+  else if byte = 0x4C then .late
   else if byte = 0x58 then .closed
-  else if byte = 0x54 then .time
+  else if byte = 0x54 then .tTime
   else if byte = 0x49 then .priceIndication
   else if byte = 0x47 then .preOpeningPriceIndication
   else .rule15Indication
@@ -418,11 +421,11 @@ theorem ofByte_toByte (value : SecurityStatus) : ofByte value.toByte = value := 
   | shortSaleRestrictionContinuedDay2 => decide
   | shortSaleRestrictionDeactivated => decide
   | preOpening => decide
-  | earlySession => decide
-  | coreSession => decide
-  | lateSessionNonNyseOnly => decide
+  | early => decide
+  | opened => decide
+  | late => decide
   | closed => decide
-  | time => decide
+  | tTime => decide
   | priceIndication => decide
   | preOpeningPriceIndication => decide
   | rule15Indication => decide
@@ -537,7 +540,7 @@ end HaltCondition
 
 /-- Ssr Triggering Exchange Id: one byte code -/
 def SsrTriggeringExchangeId.codes : List UInt8 :=
-  [0x41, 0x42, 0x43, 0x44, 0x49, 0x4A, 0x4B, 0x4D, 0x4E, 0x50, 0x51, 0x53, 0x54, 0x56, 0x57, 0x58, 0x59, 0x5A, 0x20]
+  [0x41, 0x42, 0x43, 0x44, 0x49, 0x4A, 0x4B, 0x4D, 0x4E, 0x50, 0x51, 0x53, 0x54, 0x57, 0x58, 0x59, 0x5A, 0x20]
 
 inductive SsrTriggeringExchangeId where
   | nyseAmerican -- Nyse American
@@ -553,7 +556,6 @@ inductive SsrTriggeringExchangeId where
   | nasdaq -- Nasdaq
   | cts -- Cts
   | nasdaqOmx -- Nasdaq Omx
-  | iex -- Iex
   | cbsx -- Cbsx
   | nasdaqOmxPsx -- Nasdaq Omx Psx
   | batsY -- Bats Y
@@ -578,7 +580,6 @@ def toByte : SsrTriggeringExchangeId → UInt8
   | .nasdaq => 0x51
   | .cts => 0x53
   | .nasdaqOmx => 0x54
-  | .iex => 0x56
   | .cbsx => 0x57
   | .nasdaqOmxPsx => 0x58
   | .batsY => 0x59
@@ -601,7 +602,6 @@ def listed (byte : UInt8) : SsrTriggeringExchangeId :=
   else if byte = 0x51 then .nasdaq
   else if byte = 0x53 then .cts
   else if byte = 0x54 then .nasdaqOmx
-  else if byte = 0x56 then .iex
   else if byte = 0x57 then .cbsx
   else if byte = 0x58 then .nasdaqOmxPsx
   else if byte = 0x59 then .batsY
@@ -626,7 +626,6 @@ theorem ofByte_toByte (value : SsrTriggeringExchangeId) : ofByte value.toByte = 
   | nasdaq => decide
   | cts => decide
   | nasdaqOmx => decide
-  | iex => decide
   | cbsx => decide
   | nasdaqOmxPsx => decide
   | batsY => decide
@@ -711,9 +710,9 @@ def MarketState.codes : List UInt8 :=
 
 inductive MarketState where
   | preOpening -- Pre Opening
-  | earlySession -- Early Session
-  | coreSession -- Core Session
-  | lateSession -- Late Session
+  | early -- Early
+  | opened -- Opened
+  | late -- Late
   | closed -- Closed
   | unlisted (byte : { byte : UInt8 // byte ∉ MarketState.codes }) -- any other code, kept as it is
   deriving DecidableEq, Repr
@@ -722,18 +721,18 @@ namespace MarketState
 
 def toByte : MarketState → UInt8
   | .preOpening => 0x50
-  | .earlySession => 0x45
-  | .coreSession => 0x4F
-  | .lateSession => 0x4C
+  | .early => 0x45
+  | .opened => 0x4F
+  | .late => 0x4C
   | .closed => 0x58
   | .unlisted byte => byte.val
 
 /-- The constructor of a listed code -/
 def listed (byte : UInt8) : MarketState :=
   if byte = 0x50 then .preOpening
-  else if byte = 0x45 then .earlySession
-  else if byte = 0x4F then .coreSession
-  else if byte = 0x4C then .lateSession
+  else if byte = 0x45 then .early
+  else if byte = 0x4F then .opened
+  else if byte = 0x4C then .late
   else .closed
 
 def ofByte (byte : UInt8) : MarketState :=
@@ -742,9 +741,9 @@ def ofByte (byte : UInt8) : MarketState :=
 theorem ofByte_toByte (value : MarketState) : ofByte value.toByte = value := by
   cases value with
   | preOpening => decide
-  | earlySession => decide
-  | coreSession => decide
-  | lateSession => decide
+  | early => decide
+  | opened => decide
+  | late => decide
   | closed => decide
   | unlisted byte => simp [ofByte, toByte, byte.property]
 
@@ -1050,65 +1049,6 @@ theorem encode_length_pos (value : QuoteCondition) : (encode value).length > 0 :
   simp [decode, encode, ofByte_toByte]
 
 end QuoteCondition
-
-/-- Rpi Indicator: one byte code -/
-def RpiIndicator.codes : List UInt8 :=
-  [0x20, 0x41, 0x42, 0x43]
-
-inductive RpiIndicator where
-  | noRetailInterest -- No Retail Interest
-  | interestOnBid -- Interest On Bid
-  | interestOnOffer -- Interest On Offer
-  | interestOnBidAndOffer -- Interest On Bid And Offer
-  | unlisted (byte : { byte : UInt8 // byte ∉ RpiIndicator.codes }) -- any other code, kept as it is
-  deriving DecidableEq, Repr
-
-namespace RpiIndicator
-
-def toByte : RpiIndicator → UInt8
-  | .noRetailInterest => 0x20
-  | .interestOnBid => 0x41
-  | .interestOnOffer => 0x42
-  | .interestOnBidAndOffer => 0x43
-  | .unlisted byte => byte.val
-
-/-- The constructor of a listed code -/
-def listed (byte : UInt8) : RpiIndicator :=
-  if byte = 0x20 then .noRetailInterest
-  else if byte = 0x41 then .interestOnBid
-  else if byte = 0x42 then .interestOnOffer
-  else .interestOnBidAndOffer
-
-def ofByte (byte : UInt8) : RpiIndicator :=
-  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
-
-theorem ofByte_toByte (value : RpiIndicator) : ofByte value.toByte = value := by
-  cases value with
-  | noRetailInterest => decide
-  | interestOnBid => decide
-  | interestOnOffer => decide
-  | interestOnBidAndOffer => decide
-  | unlisted byte => simp [ofByte, toByte, byte.property]
-
-def encode (value : RpiIndicator) : List UInt8 :=
-  [value.toByte]
-
-def decode : List UInt8 → Option (RpiIndicator × List UInt8)
-  | byte :: rest => some (ofByte byte, rest)
-  | [] => none
-
-@[simp] theorem encode_length (value : RpiIndicator) : (encode value).length = 1 :=
-  rfl
-
-theorem encode_length_pos (value : RpiIndicator) : (encode value).length > 0 := by
-  rw [encode_length]
-  decide
-
-@[simp] theorem decode_encode (value : RpiIndicator) (rest : List UInt8) :
-    decode (encode value ++ rest) = some (value, rest) := by
-  simp [decode, encode, ofByte_toByte]
-
-end RpiIndicator
 
 /-- Trade Condition 1: one byte code -/
 def TradeCondition1.codes : List UInt8 :=
@@ -1864,7 +1804,7 @@ structure ConsolidatedSymbolClearMessage where
   sourceTime : BitVec 32
   sourceTimeNs : BitVec 32
   symbolIndex : BitVec 32
-  nextSourceSeqNum : BitVec 32
+  nextSourceSeqNumber : BitVec 32
   marketId : BitVec 16
   deriving DecidableEq, Repr
 
@@ -1874,16 +1814,16 @@ def encode (message : ConsolidatedSymbolClearMessage) : List UInt8 :=
   encodeUIntLE 4 message.sourceTime
     ++ (encodeUIntLE 4 message.sourceTimeNs
     ++ (encodeUIntLE 4 message.symbolIndex
-    ++ (encodeUIntLE 4 message.nextSourceSeqNum
+    ++ (encodeUIntLE 4 message.nextSourceSeqNumber
     ++ (encodeUIntLE 2 message.marketId))))
 
 def decode (bytes : List UInt8) : Option (ConsolidatedSymbolClearMessage × List UInt8) := do
   let (sourceTime, bytes) ← decodeUIntLE 4 bytes
   let (sourceTimeNs, bytes) ← decodeUIntLE 4 bytes
   let (symbolIndex, bytes) ← decodeUIntLE 4 bytes
-  let (nextSourceSeqNum, bytes) ← decodeUIntLE 4 bytes
+  let (nextSourceSeqNumber, bytes) ← decodeUIntLE 4 bytes
   let (marketId, bytes) ← decodeUIntLE 2 bytes
-  pure ({ sourceTime, sourceTimeNs, symbolIndex, nextSourceSeqNum, marketId }, bytes)
+  pure ({ sourceTime, sourceTimeNs, symbolIndex, nextSourceSeqNumber, marketId }, bytes)
 
 @[simp] theorem encode_length (message : ConsolidatedSymbolClearMessage) : (encode message).length = 18 := by
   unfold encode
@@ -1914,7 +1854,7 @@ structure ConsolidatedTradingSessionChangeMessage where
   sourceTime : BitVec 32
   sourceTimeNs : BitVec 32
   symbolIndex : BitVec 32
-  symbolSeqNum : BitVec 32
+  symbolSeqNumber : BitVec 32
   tradeSession : BitVec 8
   marketId : BitVec 16
   deriving DecidableEq, Repr
@@ -1925,7 +1865,7 @@ def encode (message : ConsolidatedTradingSessionChangeMessage) : List UInt8 :=
   encodeUIntLE 4 message.sourceTime
     ++ (encodeUIntLE 4 message.sourceTimeNs
     ++ (encodeUIntLE 4 message.symbolIndex
-    ++ (encodeUIntLE 4 message.symbolSeqNum
+    ++ (encodeUIntLE 4 message.symbolSeqNumber
     ++ (encodeUIntLE 1 message.tradeSession
     ++ (encodeUIntLE 2 message.marketId)))))
 
@@ -1933,10 +1873,10 @@ def decode (bytes : List UInt8) : Option (ConsolidatedTradingSessionChangeMessag
   let (sourceTime, bytes) ← decodeUIntLE 4 bytes
   let (sourceTimeNs, bytes) ← decodeUIntLE 4 bytes
   let (symbolIndex, bytes) ← decodeUIntLE 4 bytes
-  let (symbolSeqNum, bytes) ← decodeUIntLE 4 bytes
+  let (symbolSeqNumber, bytes) ← decodeUIntLE 4 bytes
   let (tradeSession, bytes) ← decodeUIntLE 1 bytes
   let (marketId, bytes) ← decodeUIntLE 2 bytes
-  pure ({ sourceTime, sourceTimeNs, symbolIndex, symbolSeqNum, tradeSession, marketId }, bytes)
+  pure ({ sourceTime, sourceTimeNs, symbolIndex, symbolSeqNumber, tradeSession, marketId }, bytes)
 
 @[simp] theorem encode_length (message : ConsolidatedTradingSessionChangeMessage) : (encode message).length = 19 := by
   unfold encode
@@ -1969,7 +1909,7 @@ structure ConsolidatedSecurityStatusMessage where
   sourceTime : BitVec 32
   sourceTimeNs : BitVec 32
   symbolIndex : BitVec 32
-  symbolSeqNum : BitVec 32
+  symbolSeqNumber : BitVec 32
   securityStatus : SecurityStatus
   haltCondition : HaltCondition
   marketId : BitVec 16
@@ -1990,7 +1930,7 @@ def encode (message : ConsolidatedSecurityStatusMessage) : List UInt8 :=
   encodeUIntLE 4 message.sourceTime
     ++ (encodeUIntLE 4 message.sourceTimeNs
     ++ (encodeUIntLE 4 message.symbolIndex
-    ++ (encodeUIntLE 4 message.symbolSeqNum
+    ++ (encodeUIntLE 4 message.symbolSeqNumber
     ++ (SecurityStatus.encode message.securityStatus
     ++ (HaltCondition.encode message.haltCondition
     ++ (encodeUIntLE 2 message.marketId
@@ -2008,7 +1948,7 @@ def decode (bytes : List UInt8) : Option (ConsolidatedSecurityStatusMessage × L
   let (sourceTime, bytes) ← decodeUIntLE 4 bytes
   let (sourceTimeNs, bytes) ← decodeUIntLE 4 bytes
   let (symbolIndex, bytes) ← decodeUIntLE 4 bytes
-  let (symbolSeqNum, bytes) ← decodeUIntLE 4 bytes
+  let (symbolSeqNumber, bytes) ← decodeUIntLE 4 bytes
   let (securityStatus, bytes) ← SecurityStatus.decode bytes
   let (haltCondition, bytes) ← HaltCondition.decode bytes
   let (marketId, bytes) ← decodeUIntLE 2 bytes
@@ -2021,7 +1961,7 @@ def decode (bytes : List UInt8) : Option (ConsolidatedSecurityStatusMessage × L
   let (ssrState, bytes) ← SsrState.decode bytes
   let (marketState, bytes) ← MarketState.decode bytes
   let (sessionState, bytes) ← SessionState.decode bytes
-  pure ({ sourceTime, sourceTimeNs, symbolIndex, symbolSeqNum, securityStatus, haltCondition, marketId, reservedBinary2, price1, price2, ssrTriggeringExchangeId, ssrTriggeringVolume, time, ssrState, marketState, sessionState }, bytes)
+  pure ({ sourceTime, sourceTimeNs, symbolIndex, symbolSeqNumber, securityStatus, haltCondition, marketId, reservedBinary2, price1, price2, ssrTriggeringExchangeId, ssrTriggeringVolume, time, ssrState, marketState, sessionState }, bytes)
 
 @[simp] theorem encode_length (message : ConsolidatedSecurityStatusMessage) : (encode message).length = 42 := by
   unfold encode
@@ -2218,7 +2158,7 @@ def encode (message : BqtMessage) : List UInt8 :=
     ++ (encodeUIntLE 4 message.bidVolume
     ++ (AskQuoteCondition.encode message.askQuoteCondition
     ++ (BidQuoteCondition.encode message.bidQuoteCondition
-    ++ (encodeUInt 1 message.retailPricingIndicator
+    ++ (encodeUIntLE 1 message.retailPricingIndicator
     ++ (encodeUIntLE 2 message.marketIdOfBestAsk
     ++ (encodeUIntLE 2 message.marketIdOfBestBid))))))))))
 
@@ -2231,14 +2171,14 @@ def decode (bytes : List UInt8) : Option (BqtMessage × List UInt8) := do
   let (bidVolume, bytes) ← decodeUIntLE 4 bytes
   let (askQuoteCondition, bytes) ← AskQuoteCondition.decode bytes
   let (bidQuoteCondition, bytes) ← BidQuoteCondition.decode bytes
-  let (retailPricingIndicator, bytes) ← decodeUInt 1 bytes
+  let (retailPricingIndicator, bytes) ← decodeUIntLE 1 bytes
   let (marketIdOfBestAsk, bytes) ← decodeUIntLE 2 bytes
   let (marketIdOfBestBid, bytes) ← decodeUIntLE 2 bytes
   pure ({ symbolIndex, symbolSeqNumber, askPrice, askVolume, bidPrice, bidVolume, askQuoteCondition, bidQuoteCondition, retailPricingIndicator, marketIdOfBestAsk, marketIdOfBestBid }, bytes)
 
 @[simp] theorem encode_length (message : BqtMessage) : (encode message).length = 31 := by
   unfold encode
-  simp only [List.length_append, encodeUIntLE_length, AskQuoteCondition.encode_length, BidQuoteCondition.encode_length, encodeUInt_length]
+  simp only [List.length_append, encodeUIntLE_length, AskQuoteCondition.encode_length, BidQuoteCondition.encode_length]
 
 theorem encode_length_pos (message : BqtMessage) : (encode message).length > 0 := by
   rw [encode_length]
@@ -2263,7 +2203,7 @@ theorem encode_length_pos (message : BqtMessage) : (encode message).length > 0 :
   dsimp only
   rw [List.append_assoc, BidQuoteCondition.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
   rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
@@ -2280,7 +2220,7 @@ structure ConsolidatedSingleSidedQuoteMessage where
   price : BitVec 32
   volume : BitVec 32
   quoteCondition : QuoteCondition
-  rpiIndicator : RpiIndicator
+  retailPricingIndicator : BitVec 8
   marketId : BitVec 16
   deriving DecidableEq, Repr
 
@@ -2293,7 +2233,7 @@ def encode (message : ConsolidatedSingleSidedQuoteMessage) : List UInt8 :=
     ++ (encodeUIntLE 4 message.price
     ++ (encodeUIntLE 4 message.volume
     ++ (QuoteCondition.encode message.quoteCondition
-    ++ (RpiIndicator.encode message.rpiIndicator
+    ++ (encodeUIntLE 1 message.retailPricingIndicator
     ++ (encodeUIntLE 2 message.marketId)))))))
 
 def decode (bytes : List UInt8) : Option (ConsolidatedSingleSidedQuoteMessage × List UInt8) := do
@@ -2303,13 +2243,13 @@ def decode (bytes : List UInt8) : Option (ConsolidatedSingleSidedQuoteMessage ×
   let (price, bytes) ← decodeUIntLE 4 bytes
   let (volume, bytes) ← decodeUIntLE 4 bytes
   let (quoteCondition, bytes) ← QuoteCondition.decode bytes
-  let (rpiIndicator, bytes) ← RpiIndicator.decode bytes
+  let (retailPricingIndicator, bytes) ← decodeUIntLE 1 bytes
   let (marketId, bytes) ← decodeUIntLE 2 bytes
-  pure ({ symbolIndex, symbolSeqNumber, side, price, volume, quoteCondition, rpiIndicator, marketId }, bytes)
+  pure ({ symbolIndex, symbolSeqNumber, side, price, volume, quoteCondition, retailPricingIndicator, marketId }, bytes)
 
 @[simp] theorem encode_length (message : ConsolidatedSingleSidedQuoteMessage) : (encode message).length = 21 := by
   unfold encode
-  simp only [List.length_append, encodeUIntLE_length, Side.encode_length, QuoteCondition.encode_length, RpiIndicator.encode_length]
+  simp only [List.length_append, encodeUIntLE_length, Side.encode_length, QuoteCondition.encode_length]
 
 theorem encode_length_pos (message : ConsolidatedSingleSidedQuoteMessage) : (encode message).length > 0 := by
   rw [encode_length]
@@ -2330,7 +2270,7 @@ theorem encode_length_pos (message : ConsolidatedSingleSidedQuoteMessage) : (enc
   dsimp only
   rw [List.append_assoc, QuoteCondition.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, RpiIndicator.decode_encode, some_bind]
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
   dsimp only
   rw [decodeUIntLE_encodeUIntLE, some_bind]
   rfl
@@ -2342,7 +2282,7 @@ structure ConsolidatedTradeMessage where
   sourceTime : BitVec 32
   sourceTimeNs : BitVec 32
   symbolIndex : BitVec 32
-  symbolSeqNum : BitVec 32
+  symbolSeqNumber : BitVec 32
   tradeId : BitVec 32
   price : BitVec 32
   volume : BitVec 32
@@ -2359,7 +2299,7 @@ def encode (message : ConsolidatedTradeMessage) : List UInt8 :=
   encodeUIntLE 4 message.sourceTime
     ++ (encodeUIntLE 4 message.sourceTimeNs
     ++ (encodeUIntLE 4 message.symbolIndex
-    ++ (encodeUIntLE 4 message.symbolSeqNum
+    ++ (encodeUIntLE 4 message.symbolSeqNumber
     ++ (encodeUIntLE 4 message.tradeId
     ++ (encodeUIntLE 4 message.price
     ++ (encodeUIntLE 4 message.volume
@@ -2373,7 +2313,7 @@ def decode (bytes : List UInt8) : Option (ConsolidatedTradeMessage × List UInt8
   let (sourceTime, bytes) ← decodeUIntLE 4 bytes
   let (sourceTimeNs, bytes) ← decodeUIntLE 4 bytes
   let (symbolIndex, bytes) ← decodeUIntLE 4 bytes
-  let (symbolSeqNum, bytes) ← decodeUIntLE 4 bytes
+  let (symbolSeqNumber, bytes) ← decodeUIntLE 4 bytes
   let (tradeId, bytes) ← decodeUIntLE 4 bytes
   let (price, bytes) ← decodeUIntLE 4 bytes
   let (volume, bytes) ← decodeUIntLE 4 bytes
@@ -2382,7 +2322,7 @@ def decode (bytes : List UInt8) : Option (ConsolidatedTradeMessage × List UInt8
   let (tradeCondition3, bytes) ← TradeCondition3.decode bytes
   let (tradeCondition4, bytes) ← TradeCondition4.decode bytes
   let (marketId, bytes) ← decodeUIntLE 2 bytes
-  pure ({ sourceTime, sourceTimeNs, symbolIndex, symbolSeqNum, tradeId, price, volume, tradeCondition1, tradeCondition2, tradeCondition3, tradeCondition4, marketId }, bytes)
+  pure ({ sourceTime, sourceTimeNs, symbolIndex, symbolSeqNumber, tradeId, price, volume, tradeCondition1, tradeCondition2, tradeCondition3, tradeCondition4, marketId }, bytes)
 
 @[simp] theorem encode_length (message : ConsolidatedTradeMessage) : (encode message).length = 34 := by
   unfold encode
@@ -2422,8 +2362,8 @@ theorem encode_length_pos (message : ConsolidatedTradeMessage) : (encode message
 
 end ConsolidatedTradeMessage
 
-/-- Consolidated Trade Cancel Message: 22 bytes -/
-structure ConsolidatedTradeCancelMessage where
+/-- Consolidated Trade Cancel Bust Message: 22 bytes -/
+structure ConsolidatedTradeCancelBustMessage where
   sourceTime : BitVec 32
   sourceTimeNs : BitVec 32
   symbolIndex : BitVec 32
@@ -2432,9 +2372,9 @@ structure ConsolidatedTradeCancelMessage where
   marketId : BitVec 16
   deriving DecidableEq, Repr
 
-namespace ConsolidatedTradeCancelMessage
+namespace ConsolidatedTradeCancelBustMessage
 
-def encode (message : ConsolidatedTradeCancelMessage) : List UInt8 :=
+def encode (message : ConsolidatedTradeCancelBustMessage) : List UInt8 :=
   encodeUIntLE 4 message.sourceTime
     ++ (encodeUIntLE 4 message.sourceTimeNs
     ++ (encodeUIntLE 4 message.symbolIndex
@@ -2442,7 +2382,7 @@ def encode (message : ConsolidatedTradeCancelMessage) : List UInt8 :=
     ++ (encodeUIntLE 4 message.tradeId
     ++ (encodeUIntLE 2 message.marketId)))))
 
-def decode (bytes : List UInt8) : Option (ConsolidatedTradeCancelMessage × List UInt8) := do
+def decode (bytes : List UInt8) : Option (ConsolidatedTradeCancelBustMessage × List UInt8) := do
   let (sourceTime, bytes) ← decodeUIntLE 4 bytes
   let (sourceTimeNs, bytes) ← decodeUIntLE 4 bytes
   let (symbolIndex, bytes) ← decodeUIntLE 4 bytes
@@ -2451,15 +2391,15 @@ def decode (bytes : List UInt8) : Option (ConsolidatedTradeCancelMessage × List
   let (marketId, bytes) ← decodeUIntLE 2 bytes
   pure ({ sourceTime, sourceTimeNs, symbolIndex, symbolSeqNumber, tradeId, marketId }, bytes)
 
-@[simp] theorem encode_length (message : ConsolidatedTradeCancelMessage) : (encode message).length = 22 := by
+@[simp] theorem encode_length (message : ConsolidatedTradeCancelBustMessage) : (encode message).length = 22 := by
   unfold encode
   simp only [List.length_append, encodeUIntLE_length]
 
-theorem encode_length_pos (message : ConsolidatedTradeCancelMessage) : (encode message).length > 0 := by
+theorem encode_length_pos (message : ConsolidatedTradeCancelBustMessage) : (encode message).length > 0 := by
   rw [encode_length]
   decide
 
-@[simp] theorem decode_encode (message : ConsolidatedTradeCancelMessage) (rest : List UInt8) :
+@[simp] theorem decode_encode (message : ConsolidatedTradeCancelBustMessage) (rest : List UInt8) :
     decode (encode message ++ rest) = some (message, rest) := by
   unfold decode encode
   rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
@@ -2475,7 +2415,7 @@ theorem encode_length_pos (message : ConsolidatedTradeCancelMessage) : (encode m
   rw [decodeUIntLE_encodeUIntLE, some_bind]
   rfl
 
-end ConsolidatedTradeCancelMessage
+end ConsolidatedTradeCancelBustMessage
 
 /-- Consolidated Trade Correction Message: 38 bytes -/
 structure ConsolidatedTradeCorrectionMessage where
@@ -2644,8 +2584,8 @@ def decode (bytes : List UInt8) : Option (ConsolidatedStockSummaryMessage × Lis
   let (marketIdOfHighPrice, bytes) ← decodeUIntLE 2 bytes
   let (marketIdOfLowPrice, bytes) ← decodeUIntLE 2 bytes
   let (marketIdOfOpenPrice, bytes) ← decodeUIntLE 2 bytes
-  let (numberOfClosePrices, bytes) ← decodeUInt 1 bytes
-  let (closePrice_, bytes) ← decodeMany ClosePrice.decode numberOfClosePrices.toNat bytes
+  let (numClosePrices, bytes) ← decodeUInt 1 bytes
+  let (closePrice_, bytes) ← decodeMany ClosePrice.decode numClosePrices.toNat bytes
   if fits_closePrice : closePrice_.length < 256 ^ 1 then
     pure ({ sourceTime, sourceTimeNs, symbolIndex, highPrice, lowPrice, open_, totalVolume, marketIdOfHighPrice, marketIdOfLowPrice, marketIdOfOpenPrice, closePrice := ⟨closePrice_, fits_closePrice⟩ }, bytes)
   else none
@@ -2761,7 +2701,7 @@ inductive Payload where
   | bqtMessage (message : BqtMessage) -- 142
   | consolidatedSingleSidedQuoteMessage (message : ConsolidatedSingleSidedQuoteMessage) -- 143
   | consolidatedTradeMessage (message : ConsolidatedTradeMessage) -- 220
-  | consolidatedTradeCancelMessage (message : ConsolidatedTradeCancelMessage) -- 221
+  | consolidatedTradeCancelBustMessage (message : ConsolidatedTradeCancelBustMessage) -- 221
   | consolidatedTradeCorrectionMessage (message : ConsolidatedTradeCorrectionMessage) -- 222
   | consolidatedStockSummaryMessage (message : ConsolidatedStockSummaryMessage) -- 229
   | consolidatedVolumeMessage (message : ConsolidatedVolumeMessage) -- 240
@@ -2786,7 +2726,7 @@ def tag : Payload → BitVec 16
   | .bqtMessage _ => 142
   | .consolidatedSingleSidedQuoteMessage _ => 143
   | .consolidatedTradeMessage _ => 220
-  | .consolidatedTradeCancelMessage _ => 221
+  | .consolidatedTradeCancelBustMessage _ => 221
   | .consolidatedTradeCorrectionMessage _ => 222
   | .consolidatedStockSummaryMessage _ => 229
   | .consolidatedVolumeMessage _ => 240
@@ -2807,7 +2747,7 @@ def encode : Payload → List UInt8
   | .bqtMessage message => BqtMessage.encode message
   | .consolidatedSingleSidedQuoteMessage message => ConsolidatedSingleSidedQuoteMessage.encode message
   | .consolidatedTradeMessage message => ConsolidatedTradeMessage.encode message
-  | .consolidatedTradeCancelMessage message => ConsolidatedTradeCancelMessage.encode message
+  | .consolidatedTradeCancelBustMessage message => ConsolidatedTradeCancelBustMessage.encode message
   | .consolidatedTradeCorrectionMessage message => ConsolidatedTradeCorrectionMessage.encode message
   | .consolidatedStockSummaryMessage message => ConsolidatedStockSummaryMessage.encode message
   | .consolidatedVolumeMessage message => ConsolidatedVolumeMessage.encode message
@@ -2861,8 +2801,8 @@ theorem encode_length_le (message : Payload) : (encode message).length ≤ 1565 
   | consolidatedTradeMessage inner =>
     simp only [encode, ConsolidatedTradeMessage.encode_length]
     omega
-  | consolidatedTradeCancelMessage inner =>
-    simp only [encode, ConsolidatedTradeCancelMessage.encode_length]
+  | consolidatedTradeCancelBustMessage inner =>
+    simp only [encode, ConsolidatedTradeCancelBustMessage.encode_length]
     omega
   | consolidatedTradeCorrectionMessage inner =>
     simp only [encode, ConsolidatedTradeCorrectionMessage.encode_length]
@@ -2891,7 +2831,7 @@ def decode (tag : BitVec 16) (bytes : List UInt8) : Option (Payload × List UInt
   else if tag = 142 then (BqtMessage.decode bytes).map fun (message, rest) => (.bqtMessage message, rest)
   else if tag = 143 then (ConsolidatedSingleSidedQuoteMessage.decode bytes).map fun (message, rest) => (.consolidatedSingleSidedQuoteMessage message, rest)
   else if tag = 220 then (ConsolidatedTradeMessage.decode bytes).map fun (message, rest) => (.consolidatedTradeMessage message, rest)
-  else if tag = 221 then (ConsolidatedTradeCancelMessage.decode bytes).map fun (message, rest) => (.consolidatedTradeCancelMessage message, rest)
+  else if tag = 221 then (ConsolidatedTradeCancelBustMessage.decode bytes).map fun (message, rest) => (.consolidatedTradeCancelBustMessage message, rest)
   else if tag = 222 then (ConsolidatedTradeCorrectionMessage.decode bytes).map fun (message, rest) => (.consolidatedTradeCorrectionMessage message, rest)
   else if tag = 229 then (ConsolidatedStockSummaryMessage.decode bytes).map fun (message, rest) => (.consolidatedStockSummaryMessage message, rest)
   else if tag = 240 then (ConsolidatedVolumeMessage.decode bytes).map fun (message, rest) => (.consolidatedVolumeMessage message, rest)
@@ -2977,8 +2917,8 @@ theorem encodeBody_length_lt (message : Message) : (encodeBody message).length +
   | consolidatedTradeMessage inner =>
     simp only [Payload.encode, List.length_append, encodeUIntLE_length, ConsolidatedTradeMessage.encode_length]
     omega
-  | consolidatedTradeCancelMessage inner =>
-    simp only [Payload.encode, List.length_append, encodeUIntLE_length, ConsolidatedTradeCancelMessage.encode_length]
+  | consolidatedTradeCancelBustMessage inner =>
+    simp only [Payload.encode, List.length_append, encodeUIntLE_length, ConsolidatedTradeCancelBustMessage.encode_length]
     omega
   | consolidatedTradeCorrectionMessage inner =>
     simp only [Payload.encode, List.length_append, encodeUIntLE_length, ConsolidatedTradeCorrectionMessage.encode_length]

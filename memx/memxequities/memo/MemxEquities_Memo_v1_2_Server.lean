@@ -512,21 +512,21 @@ theorem encode_length_pos (message : ReplayRejectedMessage) : (encode message).l
 
 end ReplayRejectedMessage
 
-/-- Replay Complete Message: 8 bytes -/
+/-- Replay Complete Message: 4 bytes -/
 structure ReplayCompleteMessage where
-  messageCount : BitVec 64
+  messageCount : BitVec 32
   deriving DecidableEq, Repr
 
 namespace ReplayCompleteMessage
 
 def encode (message : ReplayCompleteMessage) : List UInt8 :=
-  encodeUInt 8 message.messageCount
+  encodeUInt 4 message.messageCount
 
 def decode (bytes : List UInt8) : Option (ReplayCompleteMessage × List UInt8) := do
-  let (messageCount, bytes) ← decodeUInt 8 bytes
+  let (messageCount, bytes) ← decodeUInt 4 bytes
   pure ({ messageCount }, bytes)
 
-@[simp] theorem encode_length (message : ReplayCompleteMessage) : (encode message).length = 8 := by
+@[simp] theorem encode_length (message : ReplayCompleteMessage) : (encode message).length = 4 := by
   unfold encode
   simp only [encodeUInt_length]
 

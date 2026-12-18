@@ -1916,7 +1916,7 @@ structure SymbolIndexMappingMessage where
   marketId : BitVec 16
   systemId : BitVec 8
   exchangeCode : ExchangeCode
-  priceScaleCode : BitVec 8
+  symbolPriceScaleCode : BitVec 8
   securityType : SecurityType
   lotSize : BitVec 16
   prevClosePrice : BitVec 32
@@ -1938,7 +1938,7 @@ def encode (message : SymbolIndexMappingMessage) : List UInt8 :=
     ++ (encodeUIntLE 2 message.marketId
     ++ (encodeUInt 1 message.systemId
     ++ (ExchangeCode.encode message.exchangeCode
-    ++ (encodeUInt 1 message.priceScaleCode
+    ++ (encodeUInt 1 message.symbolPriceScaleCode
     ++ (SecurityType.encode message.securityType
     ++ (encodeUIntLE 2 message.lotSize
     ++ (encodeUIntLE 4 message.prevClosePrice
@@ -1957,7 +1957,7 @@ def decode (bytes : List UInt8) : Option (SymbolIndexMappingMessage × List UInt
   let (marketId, bytes) ← decodeUIntLE 2 bytes
   let (systemId, bytes) ← decodeUInt 1 bytes
   let (exchangeCode, bytes) ← ExchangeCode.decode bytes
-  let (priceScaleCode, bytes) ← decodeUInt 1 bytes
+  let (symbolPriceScaleCode, bytes) ← decodeUInt 1 bytes
   let (securityType, bytes) ← SecurityType.decode bytes
   let (lotSize, bytes) ← decodeUIntLE 2 bytes
   let (prevClosePrice, bytes) ← decodeUIntLE 4 bytes
@@ -1968,7 +1968,7 @@ def decode (bytes : List UInt8) : Option (SymbolIndexMappingMessage × List UInt
   let (unitOfTrade, bytes) ← decodeUIntLE 2 bytes
   let (lateCloseEligible, bytes) ← decodeUInt 1 bytes
   let (ethEligible, bytes) ← decodeUInt 1 bytes
-  pure ({ symbolIndex, symbol, reserved1, marketId, systemId, exchangeCode, priceScaleCode, securityType, lotSize, prevClosePrice, prevCloseVolume, priceResolution, roundLot, mpv, unitOfTrade, lateCloseEligible, ethEligible }, bytes)
+  pure ({ symbolIndex, symbol, reserved1, marketId, systemId, exchangeCode, symbolPriceScaleCode, securityType, lotSize, prevClosePrice, prevCloseVolume, priceResolution, roundLot, mpv, unitOfTrade, lateCloseEligible, ethEligible }, bytes)
 
 @[simp] theorem encode_length (message : SymbolIndexMappingMessage) : (encode message).length = 40 := by
   unfold encode

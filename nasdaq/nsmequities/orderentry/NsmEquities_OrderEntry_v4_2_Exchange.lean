@@ -540,31 +540,43 @@ theorem ExecutionReportPendingNew.taken (record : ExecutionReportPendingNew) : P
   paired_none pairing
 
 structure ExecutionReportRestated where
+  lastShares : Terminated 1  -- tag 32
+  lastPx : Terminated 1  -- tag 31
   execRestatementReason : Option (Terminated 1)  -- tag 378
 
 def ExecutionReportRestated.parts (record : ExecutionReportRestated) : List Part :=
-  [Part.optional [51, 55, 56] record.execRestatementReason]
+  [Part.required [51, 50] record.lastShares,
+   Part.required [51, 49] record.lastPx,
+   Part.optional [51, 55, 56] record.execRestatementReason]
 
 def ExecutionReportRestated.tags : List (List (List UInt8)) :=
-  [[[51, 55, 56]]]
+  [[[51, 50]], [[51, 49]], [[51, 55, 56]]]
 
 theorem ExecutionReportRestated.shape (record : ExecutionReportRestated) : record.parts.map Part.tags = ExecutionReportRestated.tags := rfl
 
 def ExecutionReportRestated.decode (tokens : List Token) : Option ExecutionReportRestated := do
+  let lastShares ← readRequired [51, 50] tokens
+  let lastPx ← readRequired [51, 49] tokens
   let execRestatementReason ← readOptional [51, 55, 56] tokens
-  pure { execRestatementReason }
+  pure { lastShares, lastPx, execRestatementReason }
 
 theorem ExecutionReportRestated.decode_agrees (record : ExecutionReportRestated) (tokens : List Token)
     (agrees : ∀ tags ∈ ExecutionReportRestated.tags, select tags tokens = select tags (encodeParts record.parts)) :
     ExecutionReportRestated.decode tokens = some record := by
   have distinct : ExecutionReportRestated.tags.flatten.Nodup := by decide +kernel
-  have execRestatementReason := readOptional_part [51, 55, 56] record.execRestatementReason tokens
+  have lastShares := readRequired_part [51, 50] record.lastShares tokens
     ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 0 (by decide +kernel)))
-  simp only [ExecutionReportRestated.decode, execRestatementReason, some_bind] <;> rfl
+  have lastPx := readRequired_part [51, 49] record.lastPx tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 1 (by decide +kernel)))
+  have execRestatementReason := readOptional_part [51, 55, 56] record.execRestatementReason tokens
+    ((agrees _ (by decide +kernel)).trans (select_part _ _ record.shape distinct 2 (by decide +kernel)))
+  simp only [ExecutionReportRestated.decode, lastShares, lastPx, execRestatementReason, some_bind] <;> rfl
 
 theorem ExecutionReportRestated.taken (record : ExecutionReportRestated) : Paired pairing (encodeParts record.parts) :=
-  paired_cons pairing _ _ (paired_optional pairing [51, 55, 56] record.execRestatementReason (by decide) (by decide))
-   (paired_none pairing)
+  paired_cons pairing _ _ (paired_required pairing [51, 50] record.lastShares (by decide) (by decide))
+   (paired_cons pairing _ _ (paired_required pairing [51, 49] record.lastPx (by decide) (by decide))
+    (paired_cons pairing _ _ (paired_optional pairing [51, 55, 56] record.execRestatementReason (by decide) (by decide))
+     (paired_none pairing)))
 
 structure Heartbeat where
   testReqID : Option (Terminated 1)  -- tag 112

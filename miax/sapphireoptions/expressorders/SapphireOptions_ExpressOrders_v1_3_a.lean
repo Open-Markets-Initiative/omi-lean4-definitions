@@ -15,6 +15,9 @@ Note: Sequenced Data Packet is not framed: its length Sesm Packet Length is not 
 
 Note: Slap Codes is a bit field set, proven as its 1 byte integer rather than bit by bit
 
+Note: a Liquidity Unit Type of any value but 65 or 79 or 82 or 67 reads Liquidity Unit Bytes: the
+value is carried with the proof no case lists it, so what is read is written back
+
 Note: Requested Slap Codes is a bit field set, proven as its 1 byte integer rather than bit by bit
 
 Note: Triggered Slap Codes is a bit field set, proven as its 1 byte integer rather than bit by bit
@@ -1743,6 +1746,108 @@ theorem encode_length_pos (value : AssignmentSettingsStatus) : (encode value).le
   simp [decode, encode, ofByte_toByte]
 
 end AssignmentSettingsStatus
+
+/-- Time In Force Tif: one byte code -/
+def TimeInForceTif.codes : List UInt8 :=
+  [0x44, 0x49]
+
+inductive TimeInForceTif where
+  | day -- Day
+  | ioc -- Ioc
+  | unlisted (byte : { byte : UInt8 // byte ∉ TimeInForceTif.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace TimeInForceTif
+
+def toByte : TimeInForceTif → UInt8
+  | .day => 0x44
+  | .ioc => 0x49
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : TimeInForceTif :=
+  if byte = 0x44 then .day
+  else .ioc
+
+def ofByte (byte : UInt8) : TimeInForceTif :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : TimeInForceTif) : ofByte value.toByte = value := by
+  cases value with
+  | day => decide
+  | ioc => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : TimeInForceTif) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (TimeInForceTif × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : TimeInForceTif) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : TimeInForceTif) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : TimeInForceTif) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end TimeInForceTif
+
+/-- Order Instruction: one byte code -/
+def OrderInstruction.codes : List UInt8 :=
+  [0x52, 0x53]
+
+inductive OrderInstruction where
+  | regular -- Regular
+  | iso -- Iso
+  | unlisted (byte : { byte : UInt8 // byte ∉ OrderInstruction.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace OrderInstruction
+
+def toByte : OrderInstruction → UInt8
+  | .regular => 0x52
+  | .iso => 0x53
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : OrderInstruction :=
+  if byte = 0x52 then .regular
+  else .iso
+
+def ofByte (byte : UInt8) : OrderInstruction :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : OrderInstruction) : ofByte value.toByte = value := by
+  cases value with
+  | regular => decide
+  | iso => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : OrderInstruction) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (OrderInstruction × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : OrderInstruction) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : OrderInstruction) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : OrderInstruction) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end OrderInstruction
 
 /-- Bulk Order Status: one byte code -/
 def BulkOrderStatus.codes : List UInt8 :=
@@ -3923,32 +4028,443 @@ theorem encode_length_pos (message : SeriesAssignmentResponse) : (encode message
 
 end SeriesAssignmentResponse
 
-/-- Liquidity Units: 40 bytes -/
+/-- Auto Replace Order: 39 bytes -/
+structure AutoReplaceOrder where
+  clientOrderId : BitVec 32
+  mpid : Alpha 4
+  productId : BitVec 32
+  timeInForceTif : TimeInForceTif
+  orderInstruction : OrderInstruction
+  mvp : BitVec 8
+  price : BitVec 32
+  size : BitVec 32
+  side : Side
+  slapCodes : BitVec 8
+  reserved14 : Alpha 14
+  deriving DecidableEq, Repr
+
+namespace AutoReplaceOrder
+
+def encode (message : AutoReplaceOrder) : List UInt8 :=
+  encodeUIntLE 4 message.clientOrderId
+    ++ (Alpha.encode message.mpid
+    ++ (encodeUIntLE 4 message.productId
+    ++ (TimeInForceTif.encode message.timeInForceTif
+    ++ (OrderInstruction.encode message.orderInstruction
+    ++ (encodeUInt 1 message.mvp
+    ++ (encodeUIntLE 4 message.price
+    ++ (encodeUIntLE 4 message.size
+    ++ (Side.encode message.side
+    ++ (encodeUIntLE 1 message.slapCodes
+    ++ (Alpha.encode message.reserved14))))))))))
+
+def decode (bytes : List UInt8) : Option (AutoReplaceOrder × List UInt8) := do
+  let (clientOrderId, bytes) ← decodeUIntLE 4 bytes
+  let (mpid, bytes) ← Alpha.decode 4 bytes
+  let (productId, bytes) ← decodeUIntLE 4 bytes
+  let (timeInForceTif, bytes) ← TimeInForceTif.decode bytes
+  let (orderInstruction, bytes) ← OrderInstruction.decode bytes
+  let (mvp, bytes) ← decodeUInt 1 bytes
+  let (price, bytes) ← decodeUIntLE 4 bytes
+  let (size, bytes) ← decodeUIntLE 4 bytes
+  let (side, bytes) ← Side.decode bytes
+  let (slapCodes, bytes) ← decodeUIntLE 1 bytes
+  let (reserved14, bytes) ← Alpha.decode 14 bytes
+  pure ({ clientOrderId, mpid, productId, timeInForceTif, orderInstruction, mvp, price, size, side, slapCodes, reserved14 }, bytes)
+
+@[simp] theorem encode_length (message : AutoReplaceOrder) : (encode message).length = 39 := by
+  unfold encode
+  simp only [List.length_append, encodeUIntLE_length, Alpha.encode_length, TimeInForceTif.encode_length, OrderInstruction.encode_length, encodeUInt_length, Side.encode_length]
+
+theorem encode_length_pos (message : AutoReplaceOrder) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : AutoReplaceOrder) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, TimeInForceTif.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, OrderInstruction.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, Side.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [Alpha.decode_encode, some_bind]
+  rfl
+
+end AutoReplaceOrder
+
+/-- Standard Binary Order New: 39 bytes -/
+structure StandardBinaryOrderNew where
+  clientOrderId : BitVec 32
+  mpid : Alpha 4
+  productId : BitVec 32
+  timeInForceTif : TimeInForceTif
+  orderInstruction : OrderInstruction
+  mvp : BitVec 8
+  price : BitVec 32
+  size : BitVec 32
+  side : Side
+  slapCodes : BitVec 8
+  reserved14 : Alpha 14
+  deriving DecidableEq, Repr
+
+namespace StandardBinaryOrderNew
+
+def encode (message : StandardBinaryOrderNew) : List UInt8 :=
+  encodeUIntLE 4 message.clientOrderId
+    ++ (Alpha.encode message.mpid
+    ++ (encodeUIntLE 4 message.productId
+    ++ (TimeInForceTif.encode message.timeInForceTif
+    ++ (OrderInstruction.encode message.orderInstruction
+    ++ (encodeUInt 1 message.mvp
+    ++ (encodeUIntLE 4 message.price
+    ++ (encodeUIntLE 4 message.size
+    ++ (Side.encode message.side
+    ++ (encodeUIntLE 1 message.slapCodes
+    ++ (Alpha.encode message.reserved14))))))))))
+
+def decode (bytes : List UInt8) : Option (StandardBinaryOrderNew × List UInt8) := do
+  let (clientOrderId, bytes) ← decodeUIntLE 4 bytes
+  let (mpid, bytes) ← Alpha.decode 4 bytes
+  let (productId, bytes) ← decodeUIntLE 4 bytes
+  let (timeInForceTif, bytes) ← TimeInForceTif.decode bytes
+  let (orderInstruction, bytes) ← OrderInstruction.decode bytes
+  let (mvp, bytes) ← decodeUInt 1 bytes
+  let (price, bytes) ← decodeUIntLE 4 bytes
+  let (size, bytes) ← decodeUIntLE 4 bytes
+  let (side, bytes) ← Side.decode bytes
+  let (slapCodes, bytes) ← decodeUIntLE 1 bytes
+  let (reserved14, bytes) ← Alpha.decode 14 bytes
+  pure ({ clientOrderId, mpid, productId, timeInForceTif, orderInstruction, mvp, price, size, side, slapCodes, reserved14 }, bytes)
+
+@[simp] theorem encode_length (message : StandardBinaryOrderNew) : (encode message).length = 39 := by
+  unfold encode
+  simp only [List.length_append, encodeUIntLE_length, Alpha.encode_length, TimeInForceTif.encode_length, OrderInstruction.encode_length, encodeUInt_length, Side.encode_length]
+
+theorem encode_length_pos (message : StandardBinaryOrderNew) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : StandardBinaryOrderNew) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, TimeInForceTif.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, OrderInstruction.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, Side.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [Alpha.decode_encode, some_bind]
+  rfl
+
+end StandardBinaryOrderNew
+
+/-- Standard Binary Order Cancel Replace: 39 bytes -/
+structure StandardBinaryOrderCancelReplace where
+  clientOrderId : BitVec 32
+  mpid : Alpha 4
+  productId : BitVec 32
+  targetClientOrderId : BitVec 32
+  timeInForceTif : TimeInForceTif
+  orderInstruction : OrderInstruction
+  mvp : BitVec 8
+  price : BitVec 32
+  size : BitVec 32
+  side : Side
+  slapCodes : BitVec 8
+  reserved10 : Alpha 10
+  deriving DecidableEq, Repr
+
+namespace StandardBinaryOrderCancelReplace
+
+def encode (message : StandardBinaryOrderCancelReplace) : List UInt8 :=
+  encodeUIntLE 4 message.clientOrderId
+    ++ (Alpha.encode message.mpid
+    ++ (encodeUIntLE 4 message.productId
+    ++ (encodeUIntLE 4 message.targetClientOrderId
+    ++ (TimeInForceTif.encode message.timeInForceTif
+    ++ (OrderInstruction.encode message.orderInstruction
+    ++ (encodeUInt 1 message.mvp
+    ++ (encodeUIntLE 4 message.price
+    ++ (encodeUIntLE 4 message.size
+    ++ (Side.encode message.side
+    ++ (encodeUIntLE 1 message.slapCodes
+    ++ (Alpha.encode message.reserved10)))))))))))
+
+def decode (bytes : List UInt8) : Option (StandardBinaryOrderCancelReplace × List UInt8) := do
+  let (clientOrderId, bytes) ← decodeUIntLE 4 bytes
+  let (mpid, bytes) ← Alpha.decode 4 bytes
+  let (productId, bytes) ← decodeUIntLE 4 bytes
+  let (targetClientOrderId, bytes) ← decodeUIntLE 4 bytes
+  let (timeInForceTif, bytes) ← TimeInForceTif.decode bytes
+  let (orderInstruction, bytes) ← OrderInstruction.decode bytes
+  let (mvp, bytes) ← decodeUInt 1 bytes
+  let (price, bytes) ← decodeUIntLE 4 bytes
+  let (size, bytes) ← decodeUIntLE 4 bytes
+  let (side, bytes) ← Side.decode bytes
+  let (slapCodes, bytes) ← decodeUIntLE 1 bytes
+  let (reserved10, bytes) ← Alpha.decode 10 bytes
+  pure ({ clientOrderId, mpid, productId, targetClientOrderId, timeInForceTif, orderInstruction, mvp, price, size, side, slapCodes, reserved10 }, bytes)
+
+@[simp] theorem encode_length (message : StandardBinaryOrderCancelReplace) : (encode message).length = 39 := by
+  unfold encode
+  simp only [List.length_append, encodeUIntLE_length, Alpha.encode_length, TimeInForceTif.encode_length, OrderInstruction.encode_length, encodeUInt_length, Side.encode_length]
+
+theorem encode_length_pos (message : StandardBinaryOrderCancelReplace) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : StandardBinaryOrderCancelReplace) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, TimeInForceTif.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, OrderInstruction.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, Side.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [Alpha.decode_encode, some_bind]
+  rfl
+
+end StandardBinaryOrderCancelReplace
+
+/-- Standard Binary Order Cancel: 39 bytes -/
+structure StandardBinaryOrderCancel where
+  clientOrderId : BitVec 32
+  mpid : Alpha 4
+  productId : BitVec 32
+  targetClientOrderId : BitVec 32
+  reserved23 : Alpha 23
+  deriving DecidableEq, Repr
+
+namespace StandardBinaryOrderCancel
+
+def encode (message : StandardBinaryOrderCancel) : List UInt8 :=
+  encodeUIntLE 4 message.clientOrderId
+    ++ (Alpha.encode message.mpid
+    ++ (encodeUIntLE 4 message.productId
+    ++ (encodeUIntLE 4 message.targetClientOrderId
+    ++ (Alpha.encode message.reserved23))))
+
+def decode (bytes : List UInt8) : Option (StandardBinaryOrderCancel × List UInt8) := do
+  let (clientOrderId, bytes) ← decodeUIntLE 4 bytes
+  let (mpid, bytes) ← Alpha.decode 4 bytes
+  let (productId, bytes) ← decodeUIntLE 4 bytes
+  let (targetClientOrderId, bytes) ← decodeUIntLE 4 bytes
+  let (reserved23, bytes) ← Alpha.decode 23 bytes
+  pure ({ clientOrderId, mpid, productId, targetClientOrderId, reserved23 }, bytes)
+
+@[simp] theorem encode_length (message : StandardBinaryOrderCancel) : (encode message).length = 39 := by
+  unfold encode
+  simp only [List.length_append, encodeUIntLE_length, Alpha.encode_length]
+
+theorem encode_length_pos (message : StandardBinaryOrderCancel) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : StandardBinaryOrderCancel) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [List.append_assoc, decodeUIntLE_encodeUIntLE, some_bind]
+  dsimp only
+  rw [Alpha.decode_encode, some_bind]
+  rfl
+
+end StandardBinaryOrderCancel
+
+/-- Liquidity Unit Bytes: 39 bytes -/
+structure LiquidityUnitBytesValue where
+  liquidityUnitBytes : Alpha 39
+  deriving DecidableEq, Repr
+
+namespace LiquidityUnitBytesValue
+
+def encode (message : LiquidityUnitBytesValue) : List UInt8 :=
+  Alpha.encode message.liquidityUnitBytes
+
+def decode (bytes : List UInt8) : Option (LiquidityUnitBytesValue × List UInt8) := do
+  let (liquidityUnitBytes, bytes) ← Alpha.decode 39 bytes
+  pure ({ liquidityUnitBytes }, bytes)
+
+@[simp] theorem encode_length (message : LiquidityUnitBytesValue) : (encode message).length = 39 := by
+  unfold encode
+  simp only [Alpha.encode_length]
+
+theorem encode_length_pos (message : LiquidityUnitBytesValue) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : LiquidityUnitBytesValue) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [Alpha.decode_encode, some_bind]
+  rfl
+
+end LiquidityUnitBytesValue
+
+/-- Any Liquidity Unit, selected by Liquidity Unit Type -/
+inductive LiquidityUnit where
+  | autoReplaceOrder (message : AutoReplaceOrder) -- "A" 0x41
+  | standardBinaryOrderNew (message : StandardBinaryOrderNew) -- "O" 0x4F
+  | standardBinaryOrderCancelReplace (message : StandardBinaryOrderCancelReplace) -- "R" 0x52
+  | standardBinaryOrderCancel (message : StandardBinaryOrderCancel) -- "C" 0x43
+  | liquidityUnitBytes (tag : { v : BitVec 8 // v ≠ 65 ∧ v ≠ 79 ∧ v ≠ 82 ∧ v ≠ 67 }) (message : LiquidityUnitBytesValue) -- any other value: the bytes it states
+  deriving DecidableEq, Repr
+
+namespace LiquidityUnit
+
+/-- The Liquidity Unit Type each message is sent under -/
+def tag : LiquidityUnit → BitVec 8
+  | .autoReplaceOrder _ => 65
+  | .standardBinaryOrderNew _ => 79
+  | .standardBinaryOrderCancelReplace _ => 82
+  | .standardBinaryOrderCancel _ => 67
+  | .liquidityUnitBytes tag _ => tag.val
+
+def encode : LiquidityUnit → List UInt8
+  | .autoReplaceOrder message => AutoReplaceOrder.encode message
+  | .standardBinaryOrderNew message => StandardBinaryOrderNew.encode message
+  | .standardBinaryOrderCancelReplace message => StandardBinaryOrderCancelReplace.encode message
+  | .standardBinaryOrderCancel message => StandardBinaryOrderCancel.encode message
+  | .liquidityUnitBytes _ message => LiquidityUnitBytesValue.encode message
+
+/-- The most bytes any message's encoding can take -/
+theorem encode_length_le (message : LiquidityUnit) : (encode message).length ≤ 39 := by
+  cases message with
+  | autoReplaceOrder inner =>
+    simp only [encode, AutoReplaceOrder.encode_length]
+    omega
+  | standardBinaryOrderNew inner =>
+    simp only [encode, StandardBinaryOrderNew.encode_length]
+    omega
+  | standardBinaryOrderCancelReplace inner =>
+    simp only [encode, StandardBinaryOrderCancelReplace.encode_length]
+    omega
+  | standardBinaryOrderCancel inner =>
+    simp only [encode, StandardBinaryOrderCancel.encode_length]
+    omega
+  | liquidityUnitBytes _ inner =>
+    simp only [encode, LiquidityUnitBytesValue.encode_length]
+    omega
+
+def decode (tag : BitVec 8) (bytes : List UInt8) : Option (LiquidityUnit × List UInt8) :=
+  if h0 : tag = 65 then (AutoReplaceOrder.decode bytes).map fun (message, rest) => (.autoReplaceOrder message, rest)
+  else if h1 : tag = 79 then (StandardBinaryOrderNew.decode bytes).map fun (message, rest) => (.standardBinaryOrderNew message, rest)
+  else if h2 : tag = 82 then (StandardBinaryOrderCancelReplace.decode bytes).map fun (message, rest) => (.standardBinaryOrderCancelReplace message, rest)
+  else if h3 : tag = 67 then (StandardBinaryOrderCancel.decode bytes).map fun (message, rest) => (.standardBinaryOrderCancel message, rest)
+  else (LiquidityUnitBytesValue.decode bytes).map fun (message, rest) => (.liquidityUnitBytes ⟨tag, h0, h1, h2, h3⟩ message, rest)
+
+@[simp] theorem decode_encode (message : LiquidityUnit) (rest : List UInt8) :
+    decode (tag message) (encode message ++ rest) = some (message, rest) := by
+  cases message with
+  | autoReplaceOrder m => simp [decode, encode, tag]
+  | standardBinaryOrderNew m => simp [decode, encode, tag]
+  | standardBinaryOrderCancelReplace m => simp [decode, encode, tag]
+  | standardBinaryOrderCancel m => simp [decode, encode, tag]
+  | liquidityUnitBytes t m =>
+    obtain ⟨v, h0, h1, h2, h3⟩ := t
+    simp only [tag, encode, decode, h0, h1, h2, h3, reduceDIte, LiquidityUnitBytesValue.decode_encode, Option.map_some]
+
+end LiquidityUnit
+
+/-- Liquidity Units -/
 structure LiquidityUnits where
-  liquidityUnit : BitVec 320
+  liquidityUnit : LiquidityUnit
   deriving DecidableEq, Repr
 
 namespace LiquidityUnits
 
 def encode (message : LiquidityUnits) : List UInt8 :=
-  encodeUIntLE 40 message.liquidityUnit
+  encodeUInt 1 (LiquidityUnit.tag message.liquidityUnit)
+    ++ (LiquidityUnit.encode message.liquidityUnit)
 
 def decode (bytes : List UInt8) : Option (LiquidityUnits × List UInt8) := do
-  let (liquidityUnit, bytes) ← decodeUIntLE 40 bytes
+  let (liquidityUnitType, bytes) ← decodeUInt 1 bytes
+  let (liquidityUnit, bytes) ← LiquidityUnit.decode liquidityUnitType bytes
   pure ({ liquidityUnit }, bytes)
 
-@[simp] theorem encode_length (message : LiquidityUnits) : (encode message).length = 40 := by
-  unfold encode
-  simp only [encodeUIntLE_length]
-
 theorem encode_length_pos (message : LiquidityUnits) : (encode message).length > 0 := by
-  rw [encode_length]
-  decide
+  unfold encode
+  simp only [encodeUInt_length, List.length_append]
+  omega
+
+/-- The most bytes an encoding can take -/
+theorem encode_length_le (message : LiquidityUnits) : (encode message).length ≤ 40 := by
+  unfold encode
+  cases message.liquidityUnit with
+  | autoReplaceOrder inner =>
+    simp only [LiquidityUnit.encode, List.length_append, encodeUInt_length, AutoReplaceOrder.encode_length]
+    omega
+  | standardBinaryOrderNew inner =>
+    simp only [LiquidityUnit.encode, List.length_append, encodeUInt_length, StandardBinaryOrderNew.encode_length]
+    omega
+  | standardBinaryOrderCancelReplace inner =>
+    simp only [LiquidityUnit.encode, List.length_append, encodeUInt_length, StandardBinaryOrderCancelReplace.encode_length]
+    omega
+  | standardBinaryOrderCancel inner =>
+    simp only [LiquidityUnit.encode, List.length_append, encodeUInt_length, StandardBinaryOrderCancel.encode_length]
+    omega
+  | liquidityUnitBytes _ inner =>
+    simp only [LiquidityUnit.encode, List.length_append, encodeUInt_length, LiquidityUnitBytesValue.encode_length]
+    omega
 
 @[simp] theorem decode_encode (message : LiquidityUnits) (rest : List UInt8) :
     decode (encode message ++ rest) = some (message, rest) := by
   unfold decode encode
-  rw [decodeUIntLE_encodeUIntLE, some_bind]
+  rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
+  dsimp only
+  rw [LiquidityUnit.decode_encode, some_bind]
   rfl
 
 end LiquidityUnits
@@ -3988,8 +4504,9 @@ theorem encode_length_pos (message : SimpleBulkLiquidityMessage) : (encode messa
 /-- The most bytes an encoding can take -/
 theorem encode_length_le (message : SimpleBulkLiquidityMessage) : (encode message).length ≤ 10217 := by
   have bound_liquidityUnits := message.liquidityUnits.length_lt
+  have bound_liquidityUnits_items := encodeMany_length_le LiquidityUnits.encode 40 LiquidityUnits.encode_length_le message.liquidityUnits.val
   unfold encode
-  simp only [List.length_append, ← Nat.add_assoc, encodeUIntLE_length, encodeUInt_length, Alpha.encode_length, encodeMany_length_const LiquidityUnits.encode 40 LiquidityUnits.encode_length]
+  simp only [List.length_append, ← Nat.add_assoc, encodeUIntLE_length, encodeUInt_length, Alpha.encode_length]
   omega
 
 @[simp] theorem decode_encode (message : SimpleBulkLiquidityMessage) (rest : List UInt8) :

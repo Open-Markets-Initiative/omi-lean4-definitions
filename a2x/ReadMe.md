@@ -5,6 +5,8 @@
 
 | [Protocol][Omi.A2X.Protocol.Definitions] | [Encoding][Omi.Encoding.Definitions] | Version | Transport | Date | Size | [Deployment][Omi.Glossary.Deployment] | [Testing][Omi.Glossary.Testing] | [Documentation][Omi.A2X.Specifications] |
 | --- | --- | --- | --- | ---: | ---: | --- | --- | --- |
+| [CrossTrade][A2X.A2XEquities.CrossTrade] | [Fix][Omi.Encoding.Fix] | 1.0 | [Client][A2X.A2XEquities.CrossTrade.Fix.v1.0.Client.Definition] [Exchange][A2X.A2XEquities.CrossTrade.Fix.v1.0.Exchange.Definition] | 8/1/2026 | 704 | [Deprecated][Omi.Glossary.Deployment.Deprecated] | [Untested][Omi.Glossary.Testing.Untested] | [url][A2X.A2XEquities.CrossTrade.Fix.v1.0.Url] - [pdf][A2X.A2XEquities.CrossTrade.Fix.v1.0.Pdf] |
+| [CrossTrade][A2X.A2XEquities.CrossTrade] | [Fix][Omi.Encoding.Fix] | 1.1 | [Client][A2X.A2XEquities.CrossTrade.Fix.v1.1.Client.Definition] [Exchange][A2X.A2XEquities.CrossTrade.Fix.v1.1.Exchange.Definition] | 11/1/2026 | 704 | [Pending][Omi.Glossary.Deployment.Pending] | [Untested][Omi.Glossary.Testing.Untested] | [url][A2X.A2XEquities.CrossTrade.Fix.v1.1.Url] - [pdf][A2X.A2XEquities.CrossTrade.Fix.v1.1.Pdf] |
 | [OrderEntry][A2X.A2XEquities.OrderEntry] | [Fix][Omi.Encoding.Fix] | 2.0 | [Client][A2X.A2XEquities.OrderEntry.Fix.v2.0.Client.Definition] [Exchange][A2X.A2XEquities.OrderEntry.Fix.v2.0.Exchange.Definition] | 5/24/2023 | 2,520 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][A2X.A2XEquities.OrderEntry.Fix.v2.0.Url] - [pdf][A2X.A2XEquities.OrderEntry.Fix.v2.0.Pdf] |
 | [OrderEntry][A2X.A2XEquities.OrderEntry] | [Fix][Omi.Encoding.Fix] | 3.0 | [Client][A2X.A2XEquities.OrderEntry.Fix.v3.0.Client.Definition] [Exchange][A2X.A2XEquities.OrderEntry.Fix.v3.0.Exchange.Definition] | 8/1/2026 | 2,622 | [Pending][Omi.Glossary.Deployment.Pending] | [Untested][Omi.Glossary.Testing.Untested] | [url][A2X.A2XEquities.OrderEntry.Fix.v3.0.Url] - [pdf][A2X.A2XEquities.OrderEntry.Fix.v3.0.Pdf] |
 | [Rtmdf][A2X.A2XEquities.Rtmdf] | [Amd][Omi.Encoding.Amd] | [1.3.2][A2X.A2XEquities.Rtmdf.Amd.v1.3.2.Definition] |  | 8/15/2022 | 766 | [Active][Omi.Glossary.Deployment.Active] | [Beta][Omi.Glossary.Testing.Beta] | [url][A2X.A2XEquities.Rtmdf.Amd.v1.3.2.Url] - [pdf][A2X.A2XEquities.Rtmdf.Amd.v1.3.2.Pdf] |
@@ -42,6 +44,7 @@
 [Omi.Encoding.Amd]: https://github.com/Open-Markets-Initiative/Directory/blob/main/Protocols/Amd.md "Amd Encoding"
 [Omi.Encoding.Atp]: https://github.com/Open-Markets-Initiative/Directory/blob/main/Protocols/Atp.md "Atp Encoding"
 [A2XEquities.Exchange]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/A2X/Protocols/A2XEquities "A2X A2XEquities"
+[A2X.A2XEquities.CrossTrade]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/A2X/Protocols/A2XEquities/CrossTrade.md "Cross Trade"
 [A2X.A2XEquities.OrderEntry]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/A2X/Protocols/A2XEquities/OrderEntry.md "Order Entry"
 [A2X.A2XEquities.Rtmdf]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/A2X/Protocols/A2XEquities/Rtmdf.md "Real Time Market Data Feed"
 [A2X.A2XEquities.Snapshot]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/A2X/Protocols/A2XEquities/Snapshot.md "Snapshot Feed"
@@ -49,6 +52,14 @@
 [A2X.A2XEquities.TradingProtocol]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/A2X/Protocols/A2XEquities/TradingProtocol.md "A2X Binary Protocol"
 [A2X.A2XEquities.UdpHeader]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/A2X/Protocols/A2XEquities/UdpHeader.md "Udp Headers"
 
+[A2X.A2XEquities.CrossTrade.Fix.v1.0.Client.Definition]: https://github.com/Open-Markets-Initiative/omi-lean4-definitions/blob/main/a2x/crosstrade/A2XEquities_CrossTrade_v1_0_Client.lean "A2X CrossTrade Fix v1.0 Lean Definition"
+[A2X.A2XEquities.CrossTrade.Fix.v1.0.Url]: https://www.a2x.co.za/?page_id=531 "A2X Markets 1.0 Url"
+[A2X.A2XEquities.CrossTrade.Fix.v1.0.Pdf]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/A2X/Specifications/CrossTrade/A2X.A2XEquities.CrossTrade.Fix.v1.0.pdf "A2X Markets 1.0 Pdf"
+[A2X.A2XEquities.CrossTrade.Fix.v1.0.Exchange.Definition]: https://github.com/Open-Markets-Initiative/omi-lean4-definitions/blob/main/a2x/crosstrade/A2XEquities_CrossTrade_v1_0_Exchange.lean "A2X CrossTrade Fix v1.0 Lean Definition"
+[A2X.A2XEquities.CrossTrade.Fix.v1.1.Client.Definition]: https://github.com/Open-Markets-Initiative/omi-lean4-definitions/blob/main/a2x/crosstrade/A2XEquities_CrossTrade_v1_1_Client.lean "A2X CrossTrade Fix v1.1 Lean Definition"
+[A2X.A2XEquities.CrossTrade.Fix.v1.1.Url]: https://www.a2x.co.za/?page_id=531 "A2X Markets 1.1 Url"
+[A2X.A2XEquities.CrossTrade.Fix.v1.1.Pdf]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/A2X/Specifications/CrossTrade/A2X.A2XEquities.CrossTrade.Fix.v1.1.pdf "A2X Markets 1.1 Pdf"
+[A2X.A2XEquities.CrossTrade.Fix.v1.1.Exchange.Definition]: https://github.com/Open-Markets-Initiative/omi-lean4-definitions/blob/main/a2x/crosstrade/A2XEquities_CrossTrade_v1_1_Exchange.lean "A2X CrossTrade Fix v1.1 Lean Definition"
 [A2X.A2XEquities.OrderEntry.Fix.v2.0.Client.Definition]: https://github.com/Open-Markets-Initiative/omi-lean4-definitions/blob/main/a2x/orderentry/A2XEquities_OrderEntry_v2_0_Client.lean "A2X OrderEntry Fix v2.0 Lean Definition"
 [A2X.A2XEquities.OrderEntry.Fix.v2.0.Url]: https://www.a2x.co.za/?page_id=531 "A2X Markets 2.0 Url"
 [A2X.A2XEquities.OrderEntry.Fix.v2.0.Pdf]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/A2X/Specifications/OrderEntry/A2X.A2XEquities.OrderEntry.Fix.v2.0.pdf "A2X Markets 2.0 Pdf"

@@ -1013,6 +1013,57 @@ theorem encode_length_pos (value : CustIndicator) : (encode value).length > 0 :=
 
 end CustIndicator
 
+/-- Cust Indicator: one byte code -/
+def OptionsModifyOrderMessageCustIndicator.codes : List UInt8 :=
+  [0x43, 0x4E]
+
+inductive OptionsModifyOrderMessageCustIndicator where
+  | customer -- Customer
+  | nonCustomer -- Non Customer
+  | unlisted (byte : { byte : UInt8 // byte ∉ OptionsModifyOrderMessageCustIndicator.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace OptionsModifyOrderMessageCustIndicator
+
+def toByte : OptionsModifyOrderMessageCustIndicator → UInt8
+  | .customer => 0x43
+  | .nonCustomer => 0x4E
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : OptionsModifyOrderMessageCustIndicator :=
+  if byte = 0x43 then .customer
+  else .nonCustomer
+
+def ofByte (byte : UInt8) : OptionsModifyOrderMessageCustIndicator :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : OptionsModifyOrderMessageCustIndicator) : ofByte value.toByte = value := by
+  cases value with
+  | customer => decide
+  | nonCustomer => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : OptionsModifyOrderMessageCustIndicator) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (OptionsModifyOrderMessageCustIndicator × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : OptionsModifyOrderMessageCustIndicator) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : OptionsModifyOrderMessageCustIndicator) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : OptionsModifyOrderMessageCustIndicator) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end OptionsModifyOrderMessageCustIndicator
+
 /-- Trade Cond 1: one byte code -/
 def TradeCond1.codes : List UInt8 :=
   [0x61, 0x63, 0x65, 0x49, 0x53, 0x44, 0x66, 0x67, 0x68, 0x69, 0x6A, 0x6D, 0x70, 0x73]
@@ -2453,7 +2504,7 @@ structure OptionsModifyOrderMessage where
   volume : BitVec 32
   positionChange : BitVec 8
   side : Side
-  custIndicator : CustIndicator
+  custIndicator : OptionsModifyOrderMessageCustIndicator
   deriving DecidableEq, Repr
 
 namespace OptionsModifyOrderMessage
@@ -2467,7 +2518,7 @@ def encode (message : OptionsModifyOrderMessage) : List UInt8 :=
     ++ (encodeUIntLE 4 message.volume
     ++ (encodeUInt 1 message.positionChange
     ++ (Side.encode message.side
-    ++ (CustIndicator.encode message.custIndicator))))))))
+    ++ (OptionsModifyOrderMessageCustIndicator.encode message.custIndicator))))))))
 
 def decode (bytes : List UInt8) : Option (OptionsModifyOrderMessage × List UInt8) := do
   let (sourceTimeNs, bytes) ← decodeUIntLE 4 bytes
@@ -2478,12 +2529,12 @@ def decode (bytes : List UInt8) : Option (OptionsModifyOrderMessage × List UInt
   let (volume, bytes) ← decodeUIntLE 4 bytes
   let (positionChange, bytes) ← decodeUInt 1 bytes
   let (side, bytes) ← Side.decode bytes
-  let (custIndicator, bytes) ← CustIndicator.decode bytes
+  let (custIndicator, bytes) ← OptionsModifyOrderMessageCustIndicator.decode bytes
   pure ({ sourceTimeNs, seriesIndex, seriesSeqNum, orderId, price, volume, positionChange, side, custIndicator }, bytes)
 
 @[simp] theorem encode_length (message : OptionsModifyOrderMessage) : (encode message).length = 31 := by
   unfold encode
-  simp only [List.length_append, encodeUIntLE_length, encodeUInt_length, Side.encode_length, CustIndicator.encode_length]
+  simp only [List.length_append, encodeUIntLE_length, encodeUInt_length, Side.encode_length, OptionsModifyOrderMessageCustIndicator.encode_length]
 
 theorem encode_length_pos (message : OptionsModifyOrderMessage) : (encode message).length > 0 := by
   rw [encode_length]
@@ -2508,7 +2559,7 @@ theorem encode_length_pos (message : OptionsModifyOrderMessage) : (encode messag
   dsimp only
   rw [List.append_assoc, Side.decode_encode, some_bind]
   dsimp only
-  rw [CustIndicator.decode_encode, some_bind]
+  rw [OptionsModifyOrderMessageCustIndicator.decode_encode, some_bind]
   rfl
 
 end OptionsModifyOrderMessage

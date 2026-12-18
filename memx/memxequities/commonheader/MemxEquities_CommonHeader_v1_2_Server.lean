@@ -246,6 +246,31 @@ theorem encode_length_pos (value : StreamRejectCode) : (encode value).length > 0
 
 end StreamRejectCode
 
+/-- Heartbeat Message: 0 bytes -/
+structure HeartbeatMessage where
+  deriving DecidableEq, Repr
+
+namespace HeartbeatMessage
+
+def encode (_ : HeartbeatMessage) : List UInt8 :=
+  []
+
+def decode (bytes : List UInt8) : Option (HeartbeatMessage × List UInt8) :=
+  some (⟨⟩, bytes)
+
+@[simp] theorem encode_length (message : HeartbeatMessage) : (encode message).length = 0 := by
+  simp [encode]
+
+@[simp] theorem decode_encode (message : HeartbeatMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  simp [decode, encode]
+
+/-- Decoded as the whole of a frame: nothing follows -/
+theorem decode_encode_nil (message : HeartbeatMessage) : decode (encode message) = some (message, []) :=
+  List.append_nil (encode message) ▸ decode_encode message []
+
+end HeartbeatMessage
+
 /-- Login Accepted Message: 1 bytes -/
 structure LoginAcceptedMessage where
   supportedRequestMode : SupportedRequestMode
@@ -348,6 +373,31 @@ theorem decode_encode_nil (message : StartOfSessionMessage) : decode (encode mes
 
 end StartOfSessionMessage
 
+/-- End Of Session Message: 0 bytes -/
+structure EndOfSessionMessage where
+  deriving DecidableEq, Repr
+
+namespace EndOfSessionMessage
+
+def encode (_ : EndOfSessionMessage) : List UInt8 :=
+  []
+
+def decode (bytes : List UInt8) : Option (EndOfSessionMessage × List UInt8) :=
+  some (⟨⟩, bytes)
+
+@[simp] theorem encode_length (message : EndOfSessionMessage) : (encode message).length = 0 := by
+  simp [encode]
+
+@[simp] theorem decode_encode (message : EndOfSessionMessage) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  simp [decode, encode]
+
+/-- Decoded as the whole of a frame: nothing follows -/
+theorem decode_encode_nil (message : EndOfSessionMessage) : decode (encode message) = some (message, []) :=
+  List.append_nil (encode message) ▸ decode_encode message []
+
+end EndOfSessionMessage
+
 /-- Replay Begin Message: 12 bytes -/
 structure ReplayBeginMessage where
   nextSequenceNumber : BitVec 64
@@ -421,21 +471,21 @@ theorem decode_encode_nil (message : ReplayRejectedMessage) : decode (encode mes
 
 end ReplayRejectedMessage
 
-/-- Replay Complete Message: 8 bytes -/
+/-- Replay Complete Message: 4 bytes -/
 structure ReplayCompleteMessage where
-  messageCount : BitVec 64
+  messageCount : BitVec 32
   deriving DecidableEq, Repr
 
 namespace ReplayCompleteMessage
 
 def encode (message : ReplayCompleteMessage) : List UInt8 :=
-  encodeUInt 8 message.messageCount
+  encodeUInt 4 message.messageCount
 
 def decode (bytes : List UInt8) : Option (ReplayCompleteMessage × List UInt8) := do
-  let (messageCount, bytes) ← decodeUInt 8 bytes
+  let (messageCount, bytes) ← decodeUInt 4 bytes
   pure ({ messageCount }, bytes)
 
-@[simp] theorem encode_length (message : ReplayCompleteMessage) : (encode message).length = 8 := by
+@[simp] theorem encode_length (message : ReplayCompleteMessage) : (encode message).length = 4 := by
   unfold encode
   simp only [encodeUInt_length]
 
@@ -585,9 +635,11 @@ end SequencedMessage
 
 /-- Any Server Data, selected by Message Type -/
 inductive ServerData where
+  | heartbeatMessage (message : HeartbeatMessage) -- 0
   | loginAcceptedMessage (message : LoginAcceptedMessage) -- 1
   | loginRejectedMessage (message : LoginRejectedMessage) -- 2
   | startOfSessionMessage (message : StartOfSessionMessage) -- 3
+  | endOfSessionMessage (message : EndOfSessionMessage) -- 4
   | replayBeginMessage (message : ReplayBeginMessage) -- 5
   | replayRejectedMessage (message : ReplayRejectedMessage) -- 6
   | replayCompleteMessage (message : ReplayCompleteMessage) -- 7
@@ -601,9 +653,11 @@ namespace ServerData
 
 /-- The Message Type each message is sent under -/
 def tag : ServerData → BitVec 8
+  | .heartbeatMessage _ => 0
   | .loginAcceptedMessage _ => 1
   | .loginRejectedMessage _ => 2
   | .startOfSessionMessage _ => 3
+  | .endOfSessionMessage _ => 4
   | .replayBeginMessage _ => 5
   | .replayRejectedMessage _ => 6
   | .replayCompleteMessage _ => 7
@@ -613,9 +667,11 @@ def tag : ServerData → BitVec 8
   | .sequencedMessage _ => 11
 
 def encode : ServerData → List UInt8
+  | .heartbeatMessage message => HeartbeatMessage.encode message
   | .loginAcceptedMessage message => LoginAcceptedMessage.encode message
   | .loginRejectedMessage message => LoginRejectedMessage.encode message
   | .startOfSessionMessage message => StartOfSessionMessage.encode message
+  | .endOfSessionMessage message => EndOfSessionMessage.encode message
   | .replayBeginMessage message => ReplayBeginMessage.encode message
   | .replayRejectedMessage message => ReplayRejectedMessage.encode message
   | .replayCompleteMessage message => ReplayCompleteMessage.encode message
@@ -626,9 +682,11 @@ def encode : ServerData → List UInt8
 
 /-- Decoded from the whole of the frame: a message that reads to its end takes it all, any other must leave nothing -/
 def decode (tag : BitVec 8) (bytes : List UInt8) : Option ServerData :=
-  if tag = 1 then (LoginAcceptedMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.loginAcceptedMessage message) else none
+  if tag = 0 then (HeartbeatMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.heartbeatMessage message) else none
+  else if tag = 1 then (LoginAcceptedMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.loginAcceptedMessage message) else none
   else if tag = 2 then (LoginRejectedMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.loginRejectedMessage message) else none
   else if tag = 3 then (StartOfSessionMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.startOfSessionMessage message) else none
+  else if tag = 4 then (EndOfSessionMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.endOfSessionMessage message) else none
   else if tag = 5 then (ReplayBeginMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.replayBeginMessage message) else none
   else if tag = 6 then (ReplayRejectedMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.replayRejectedMessage message) else none
   else if tag = 7 then (ReplayCompleteMessage.decode bytes).bind fun (message, rest) => if rest.isEmpty then some (.replayCompleteMessage message) else none
@@ -641,9 +699,11 @@ def decode (tag : BitVec 8) (bytes : List UInt8) : Option ServerData :=
 theorem decode_encode (message : ServerData) :
     decode (tag message) (encode message) = some message := by
   cases message with
+  | heartbeatMessage message => simp [decode, encode, tag, HeartbeatMessage.decode_encode_nil]
   | loginAcceptedMessage message => simp [decode, encode, tag, LoginAcceptedMessage.decode_encode_nil]
   | loginRejectedMessage message => simp [decode, encode, tag, LoginRejectedMessage.decode_encode_nil]
   | startOfSessionMessage message => simp [decode, encode, tag, StartOfSessionMessage.decode_encode_nil]
+  | endOfSessionMessage message => simp [decode, encode, tag, EndOfSessionMessage.decode_encode_nil]
   | replayBeginMessage message => simp [decode, encode, tag, ReplayBeginMessage.decode_encode_nil]
   | replayRejectedMessage message => simp [decode, encode, tag, ReplayRejectedMessage.decode_encode_nil]
   | replayCompleteMessage message => simp [decode, encode, tag, ReplayCompleteMessage.decode_encode_nil]

@@ -15,8 +15,9 @@ Note: a Message Type Large Classification of any value but 49 or 50 or 51 or 52 
 Medium Classification: the value is carried with the proof no case lists it, so what is read is
 written back
 
-Note: a Issue Classification Large Classification of any value but 12337 or 12338 reads Blank Issue
-Code: the value is carried with the proof no case lists it, so what is read is written back
+Note: a Issue Classification Large Classification of any value but 12337 or 12338 or 8224 reads
+Other Issue Code: the value is carried with the proof no case lists it, so what is read is written
+back
 
 License: MIT No Attribution
 -/
@@ -1902,11 +1903,42 @@ theorem encode_length_pos (message : BlankIssueCodeValue) : (encode message).len
 
 end BlankIssueCodeValue
 
+/-- Other Issue Code: 12 bytes -/
+structure OtherIssueCodeValue where
+  otherIssueCode : Alpha 12
+  deriving DecidableEq, Repr
+
+namespace OtherIssueCodeValue
+
+def encode (message : OtherIssueCodeValue) : List UInt8 :=
+  Alpha.encode message.otherIssueCode
+
+def decode (bytes : List UInt8) : Option (OtherIssueCodeValue × List UInt8) := do
+  let (otherIssueCode, bytes) ← Alpha.decode 12 bytes
+  pure ({ otherIssueCode }, bytes)
+
+@[simp] theorem encode_length (message : OtherIssueCodeValue) : (encode message).length = 12 := by
+  unfold encode
+  simp only [Alpha.encode_length]
+
+theorem encode_length_pos (message : OtherIssueCodeValue) : (encode message).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (message : OtherIssueCodeValue) (rest : List UInt8) :
+    decode (encode message ++ rest) = some (message, rest) := by
+  unfold decode encode
+  rw [Alpha.decode_encode, some_bind]
+  rfl
+
+end OtherIssueCodeValue
+
 /-- Any Issue Code, selected by Issue Classification Large Classification -/
 inductive IssueCode where
   | stockIssueCode (message : StockIssueCode) -- "01" 0x3031
   | cbIssueCode (message : CbIssueCode) -- "02" 0x3032
-  | blankIssueCode (tag : { v : BitVec 16 // v ≠ 12337 ∧ v ≠ 12338 }) (message : BlankIssueCodeValue) -- any other value: the bytes it states
+  | blankIssueCode (message : BlankIssueCodeValue) -- "  " 0x2020
+  | otherIssueCode (tag : { v : BitVec 16 // v ≠ 12337 ∧ v ≠ 12338 ∧ v ≠ 8224 }) (message : OtherIssueCodeValue) -- any other value: the bytes it states
   deriving DecidableEq, Repr
 
 namespace IssueCode
@@ -1915,12 +1947,14 @@ namespace IssueCode
 def tag : IssueCode → BitVec 16
   | .stockIssueCode _ => 12337
   | .cbIssueCode _ => 12338
-  | .blankIssueCode tag _ => tag.val
+  | .blankIssueCode _ => 8224
+  | .otherIssueCode tag _ => tag.val
 
 def encode : IssueCode → List UInt8
   | .stockIssueCode message => StockIssueCode.encode message
   | .cbIssueCode message => CbIssueCode.encode message
-  | .blankIssueCode _ message => BlankIssueCodeValue.encode message
+  | .blankIssueCode message => BlankIssueCodeValue.encode message
+  | .otherIssueCode _ message => OtherIssueCodeValue.encode message
 
 /-- The most bytes any message's encoding can take -/
 theorem encode_length_le (message : IssueCode) : (encode message).length ≤ 12 := by
@@ -1931,23 +1965,28 @@ theorem encode_length_le (message : IssueCode) : (encode message).length ≤ 12 
   | cbIssueCode inner =>
     simp only [encode, CbIssueCode.encode_length]
     omega
-  | blankIssueCode _ inner =>
+  | blankIssueCode inner =>
     simp only [encode, BlankIssueCodeValue.encode_length]
+    omega
+  | otherIssueCode _ inner =>
+    simp only [encode, OtherIssueCodeValue.encode_length]
     omega
 
 def decode (tag : BitVec 16) (bytes : List UInt8) : Option (IssueCode × List UInt8) :=
   if h0 : tag = 12337 then (StockIssueCode.decode bytes).map fun (message, rest) => (.stockIssueCode message, rest)
   else if h1 : tag = 12338 then (CbIssueCode.decode bytes).map fun (message, rest) => (.cbIssueCode message, rest)
-  else (BlankIssueCodeValue.decode bytes).map fun (message, rest) => (.blankIssueCode ⟨tag, h0, h1⟩ message, rest)
+  else if h2 : tag = 8224 then (BlankIssueCodeValue.decode bytes).map fun (message, rest) => (.blankIssueCode message, rest)
+  else (OtherIssueCodeValue.decode bytes).map fun (message, rest) => (.otherIssueCode ⟨tag, h0, h1, h2⟩ message, rest)
 
 @[simp] theorem decode_encode (message : IssueCode) (rest : List UInt8) :
     decode (tag message) (encode message ++ rest) = some (message, rest) := by
   cases message with
   | stockIssueCode m => simp [decode, encode, tag]
   | cbIssueCode m => simp [decode, encode, tag]
-  | blankIssueCode t m =>
-    obtain ⟨v, h0, h1⟩ := t
-    simp only [tag, encode, decode, h0, h1, reduceDIte, BlankIssueCodeValue.decode_encode, Option.map_some]
+  | blankIssueCode m => simp [decode, encode, tag]
+  | otherIssueCode t m =>
+    obtain ⟨v, h0, h1, h2⟩ := t
+    simp only [tag, encode, decode, h0, h1, h2, reduceDIte, OtherIssueCodeValue.decode_encode, Option.map_some]
 
 end IssueCode
 

@@ -607,6 +607,85 @@ theorem encode_length_pos (value : UnderlyingPriceDenominatorCode) : (encode val
 
 end UnderlyingPriceDenominatorCode
 
+/-- Denominator Code: one byte code -/
+def DenominatorCode.codes : List UInt8 :=
+  [0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49]
+
+inductive DenominatorCode where
+  | ten -- Ten
+  | hundred -- Hundred
+  | thousand -- Thousand
+  | tenThousand -- Ten Thousand
+  | hundredThousand -- Hundred Thousand
+  | million -- Million
+  | tenMillion -- Ten Million
+  | hundredMillion -- Hundred Million
+  | noFraction -- No Fraction
+  | unlisted (byte : { byte : UInt8 // byte ∉ DenominatorCode.codes }) -- any other code, kept as it is
+  deriving DecidableEq, Repr
+
+namespace DenominatorCode
+
+def toByte : DenominatorCode → UInt8
+  | .ten => 0x41
+  | .hundred => 0x42
+  | .thousand => 0x43
+  | .tenThousand => 0x44
+  | .hundredThousand => 0x45
+  | .million => 0x46
+  | .tenMillion => 0x47
+  | .hundredMillion => 0x48
+  | .noFraction => 0x49
+  | .unlisted byte => byte.val
+
+/-- The constructor of a listed code -/
+def listed (byte : UInt8) : DenominatorCode :=
+  if byte = 0x41 then .ten
+  else if byte = 0x42 then .hundred
+  else if byte = 0x43 then .thousand
+  else if byte = 0x44 then .tenThousand
+  else if byte = 0x45 then .hundredThousand
+  else if byte = 0x46 then .million
+  else if byte = 0x47 then .tenMillion
+  else if byte = 0x48 then .hundredMillion
+  else .noFraction
+
+def ofByte (byte : UInt8) : DenominatorCode :=
+  if known : byte ∈ codes then listed byte else .unlisted ⟨byte, known⟩
+
+theorem ofByte_toByte (value : DenominatorCode) : ofByte value.toByte = value := by
+  cases value with
+  | ten => decide
+  | hundred => decide
+  | thousand => decide
+  | tenThousand => decide
+  | hundredThousand => decide
+  | million => decide
+  | tenMillion => decide
+  | hundredMillion => decide
+  | noFraction => decide
+  | unlisted byte => simp [ofByte, toByte, byte.property]
+
+def encode (value : DenominatorCode) : List UInt8 :=
+  [value.toByte]
+
+def decode : List UInt8 → Option (DenominatorCode × List UInt8)
+  | byte :: rest => some (ofByte byte, rest)
+  | [] => none
+
+@[simp] theorem encode_length (value : DenominatorCode) : (encode value).length = 1 :=
+  rfl
+
+theorem encode_length_pos (value : DenominatorCode) : (encode value).length > 0 := by
+  rw [encode_length]
+  decide
+
+@[simp] theorem decode_encode (value : DenominatorCode) (rest : List UInt8) :
+    decode (encode value ++ rest) = some (value, rest) := by
+  simp [decode, encode, ofByte_toByte]
+
+end DenominatorCode
+
 /-- Best Bid Participant Id: one byte code -/
 def BestBidParticipantId.codes : List UInt8 :=
   [0x41, 0x42, 0x43, 0x44, 0x45, 0x48, 0x49, 0x4A, 0x4D, 0x4E, 0x4F, 0x50, 0x51, 0x54, 0x57, 0x58, 0x5A]
@@ -1955,7 +2034,7 @@ end EquityAndIndexEndOfDaySummaryCategory
 /-- Best Bid Appendage: 10 bytes -/
 structure BestBidAppendage where
   participantId : ParticipantId
-  denominatorCode : Alpha 1
+  denominatorCode : DenominatorCode
   price : BitVec 32
   size : BitVec 32
   deriving DecidableEq, Repr
@@ -1964,20 +2043,20 @@ namespace BestBidAppendage
 
 def encode (message : BestBidAppendage) : List UInt8 :=
   ParticipantId.encode message.participantId
-    ++ (Alpha.encode message.denominatorCode
+    ++ (DenominatorCode.encode message.denominatorCode
     ++ (encodeUInt 4 message.price
     ++ (encodeUInt 4 message.size)))
 
 def decode (bytes : List UInt8) : Option (BestBidAppendage × List UInt8) := do
   let (participantId, bytes) ← ParticipantId.decode bytes
-  let (denominatorCode, bytes) ← Alpha.decode 1 bytes
+  let (denominatorCode, bytes) ← DenominatorCode.decode bytes
   let (price, bytes) ← decodeUInt 4 bytes
   let (size, bytes) ← decodeUInt 4 bytes
   pure ({ participantId, denominatorCode, price, size }, bytes)
 
 @[simp] theorem encode_length (message : BestBidAppendage) : (encode message).length = 10 := by
   unfold encode
-  simp only [List.length_append, ParticipantId.encode_length, Alpha.encode_length, encodeUInt_length]
+  simp only [List.length_append, ParticipantId.encode_length, DenominatorCode.encode_length, encodeUInt_length]
 
 theorem encode_length_pos (message : BestBidAppendage) : (encode message).length > 0 := by
   rw [encode_length]
@@ -1988,7 +2067,7 @@ theorem encode_length_pos (message : BestBidAppendage) : (encode message).length
   unfold decode encode
   rw [List.append_assoc, ParticipantId.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, DenominatorCode.decode_encode, some_bind]
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
@@ -2000,7 +2079,7 @@ end BestBidAppendage
 /-- Best Offer Appendage: 10 bytes -/
 structure BestOfferAppendage where
   participantId : ParticipantId
-  denominatorCode : Alpha 1
+  denominatorCode : DenominatorCode
   price : BitVec 32
   size : BitVec 32
   deriving DecidableEq, Repr
@@ -2009,20 +2088,20 @@ namespace BestOfferAppendage
 
 def encode (message : BestOfferAppendage) : List UInt8 :=
   ParticipantId.encode message.participantId
-    ++ (Alpha.encode message.denominatorCode
+    ++ (DenominatorCode.encode message.denominatorCode
     ++ (encodeUInt 4 message.price
     ++ (encodeUInt 4 message.size)))
 
 def decode (bytes : List UInt8) : Option (BestOfferAppendage × List UInt8) := do
   let (participantId, bytes) ← ParticipantId.decode bytes
-  let (denominatorCode, bytes) ← Alpha.decode 1 bytes
+  let (denominatorCode, bytes) ← DenominatorCode.decode bytes
   let (price, bytes) ← decodeUInt 4 bytes
   let (size, bytes) ← decodeUInt 4 bytes
   pure ({ participantId, denominatorCode, price, size }, bytes)
 
 @[simp] theorem encode_length (message : BestOfferAppendage) : (encode message).length = 10 := by
   unfold encode
-  simp only [List.length_append, ParticipantId.encode_length, Alpha.encode_length, encodeUInt_length]
+  simp only [List.length_append, ParticipantId.encode_length, DenominatorCode.encode_length, encodeUInt_length]
 
 theorem encode_length_pos (message : BestOfferAppendage) : (encode message).length > 0 := by
   rw [encode_length]
@@ -2033,7 +2112,7 @@ theorem encode_length_pos (message : BestOfferAppendage) : (encode message).leng
   unfold decode encode
   rw [List.append_assoc, ParticipantId.decode_encode, some_bind]
   dsimp only
-  rw [List.append_assoc, Alpha.decode_encode, some_bind]
+  rw [List.append_assoc, DenominatorCode.decode_encode, some_bind]
   dsimp only
   rw [List.append_assoc, decodeUInt_encodeUInt, some_bind]
   dsimp only
